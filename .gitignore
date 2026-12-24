@@ -1,0 +1,41 @@
+# Local/runtime outputs only. Keep authoritative documentation tracked.
+# Do NOT add MASTER_ROADMAP.md, TECHNICAL_ARCHITECTURE.md or BUILD_AND_QA_SPEC.md here.
+# Ignoring tracked documents does not protect them from Git updates; it only risks
+# hiding local changes from normal Git status/add workflows.
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Node / frontend
+node_modules/
+dist/
+build/
+.next/
+.vite/
+
+# Blender and render outputs
+*.blend1
+*.blend@
+renders/
+cache/
+tmp/
+temp/
+*.tmp
+*.log
+
+# Local secrets and environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
