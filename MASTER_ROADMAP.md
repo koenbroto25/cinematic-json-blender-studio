@@ -49,7 +49,7 @@ The studio may help translate a mature source concept into a visual treatment an
 
 The application provides eight profiles sharing common rendering infrastructure. Profiles are visual-direction presets, not separate render engines.
 
-<| Profile | Purpose |
+| Profile | Purpose |
 |---|---|
 | **Cinematic Learning World (3D)** | Priority education profile 1: cinematic, spatial 3D worlds and environments for prepared learning concepts. |
 | **Illustrated Learning Motion (2D)** | Priority education profile 2: illustrated 2D scenes, diagrams, typography and motion for prepared learning concepts. |
