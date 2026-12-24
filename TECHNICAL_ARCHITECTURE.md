@@ -8,13 +8,15 @@ Authoritative branch: `main`
 
 Translate prompt + reference images + optional source files into a reviewable, validated, locally rendered movie. MVP style: **Hybrid 2D + 3D Cinematic Data Explainer**.
 
-Local-first desktop/local web app. Project files, assets, cache, frames and exports remain local. No database, login, registration, user management or cloud GPU. Blender runs on user's computer. Vercel cannot host Blender or access local GPU. AI API calls are external: disclose and obtain consent before sending selected prompts/images/source excerpts to OpenAI. Do not silently upload project folders. If AI is unavailable/not consented, import external Production JSON and render locally. AI cannot execute scripts or commands. This is not a generative-video service, custom 3D engine, rigging engine, encoder or full timeline editor.
+Local-first desktop/local web app. Project files, assets, cache, frames and exports remain local. No database, login, registration, user management or cloud GPU. Blender runs on user's computer. Vercel cannot host Blender or access local GPU. MVP uses Manual LLM First: app prepares provider-neutral prompt/context/schema bundle; user explicitly copies it to an LLM of choice and pastes/imports the response. No API key, API billing or automated upload is required. Images/files are never attached automatically; user manually attaches selected references in the external LLM interface. External free-tier availability/quotas are not guaranteed. Imported JSON can be rendered locally without AI. Future API adapters are optional, disabled by default and deferred until product validation. AI cannot execute scripts or commands. This is not a generative-video service, custom 3D engine, rigging engine, encoder or full timeline editor.
 
 ## 2. Runtime architecture
 
 User prompt + references + optional source files
 → local UI/project manager (consent, preserve originals, hashes, local extraction/OCR)
-→ AI orchestrator (OpenAI Responses API; Sol primary, Astra gated reviewer; strict schema)
+→ prompt composer (versioned task prompts + approved context + JSON contract; copy/export)
+→ user-selected external LLM (manual interaction; no app API call)
+→ paste/import response + local parser/schema/semantic validation
 → canonical Production JSON
 → deterministic validators (schema, IDs, sources, exact values, assets, timing, renderer capabilities)
 → parallel Blender 3D worker + 2D graphics worker
@@ -26,65 +28,28 @@ The user workflow remains: prompt, add images, optionally add reference/data fil
 
 ## 3. AI provider and model decision
 
-### 3.1 Selected provider
-Provider: **OpenAI API**, Responses API.
+### 3.1 MVP — provider/model neutral, manual first
+There is no mandatory AI provider or model in the MVP. The app prepares task prompts, approved context, source references and the canonical JSON schema. The user chooses an available LLM interface/model, interacts manually, then pastes/imports the response. The app does not call an AI API and requires no API key.
 
-Primary model: `gpt-6.2-sol`. Use for most prompt/image interpretation, creative brief, storyboard and declarative scene planning. Current official model docs describe Sol as balanced for everyday work/agents; it supports text/image input and Structured Outputs.
+Free tiers, quotas, image support, privacy settings and terms belong to external providers and are not guaranteed by this product. Provider/model labels may be recorded as optional provenance, never as runtime dependencies.
 
-Escalation/reviewer: `gpt-6.3-astra`. Use only for difficult reasoning, conflicting references, major continuity issues or model/prompt evaluation. Do not call it for every shot.
+### 3.2 Optional future API adapter
+Only evaluate after the local product demonstrates value and the owner explicitly approves. Disabled by default; require a user-owned key stored outside repo/project files, selected-input preview and consent, cost estimate/cap, bounded retries, provenance metadata and regression. Recheck model IDs, parameters and prices at that time.
 
-Verify IDs, API access, capabilities and pricing against official docs before implementation/release. Record exact model ID/date/request ID/settings. No silent model changes; upgrades require AI regression.
+### 3.3 Task routing independent of provider
+- A: creative intent and brief.
+- B: visual reference observations; user manually attaches selected images externally.
+- C: storyboard and shot plan.
+- D: declarative scene specification.
+- E: advisory visual QA.
+- Exact values, source reconciliation and pass/fail remain deterministic code, never LLM authority.
 
-Official references reviewed 2026-12-24:
-- Models: https://developers.openai.com/api/docs/models
-- Model comparison: https://developers.openai.com/api/docs/models/compare
-- Structured Outputs: https://developers.openai.com/api/docs/guides/structured-outputs
-- Responses API: https://developers.openai.com/api/reference/resources/responses/methods/create
-- Reasoning guide: https://developers.openai.com/api/docs/guides/reasoning
-- Pricing: https://developers.openai.com/api/docs/pricing
+### 3.4 Manual prompt/response protocol
+Each prompt packet contains task ID, prompt template ID/version/hash, project constraints, only user-approved context, source fact IDs/exact strings, reference IDs, JSON Schema/version, output instructions and response correlation ID. App offers copy-to-clipboard and plain-text/JSON export. User manually pastes prompt and attaches only selected images/files in their chosen LLM interface.
 
-### 3.2 Model routing
+User pastes/imports the result. App preserves raw response, parses JSON, validates schema and semantics, and shows actionable errors. Invalid output cannot become approved Production JSON. At most one bounded repair prompt is generated; user sends it manually. No background calls or automatic retry loops.
 
-| Task | Model | Reasoning effort | Escalation |
-|---|---|---|---|
-| Prompt intent/creative brief | gpt-6.2-sol | medium | Astra if material ambiguity remains after one clarification |
-| Reference image analysis | gpt-6.2-sol | medium | Astra for conflicting references/complex continuity |
-| Storyboard/shot plan | gpt-6.2-sol | high | Astra for complex multi-scene dependencies |
-| Declarative scene specification | gpt-6.2-sol | medium | Astra only after unresolved validator conflict |
-| Source data extraction | deterministic parsers + OCR first | N/A | AI may classify candidates, never finalize disputed values |
-| Exact value verification | deterministic code | N/A | Never delegate pass/fail to LLM |
-| Visual QA commentary | gpt-6.2-sol | medium | Astra for disputed findings; deterministic gates authoritative |
-| Prompt/model upgrade review | gpt-6.3-astra | high | Product-owner review |
-
-Astra triggers: materially conflicting references; low-confidence interpretation affecting important shot; repeated semantic failure after one repair; major continuity issue; model/prompt version evaluation. Do not run both models redundantly on every request.
-
-### 3.3 API parameters
-
-Use OpenAI Responses API:
-- `model`: exact ID above.
-- `input`: role-separated application instructions and user-approved prompt/source context.
-- `text.format`: JSON Schema with `type=json_schema`, `strict=true`, task-specific schema.
-- `reasoning.effort`: explicit value from routing table; never rely on implicit default.
-- Initial `max_output_tokens`: 8,000 brief/image analysis; 12,000 storyboard; 8,000 scene specification; 4,000 QA. Tune only from measured truncation/quality.
-- Image detail: high when text/composition matters; auto only when evaluation proves sufficient.
-- Omit `temperature` and `top_p` for reasoning-enabled GPT-6 calls unless current official docs for exact model/API explicitly validate a combination. Never tune both together.
-- Structured Outputs constrain shape, not truth. Run schema and semantic validators after every response.
-- Handle refusal, incomplete output, timeout, rate limit, provider error and truncation explicitly. Never treat missing output as success.
-- Retry at most once for transient transport/provider failure or recoverable incomplete response. Do not loop on semantic failure.
-- Record model ID, prompt template ID/version/hash, schema version, request ID, timestamp, reasoning effort, status, source hashes and approval state.
-- Never log API keys or duplicate sensitive prompt/image payloads unnecessarily.
-- Provide local AI usage/cost estimate and configurable spending cap before release. Read official pricing rather than hard-code permanent rates.
-
-### 3.4 Privacy and consent
-
-Before first AI use and before sending a new category of data:
-- Explain selected prompt/images/source excerpts are sent to OpenAI for interpretation.
-- Explain project folders, unrelated files, local render frames and final videos are not uploaded by default.
-- Obtain affirmative consent for current request and show selected files.
-- Allow local-only workflow via imported Production JSON.
-- Store credentials in OS-protected/local secret storage or environment variables, never in repo/project JSON.
-- Provide project-level AI disable option.
-- Store consent state and AI run metadata, not credentials.
+The protocol must not depend on proprietary structured-output support, model-specific reasoning settings or token caps. Provider/model labels are optional. Local JSON import/render remains available without AI.
 
 ## 4. AI tasks and baseline prompts
 

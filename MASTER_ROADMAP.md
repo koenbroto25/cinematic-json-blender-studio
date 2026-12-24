@@ -51,7 +51,9 @@ Do not expose Blender, JSON Schema, FFmpeg or model parameters as mandatory user
 - Human visual review follows first automated product acceptance; it never replaces or overrides failed automated checks.
 
 ### AI/data integrity
-- OpenAI API is the selected integrated AI provider for MVP: `gpt-6.2-sol` primary, `gpt-6.3-astra` gated escalation/review.
+- **Manual LLM First** is the MVP mode: app composes versioned prompts/context/schema; user copies them to an LLM of choice and pastes/imports returned JSON. No app API key or paid API call is required.
+- External free tiers/quotas are not guaranteed by the product.
+- Integrated APIs are optional future adapters, disabled by default until product validation and explicit owner approval.
 - AI interprets creative intent, analyzes references, proposes storyboard and produces declarative production JSON.
 - AI is never the source of truth for figures, dates, amounts, labels, names or source facts.
 - Exact content is read from source files and preserved by deterministic application code/renderers.
@@ -97,13 +99,15 @@ Not required in MVP: character generation/complex rigging/lip sync; every style/
 - [x] P0.1 Verify repo owner/name, public visibility, default `main`, write access.
 - [x] P0.2 Confirm initially empty repository.
 - [x] P0.3 Establish three authoritative planning/spec documents.
-- [ ] P0.4 Review product constraints, MVP scope, AI roles/prompts/parameters and acceptance gates.
+- [x] P0.4 Review product constraints, MVP scope, AI roles/prompts/parameters and acceptance gates; updated to Manual LLM First.
 - [ ] P0.5 Audit candidate OSS maintenance, versions, dependencies and licenses.
 - [ ] P0.6 Fresh-install/reproducibility checks for Blender, Motion Canvas and FFmpeg.
 - [ ] P0.7 Prove Blender/2D frame, timebase, alpha and color interoperability.
 - [ ] P0.8 Benchmark EEVEE vs Cycles on same scene and target hardware.
-- [ ] P0.9 Verify OpenAI model access, image input, Structured Outputs, retries, consent and cost telemetry.
+- [ ] P0.9 Validate manual prompt-copy/response-import across at least two user-selected LLM interfaces; verify user-controlled image attachment and JSON round-trip.
 - [ ] P0.10 Establish local toolchain/version policy and baseline checks.
+- [ ] P0.11 Decide Motion Canvas vs SVG/Blender-text fallback using clean install, alpha, frame-rate, Unicode and reproducibility evidence.
+- [ ] P0.12 Verify FFmpeg composition/encoding on target environment and record build/license configuration.
 - Exit: architecture decisions have reproducible evidence; unresolved choices remain explicit.
 
 ### P1 — Simple local project/input workflow
@@ -116,9 +120,9 @@ Not required in MVP: character generation/complex rigging/lip sync; every style/
 - Exit: project can be copied/reopened without database/login/cloud storage.
 
 ### P2 — AI interpretation and canonical contract
-- [ ] P2.1 Integrate OpenAI Responses API; primary `gpt-6.2-sol`.
-- [ ] P2.2 Gated `gpt-6.3-astra` escalation/review.
-- [ ] P2.3 Consent/disclosure before prompt/image/source transmission.
+- [ ] P2.1 Build provider-neutral prompt composer and copy/export prompt packets.
+- [ ] P2.2 Build response paste/import, JSON parsing, schema/semantic validation and bounded repair prompt.
+- [ ] P2.3 Make external image/file attachment explicit and user-controlled.
 - [ ] P2.4 Versioned prompts: intent, image analysis, storyboard, scene specification, visual QA.
 - [ ] P2.5 Versioned canonical Production JSON Schema and strict structured output.
 - [ ] P2.6 Stable IDs, integer-frame timing, exact display strings, calculation values, provenance and uncertainty.
@@ -213,7 +217,7 @@ Before each batch inspect `main`, tree, commit, CI and changes. Implement thin v
 
 ## 9. Decisions and unresolved proofs
 
-Decided: Hybrid 2D + 3D Cinematic MVP; fictional-city 15-second test; Blender; FFmpeg; OpenAI API; primary `gpt-6.2-sol`; escalation `gpt-6.3-astra`; Motion Canvas candidate; SVG/Blender text fallback; local filesystem; no DB/login/cloud GPU; one repo/branch; three authoritative docs.
+Decided: Hybrid 2D + 3D Cinematic MVP; fictional-city 15-second test; Blender; FFmpeg; Manual LLM First, provider/model-neutral prompt-copy-response-import loop; integrated API optional later; Motion Canvas candidate; SVG/Blender text fallback; local filesystem; no DB/login/cloud GPU; one repo/branch; three authoritative docs.
 
 Must be proven: Motion Canvas maintenance/install/export; Blender/2D frame/alpha/color consistency; EEVEE/Cycles quality/performance; OpenAI API/image/schema/cost/consent; FFmpeg build/license/composition; assets/fonts/add-on licenses; Windows/local hardware packaging and reproducibility.
 
