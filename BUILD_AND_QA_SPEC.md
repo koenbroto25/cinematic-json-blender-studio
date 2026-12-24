@@ -148,7 +148,7 @@ Fixed evaluation set:
 Model/prompt upgrades require all critical cases to pass. Model-generated factual values without source references are rejected.
 
 ### Integration tests
-Create/open/save/copy/reopen project; import prompt/image/data; consent before AI submission; OpenAI success/refusal/timeout/rate limit/truncation/invalid output; strict structured output + semantic validation; Blender worker logs/exit/frames; 2D output/alpha/Unicode; shared-frame composition; FFmpeg export/probe; retry failed shot preserving successes; reopen approved snapshot/rerender.
+Create/open/save/copy/reopen project; import prompt/image/data; manual prompt copy/export and response paste/import; malformed JSON/schema/semantic errors; bounded repair prompt; raw response provenance; user-controlled external image attachment; Blender worker logs/exit/frames; 2D output/alpha/Unicode; shared-frame composition; FFmpeg export/probe; retry failed shot preserving successes; reopen approved snapshot/rerender.
 
 ### Visual/technical checks
 No missing/duplicate/corrupt/black/unintended blank frames; expected IDs exist; text bounds/safe areas; no unintended occlusion; contrast/minimum size; no alpha halo/gamma/color mismatch; camera/transitions match plan; image treatment matches user selection. These heuristics do not prove artistic quality; human review is separate after automated acceptance.
@@ -160,7 +160,7 @@ Compare source strings to approved JSON; compare renderer text/object data befor
 Expected streams/duration; A/V sync tolerance; peak/clipping; subtitle timing; no unintended silence where dialogue is required.
 
 ### Resilience tests
-Interrupt/resume; retry failed shot without rerendering successes; missing Blender/FFmpeg diagnostics; API unavailable/no consent still allows external JSON/local render; cache invalidation; corrupt output never complete; low disk/permission errors actionable.
+Interrupt/resume; retry failed shot without rerendering successes; missing Blender/FFmpeg diagnostics; external LLM unavailable still allows external JSON/local render; cache invalidation; corrupt output never complete; low disk/permission errors actionable.
 
 ## 8. Acceptance matrix
 
@@ -193,7 +193,7 @@ For each candidate record repo URL, license, latest release/commit reviewed, mai
 
 CI on pushes to `main`: formatting, lint, type/static checks, schema/unit/light integration. Blender/GPU tests may run locally or supported runners; if not executed mark `NOT RUN`. Wait for completed CI; on failure inspect logs, fix root cause, rerun failed jobs and affected regression. Record CI ID, commit SHA, test totals/skips in roadmap.
 
-Security tests: no secrets in repo/logs; API key not in plain project JSON; no AI request without consent; only selected files transmitted; paths cannot escape project root; prompt injection ignored; AI cannot execute code/commands; imported Blender scripts/add-ons not executed without explicit trusted installation; correct license notices.
+Security tests: no secrets in repo/logs; no automatic external transmission in MVP; prompt packet preview and user-controlled copy/attachment; optional future API key never stored in project JSON; paths cannot escape project root; prompt injection ignored; AI cannot execute code/commands; imported Blender scripts/add-ons not executed without explicit trusted installation; correct license notices.
 
 Task is done only when implementation exists, tests pass, CI completes, hardware status is honest, failures are handled, roadmap updated and evidence includes commit SHA/test command/result/output reference. MVP release requires all A01–A20, reproducible local install, no unresolved critical privacy/license/security issue and explicit approval.
 

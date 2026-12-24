@@ -100,7 +100,7 @@ Not required in MVP: character generation/complex rigging/lip sync; every style/
 - [x] P0.2 Confirm initially empty repository.
 - [x] P0.3 Establish three authoritative planning/spec documents.
 - [x] P0.4 Review product constraints, MVP scope, AI roles/prompts/parameters and acceptance gates; updated to Manual LLM First.
-- [ ] P0.5 Audit candidate OSS maintenance, versions, dependencies and licenses.
+- [~] P0.5 Desk audit started: Motion Canvas MIT/3.17.2 with release history indicating maintenance risk; Blender 5.2 LTS/5.3 official lifecycle reviewed; FFmpeg LGPL/GPL build caveat reviewed. Full dependency/license audit and install verification remain pending.
 - [ ] P0.6 Fresh-install/reproducibility checks for Blender, Motion Canvas and FFmpeg.
 - [ ] P0.7 Prove Blender/2D frame, timebase, alpha and color interoperability.
 - [ ] P0.8 Benchmark EEVEE vs Cycles on same scene and target hardware.
@@ -124,7 +124,7 @@ Not required in MVP: character generation/complex rigging/lip sync; every style/
 - [ ] P2.2 Build response paste/import, JSON parsing, schema/semantic validation and bounded repair prompt.
 - [ ] P2.3 Make external image/file attachment explicit and user-controlled.
 - [ ] P2.4 Versioned prompts: intent, image analysis, storyboard, scene specification, visual QA.
-- [ ] P2.5 Versioned canonical Production JSON Schema and strict structured output.
+- [ ] P2.5 Versioned canonical Production JSON Schema with local strict parsing/schema and semantic validation (external LLM structured output optional, never assumed).
 - [ ] P2.6 Stable IDs, integer-frame timing, exact display strings, calculation values, provenance and uncertainty.
 - [ ] P2.7 Source extractors/OCR; extracted values remain unverified until reconciled/user-confirmed.
 - [ ] P2.8 Deterministic schema, semantic, provenance, asset, timeline and renderer validation.
@@ -219,9 +219,19 @@ Before each batch inspect `main`, tree, commit, CI and changes. Implement thin v
 
 Decided: Hybrid 2D + 3D Cinematic MVP; fictional-city 15-second test; Blender; FFmpeg; Manual LLM First, provider/model-neutral prompt-copy-response-import loop; integrated API optional later; Motion Canvas candidate; SVG/Blender text fallback; local filesystem; no DB/login/cloud GPU; one repo/branch; three authoritative docs.
 
-Must be proven: Motion Canvas maintenance/install/export; Blender/2D frame/alpha/color consistency; EEVEE/Cycles quality/performance; OpenAI API/image/schema/cost/consent; FFmpeg build/license/composition; assets/fonts/add-on licenses; Windows/local hardware packaging and reproducibility.
+Must be proven: Motion Canvas maintenance/install/export; Blender/2D frame/alpha/color consistency; EEVEE/Cycles quality/performance; manual LLM interoperability and JSON round-trip; FFmpeg build/license/composition; assets/fonts/add-on licenses; Windows/local hardware packaging and reproducibility.
 
 ## 10. Changelog
 
 - 2026-12-24: Initial repository governance and roadmap established.
 - 2026-12-24: Refined to Hybrid 2D + 3D Cinematic MVP; documented simple workflow, AI provider/model, consent, deterministic data rules, first fixture and staged gates. P0.4 documentation gate complete. No app implementation is claimed.
+
+
+### Phase 0 execution evidence — 2026-12-24
+- Repository inspected: public, default branch main, exactly three authoritative Markdown files, no application scaffold, no test suite and no GitHub Actions workflow.
+- Current docs revision: Manual LLM First policy is now reflected across roadmap, architecture and build/QA specification.
+- Blender desk research: 5.2 LTS is supported through July 2028; official release listing also shows 5.2.5 LTS and 5.3 stable. No target-machine install/render performed.
+- Motion Canvas desk research: MIT license confirmed in package metadata; latest stable package shown as 3.17.2 (Dec 2024), while release page exposes 3.18 alpha. Official docs describe PNG image-sequence export and integer FPS, but transparent alpha, headless reproducibility and Unicode parity remain unproven. Treat as conditional candidate, not adopted dependency.
+- FFmpeg desk research: LGPL 2.1+ baseline with optional GPL components; exact executable build, enabled libraries and H.264 encoder licensing remain unverified.
+- CI: no workflow runs exist. No tests were run; no PASS is claimed.
+- Phase 0 remains IN PROGRESS. Hardware-dependent G0 checks require the target Windows machine and must not be marked complete based on desk research.
