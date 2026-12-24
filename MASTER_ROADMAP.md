@@ -76,7 +76,7 @@ Do not expose Blender, JSON Schema, FFmpeg or model parameters as mandatory user
 - Product implementation progress counts only verified implementation leaf tasks. Current application implementation baseline: **0%**. The machine-readable schema and isolated feasibility tests are G0 artifacts, not app implementation.
 - A test not run is `NOT RUN`, never `PASS`.
 - Repository is public, default branch `main`, with push/admin access. It was initially empty.
-- Three planning documents exist. A versioned production JSON schema and isolated contract/SVG smoke tests now exist. No app scaffold, AI integration, Blender worker, Windows renderer pipeline, CI or release has been accepted.
+- Three planning documents exist. A versioned production JSON schema and isolated contract/SVG smoke tests exist. G0 CI workflow is enabled and passed both Linux jobs (run 51594905265). No app scaffold, AI integration, Blender worker, Windows renderer pipeline or release has been accepted.
 - MVP style selected: Hybrid 2D + 3D Cinematic. Model choices are documented but require live API/quality/cost tests.
 
 ## 5. MVP scope and first benchmark
@@ -254,3 +254,5 @@ Must be proven: Motion Canvas maintenance/install/export; Blender/2D frame/alpha
 - License/maintenance audit: Blender GPL; bpy-based scripts using Blender Python API require GPL-compliant distribution when shared. Motion Canvas packages are MIT, but current stable package 3.17.2 is old and GitHub release history has no newer stable release; defer adoption. Inkscape is GPL and used as external CLI in the fallback. FFmpeg is LGPL v2.1+ by default; this runner's build enables GPL and libx264, so do not bundle it. H.264 patent/commercial licensing is a separate review.
 - Node.js target: Node 26 Active LTS is selected as target baseline; runner has Node 22 and therefore has not validated target Node version.
 - NOT RUN: Blender installation/render, EEVEE vs Cycles, 3D/2D shared timebase and color/alpha parity, Windows installation, two real external LLM interfaces. G0 remains IN PROGRESS; no parallel app workstreams may start until these gates pass.
+
+- CI verification: GitHub Actions run 51594905265 completed SUCCESS on commit 4f48a479d63e770a33fcefa82257e465c9debe10; production-contract and svg-ffmpeg-smoke jobs both SUCCESS. Run URL: https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51594905265

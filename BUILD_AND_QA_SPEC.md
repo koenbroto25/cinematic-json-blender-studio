@@ -202,7 +202,7 @@ Task is done only when implementation exists, tests pass, CI completes, hardware
 
 ## 10. Initial known gaps
 
-No app scaffold/runtime, manual prompt composer/import UI, Blender worker, Blender/2D parity, EEVEE/Cycles comparison, two-provider manual LLM validation or Windows install evidence exists. A machine-readable schema v1.0.0, valid fixture, seven contract tests and reproducible SVG/FFmpeg smoke test exist and pass in the isolated Debian runner. These are G0 artifacts, not application implementation.
+No app scaffold/runtime, manual prompt composer/import UI, Blender worker, Blender/2D parity, EEVEE/Cycles comparison, two-provider manual LLM validation or Windows install evidence exists. A machine-readable schema v1.0.0, valid fixture, seven contract tests and reproducible SVG/FFmpeg smoke test exist and pass in the isolated Debian runner. GitHub Actions run 51594905265 passed both jobs. These are G0 artifacts, not application implementation.
 
 
 ## 11. Phase 0 evidence snapshot (2026-12-24)
@@ -231,3 +231,5 @@ Desk research only; no target-machine install/render test has been executed.
 - Motion Canvas not installed; stable package 3.17.2 is MIT and release history shows v3.18 alpha rather than a newer stable. Deferred.
 - NOT RUN: Blender render, EEVEE/Cycles comparison, Blender+SVG alpha/color/timebase parity, two actual external LLM interfaces, Windows toolchain validation.
 - G0 remains IN PROGRESS. G1 and parallel product workstreams remain gated.
+
+- GitHub Actions run 51594905265: SUCCESS. Jobs production-contract and svg-ffmpeg-smoke both completed successfully on Ubuntu. https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51594905265
