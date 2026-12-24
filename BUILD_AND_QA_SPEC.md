@@ -211,3 +211,9 @@ Desk research only; no target-machine install/render test has been executed.
 - FFmpeg: official licensing states LGPL v2.1+ by default with optional GPL components; exact build flags/codecs must be inspected before distribution. Sources: https://ffmpeg.org/legal.html ; https://github.com/FFmpeg/FFmpeg/blob/master/LICENSE.md.
 - AI: manual workflow avoids app-side API integration/cost in MVP. Free quotas and image features are external and not guaranteed. No provider/model locked.
 - GitHub: repository root contains only three authoritative Markdown documents; no app scaffold, tests or Actions workflow. No CI runs available. Documentation status is not build/test PASS.
+
+
+### Additional phase 0 local-runner evidence — 2026-12-24
+- Debian Linux x86_64; Node 22.16.0/npm 10.9.0/Python 3.13.5; Blender not installed.
+- FFmpeg 7.1.5 is configured with --enable-gpl and --enable-libx264. Synthetic 1-second H.264 encode and ffprobe validation passed (320×180, yuv420p, 24/1 fps). This is runner-only evidence, not target Windows acceptance or a redistributable license-cleared build.
+- Motion Canvas was not installed. Clean-install, headless export, alpha, Unicode and renderer interoperability tests remain NOT RUN.

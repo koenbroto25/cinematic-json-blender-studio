@@ -101,13 +101,13 @@ Not required in MVP: character generation/complex rigging/lip sync; every style/
 - [x] P0.3 Establish three authoritative planning/spec documents.
 - [x] P0.4 Review product constraints, MVP scope, AI roles/prompts/parameters and acceptance gates; updated to Manual LLM First.
 - [~] P0.5 Desk audit started: Motion Canvas MIT/3.17.2 with release history indicating maintenance risk; Blender 5.2 LTS/5.3 official lifecycle reviewed; FFmpeg LGPL/GPL build caveat reviewed. Full dependency/license audit and install verification remain pending.
-- [ ] P0.6 Fresh-install/reproducibility checks for Blender, Motion Canvas and FFmpeg.
+- [~] P0.6 Partial isolated-runner check only: Node 22.16.0/npm 10.9.0/Python 3.13.5/FFmpeg 7.1.5 available; Blender absent. Target Windows install/reproducibility remains NOT RUN.
 - [ ] P0.7 Prove Blender/2D frame, timebase, alpha and color interoperability.
 - [ ] P0.8 Benchmark EEVEE vs Cycles on same scene and target hardware.
 - [ ] P0.9 Validate manual prompt-copy/response-import across at least two user-selected LLM interfaces; verify user-controlled image attachment and JSON round-trip.
 - [ ] P0.10 Establish local toolchain/version policy and baseline checks.
 - [ ] P0.11 Decide Motion Canvas vs SVG/Blender-text fallback using clean install, alpha, frame-rate, Unicode and reproducibility evidence.
-- [ ] P0.12 Verify FFmpeg composition/encoding on target environment and record build/license configuration.
+- [~] P0.12 FFmpeg synthetic H.264 encode/probe passed in isolated Linux runner (320×180, 24 fps, 1 sec); runner build has --enable-gpl and --enable-libx264, so test evidence only, not an approved redistributable build. Target Windows build remains NOT RUN.
 - Exit: architecture decisions have reproducible evidence; unresolved choices remain explicit.
 
 ### P1 — Simple local project/input workflow
@@ -235,3 +235,11 @@ Must be proven: Motion Canvas maintenance/install/export; Blender/2D frame/alpha
 - FFmpeg desk research: LGPL 2.1+ baseline with optional GPL components; exact executable build, enabled libraries and H.264 encoder licensing remain unverified.
 - CI: no workflow runs exist. No tests were run; no PASS is claimed.
 - Phase 0 remains IN PROGRESS. Hardware-dependent G0 checks require the target Windows machine and must not be marked complete based on desk research.
+
+
+### Phase 0 local-runner evidence — 2026-12-24
+- Isolated environment: Debian Linux x86_64; Node 22.16.0; npm 10.9.0; Python 3.13.5; FFmpeg/ffprobe 7.1.5.
+- Blender executable: NOT FOUND; Blender render and EEVEE/Cycles tests are blocked in this runner.
+- FFmpeg build includes --enable-gpl and --enable-libx264. A one-second synthetic H.264 MP4 encoded successfully; ffprobe confirmed H.264, yuv420p, 320×180, 24/1 fps and 1.0-second duration. Runner-only evidence; not target Windows acceptance or a license-cleared distributable build.
+- Motion Canvas was not installed; clean install/export/alpha/Unicode tests remain NOT RUN.
+- CI has no workflow runs. No application test suite exists. Phase 0 remains IN PROGRESS.
