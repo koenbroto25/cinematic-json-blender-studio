@@ -4,255 +4,227 @@ Updated: 2026-12-24
 Repository: https://github.com/koenbroto25/cinematic-json-blender-studio
 Authoritative branch: `main`
 
-## 1. Product vision
+## 1. Product purpose
 
-Build a local-first cinematic movie production studio that translates a simple user input—prompt, reference images and optional source files—into a beautiful, coherent and technically valid movie.
+Build a local-first application whose primary job is to turn mature concepts and prepared raw materials into **high-quality cinematic videos**. This is a rendering and visual-production studio—not a curriculum authoring system, lesson planner, assessment platform, academic-content generator, or source of subject-matter concepts.
 
-The first product slice is **Hybrid 2D + 3D Cinematic Data Explainer**:
-- Blender 3D environments, objects, camera movement, lighting, materials and animation.
-- Deterministic 2D graphics for exact text, numbers, charts, tables, diagrams and labels.
-- Original reference images preserved as assets or used as explicitly declared visual references.
-- One frame-accurate timeline, composition and FFmpeg finalization.
+The source of concepts is external. In particular, `saintmi/cadas-video-production` supplies mature thematic concepts, raw material, and any prepared scripts/storyboards/references. The user selects a concept/repository link and brings the relevant source material into this studio. The studio interprets the supplied production brief, prepares visual-production prompts/specifications, builds scenes, renders, composites, validates, and exports the video. It must not recreate CADAS's academic/content-planning responsibilities.
 
-The product must not force a choice between visual quality and information accuracy. It is a cinematic production studio with precise information—not animated slides, not a generic AI video generator, and not a replacement for Blender.
+**Primary outcome:** a polished, coherent, technically valid video with deliberate art direction, cinematic 3D where appropriate, precise 2D graphics, consistent motion, and reliable export.
 
-## 2. Simple user workflow
+## 2. Product boundary
 
-1. Enter a natural-language prompt.
-2. Add one or more reference images.
-3. Optionally add source material (CSV, JSON, spreadsheet, PDF or supported files).
-4. Choose a movie style. During MVP, Hybrid 2D + 3D Cinematic is the only production preset.
-5. AI prepares a creative brief and storyboard.
-6. User reviews/approves storyboard and uncertain extracted information.
-7. Render locally, preview, run automated QA and export the movie.
+### In scope
+- Local project creation/open/save, source/reference import, manifests and provenance.
+- Visual-production brief and reference analysis based on user-supplied concept/material.
+- Manual AI prompt workflow: compose, version, copy/export, receive/import, validate, evaluate.
+- Eight reusable visual style profiles (Section 4).
+- Asset discovery/catalogue/import and manual external asset-generation request packets.
+- Blender 3D: environments, objects, camera, lighting, materials, animation and rendering.
+- Deterministic 2D: typography, exact text, charts, diagrams, labels and graphic overlays using SVG/Inkscape or an accepted equivalent.
+- Shared frame-accurate timeline, compositing, FFmpeg export, preview and technical/visual QA.
+- Reproducible local projects and render manifests.
 
-Do not expose Blender, JSON Schema, FFmpeg or model parameters as mandatory user decisions. The app must also import externally authored JSON (for example, created with ChatGPT or Gemini) without another AI request.
+### Explicitly out of scope
+- Curriculum design, learning objectives, pedagogy, lesson planning, academic sequencing, question banks, assessments, worksheets, or academic-content QA.
+- Replacing or duplicating CADAS's concept development and raw-material preparation.
+- Becoming a general-purpose video editor, a new 3D engine, a custom rigging system, or a cloud-rendering service.
+- Mandatory paid AI APIs, automatic external uploads, database/login/accounts, or cloud GPU in MVP.
 
-## 3. Non-negotiable rules
+## 3. Source-to-video workflow
 
-### Repository/governance
-- [x] Public repository: `koenbroto25/cinematic-json-blender-studio`.
-- [x] Only authoritative branch: `main`. Never create/use feature, staging, preview or parallel branches.
-- [x] Exactly three authoritative planning/specification documents: `MASTER_ROADMAP.md`, `TECHNICAL_ARCHITECTURE.md`, `BUILD_AND_QA_SPEC.md`. Do not add further roadmap/specification documents.
-- All work and verification occur in this repository and `main`; preserve user content.
-- Inspect repository tree, latest commit, CI and current changes before each work batch.
-- Update this roadmap after every meaningful implementation batch with commit, evidence, blockers and honest progress.
-- Never mark a task complete merely because a file exists or an attempt was made.
+1. **Select source concept:** user provides a repository URL (normally a CADAS concept) and/or imports prepared files. Repository links are references; the app must not assume it can access private repositories or fetch content without explicit user action/permission.
+2. **Import and inspect:** preserve original files, record hashes and provenance, identify media/data, and distinguish source content from creative interpretation.
+3. **Set visual direction:** select one of the eight style profiles and configure production-level visual choices only.
+4. **Prepare AI task packet:** the app generates a focused, versioned prompt for a single task using only approved source context and the relevant output contract.
+5. **Manual external LLM step:** user copies prompt, manually attaches only selected materials, runs it in an external LLM, and pastes/imports the response. No app-side AI API call is required.
+6. **Validate and approve:** parse JSON, validate schema/semantics, preserve exact facts/text, flag ambiguity and obtain user approval.
+7. **Build/render:** trusted adapters map declarative production JSON to Blender and deterministic 2D operations; workers use one frame timebase.
+8. **Composite/export:** compose image sequences, encode with FFmpeg, generate preview and manifests.
+9. **QA/delivery:** run technical, exact-content, continuity and visual checks; user reviews final output.
 
-### Product/runtime
-- Local-first: project files, original assets, renders and outputs live on local filesystem.
-- No database, login, registration, user/account management or cloud GPU.
-- Blender is the 3D production/render engine; FFmpeg is post-production and encoding.
-- 2D renderer is a companion graphics engine, not a replacement for Blender.
-- No custom 3D engine, rigging engine, encoder or unnecessarily broad video editor.
-- Render on user's local CPU/GPU; report hardware capability/fallback honestly.
-- Vercel, if used, is final-stage static UI/product distribution/documentation only. It must never be represented as hosting Blender or accessing local GPU.
+The studio may help translate a mature source concept into a visual treatment and shot plan. It must not invent or redesign the underlying academic concept.
+
+## 4. Visual style library
+
+The application provides eight profiles sharing common rendering infrastructure. Profiles are visual-direction presets, not separate render engines.
+
+<| Profile | Purpose |
+|---|---|
+| **Cinematic Learning World (3D)** | Priority education profile 1: cinematic, spatial 3D worlds and environments for prepared learning concepts. |
+| **Illustrated Learning Motion (2D)** | Priority education profile 2: illustrated 2D scenes, diagrams, typography and motion for prepared learning concepts. |
+| **Cinematic 3D Explainer** | General cinematic 3D environments, objects, camera language and animation. |
+| **Hybrid Data Storytelling** | 3D visual environment combined with deterministic 2D data graphics. |
+| **Surreal Digital World** | Abstract, atmospheric and imaginative digital environments. |
+| **Editorial & Kinetic Typography** | Typography-led compositions, titles, transitions and editorial motion. |
+| **Playful Clay & Tactile 3D** | Tactile, handcrafted, clay-like 3D visual language. |
+| **Voxel & Stylized Game World** | Voxel, low-poly and stylized game-like environments. |
+
+Profiles should define art direction, palette, materials, lighting, camera grammar, motion principles, composition, transition language, typography/graphic treatment, asset guidance and quality checks. Common renderer capabilities should be reused. Retro-Tech/Y2K may be a sub-variation; hand-drawn/doodle treatments may be variants within Illustrated Learning Motion, not additional core profiles.
+
+**Priority:** implement and validate the shared pipeline, with the two education profiles receiving first-class design attention. Do not create eight independent rendering engines.
+
+## 5. Kota Numeria pilot — deliberately after application finalization
+
+Kota Numeria is a **post-finalization pilot project**, not the MVP fixture, not an application feature, and not a prerequisite for building the product.
+
+- Do not begin Kota Numeria production prompts, detailed shot prompts, or its final render while the application is still being built/finalized.
+- After the application passes its full product acceptance and is declared final, the user will provide the relevant Kota Numeria repository URL/concept link.
+- Only then inspect the supplied source, identify the prepared thematic concept and raw materials, and create production prompts based on that actual repository content.
+- Do not infer or fabricate missing Kota Numeria details from memory or generic educational assumptions.
+- The pilot validates the finished application against a real prepared concept; it does not expand this repository into academic content design.
+
+Before that pilot, use small **technical renderer fixtures** only: neutral shapes, generic objects, synthetic values and exact-string samples needed to test Blender, 2D graphics, timing, composition and export. These fixtures are not thematic or academic pilot projects.
+
+## 6. Non-negotiable product and governance rules
+
+### Repository and document safety
+- Repository: `koenbroto25/cinematic-json-blender-studio`; authoritative branch: `main` only.
+- Exactly three authoritative planning/specification documents: this roadmap, `TECHNICAL_ARCHITECTURE.md`, and `BUILD_AND_QA_SPEC.md`.
+- These three documents are tracked source files and **must remain committed to Git**. Do not put them in `.gitignore`; ignoring tracked documents is not a protection mechanism and can cause local Git workflows to omit intended changes.
+- `.gitignore` is for generated/local-only files (builds, caches, temporary renders, secrets), not authoritative documentation.
+- GitHub commits on `main` preserve the approved document history. Laptop deployment/build steps must not use destructive cleanup or force-push. Pull before editing; inspect diffs; commit intentional changes. A normal Git conflict should be resolved, not bypassed.
+- No new branch, no destructive reset/checkout/clean, no unrelated repository, no deployment without explicit release approval.
+- Update this roadmap after each meaningful implementation batch with evidence, blockers, test/CI IDs and honest status.
+- Never claim completion because a file exists or a command was attempted.
+
+### Runtime
+- Local-first; project files, assets, caches, frames and exports stay on local storage.
+- No database, login, accounts or cloud GPU in MVP.
+- Blender is the 3D engine; deterministic 2D graphics are a companion pipeline; FFmpeg is post-production/encoding.
+- No arbitrary execution of AI-generated code or imported scripts.
+- Report actual hardware and fallback limitations honestly.
+- Vercel, if used later, is static UI/distribution only; it does not host Blender or access local GPU.
 - No deployment before product acceptance and explicit release approval.
-- Human visual review follows first automated product acceptance; it never replaces or overrides failed automated checks.
 
-### AI/data integrity
-- **Manual LLM First** is the MVP mode: app composes versioned prompts/context/schema; user copies them to an LLM of choice and pastes/imports returned JSON. No app API key or paid API call is required.
-- External free tiers/quotas are not guaranteed by the product.
-- Integrated APIs are optional future adapters, disabled by default until product validation and explicit owner approval.
-- AI interprets creative intent, analyzes references, proposes storyboard and produces declarative production JSON.
-- AI is never the source of truth for figures, dates, amounts, labels, names or source facts.
-- Exact content is read from source files and preserved by deterministic application code/renderers.
-- Never use generative pixels/video for exact text or numbers.
-- All AI output is schema-constrained and then deterministically validated.
-- Uncertainty is explicit; never silently guess.
-- AI must not generate executable Blender Python or arbitrary code. It returns declarative JSON only; trusted adapters map allowlisted fields to renderer operations.
-- No prompt, image or source file is sent to an AI provider without clear disclosure and affirmative user consent. Local-only import/render remains available without AI.
+### AI and source integrity
+- Manual LLM First: app prepares task-specific, versioned prompts and context; user chooses external LLM, manually attaches selected files, and imports response.
+- No app API key, mandatory paid API, automatic upload, or guaranteed external free quota.
+- AI may assist visual interpretation, visual treatment, storyboard/shot planning, declarative scene specification and advisory visual QA.
+- AI is not the source of truth for names, dates, figures, quotations, facts or source text.
+- Preserve exact source strings and provenance; uncertain source content must be flagged, not silently corrected or invented.
+- AI returns declarative JSON only. Trusted allowlisted application adapters perform renderer operations.
+- No prompt or source file leaves the local app unless the user explicitly chooses to copy/attach it externally.
 
-### OSS/licensing
-- Reuse maintained, compatible OSS only after source, license, maintenance, dependency, installation, test and benchmark audit.
-- Track provenance/license for code, add-ons, fonts, HDRIs, models, textures, sounds, images and bundled assets.
-- Never bundle assets with unknown/incompatible rights.
-- Project license remains undecided until dependency/distribution audit.
+### Asset and licensing
+- Prefer procedural assets and on-demand acquisition over bulk asset collections.
+- Maintain lightweight catalogue metadata (source, licence, attribution, format, size, dependencies, checksum and local path); download/import only when needed.
+- Track provenance/licence for models, textures, HDRIs, fonts, audio, images, add-ons and code.
+- External asset-generation requests are manual prompt packets; do not imply all providers or generations are free.
+- Do not bundle assets or binaries with unknown/incompatible rights.
 
-## 4. Progress accounting and current state
+## 7. Progress accounting and verified baseline
 
-- `[ ] PENDING`: not started/no evidence; `[~] IN PROGRESS`: started/not accepted; `[x] DONE`: implementation and verification complete.
-- Documentation completion is not product completion.
-- Product implementation progress counts only verified implementation leaf tasks. Current application implementation baseline: **0%**. The machine-readable schema and isolated feasibility tests are G0 artifacts, not app implementation.
-- A test not run is `NOT RUN`, never `PASS`.
-- Repository is public, default branch `main`, with push/admin access. It was initially empty.
-- Three planning documents exist. A versioned production JSON schema and isolated contract/SVG smoke tests exist. G0 CI workflow is enabled and passed both Linux jobs (run 51594905265). No app scaffold, AI integration, Blender worker, Windows renderer pipeline or release has been accepted.
-- MVP style selected: Hybrid 2D + 3D Cinematic. Model choices are documented but require live API/quality/cost tests.
+- `[ ] PENDING`, `[~] IN PROGRESS`, `[x] DONE`. A test not run is `NOT RUN`, never `PASS`.
+- Documentation updates do not count as application implementation.
+- Current app implementation remains **0% accepted**: no app scaffold/runtime, prompt UI, Blender worker, or complete local production workflow has been accepted.
+- Existing artifacts: Production JSON Schema v1.0.0, valid fixture, seven contract tests, SVG/Inkscape + FFmpeg smoke test, and GitHub Actions run 51594905265 (two jobs passed).
+- Those artifacts demonstrate limited contract and Linux 2D/encoding feasibility only. They do not prove Blender rendering, Windows compatibility, EEVEE/Cycles, 2D/3D parity, full application functionality or product readiness.
+- G0 remains IN PROGRESS until all required feasibility evidence is complete.
 
-## 5. MVP scope and first benchmark
+## 8. Roadmap phases
 
-One end-to-end workflow: prompt + reference image(s) + optional source data → AI brief/storyboard → user approval → validated production JSON → Blender 3D + deterministic 2D → composition → FFmpeg MP4 → automated QA.
+### G0 — Technical feasibility gate (before product implementation)
+- [x] G0.1 Repository governance and three authoritative docs.
+- [x] G0.2 Production JSON Schema v1.0.0 and seven contract tests.
+- [x] G0.3 Linux SVG/Inkscape RGBA sequence and FFmpeg smoke test.
+- [x] G0.4 GitHub Actions run 51594905265: both existing jobs SUCCESS.
+- [~] G0.5 OSS/license desk audit; transitive dependencies, assets/fonts and distribution review pending.
+- [~] G0.6 Linux runner inventory; Blender absent, Windows target not tested.
+- [ ] G0.7 Install/test Blender on target Windows machine; record version, hardware and reproducible background render.
+- [ ] G0.8 Same-scene EEVEE vs Cycles benchmark on target hardware.
+- [ ] G0.9 Blender + 2D frame count, alpha, color and timing interoperability test.
+- [ ] G0.10 Manual prompt-copy-response-import tested with two actual external LLM interfaces; no fake or assumed results.
+- [~] G0.11 FFmpeg target build/codec/licensing decision; current runner build is GPL-enabled and not approved for bundling.
+- Exit only when required technical feasibility checks are evidenced and unresolved limitations have explicit decisions. Human actions are marked WAITING/NOT RUN, never simulated.
 
-First fixture: fictional-city economic explainer using synthetic data:
-- 15 seconds, 1920×1080, 24 fps, 360 frames.
-- Opening, data story, key statistics and closing.
-- Cinematic 3D city/environment, camera movement, lighting and animated geometry.
-- 2D chart/diagram, exact text, numeric overlays and labels.
-- At least one reference image; CSV/JSON fixture with known expected values.
-- Audio optional in first slice but timeline remains audio-ready.
+### P1 — Local project and source intake
+- [ ] Local project create/open/save/copy/reopen.
+- [ ] Import prepared concepts, source documents, images, video/audio and data files.
+- [ ] Optional repository URL/reference field with explicit manual/import workflow and permission boundaries.
+- [ ] Immutable originals, hashes, source manifest and provenance.
+- [ ] Asset catalogue with metadata/thumbnails; on-demand import, no bulk download.
+- [ ] Local job progress, cancellation, logs, recovery and safe paths.
+- Exit: a source package can be opened and reproduced locally without database/login/cloud storage.
 
-Not required in MVP: character generation/complex rigging/lip sync; every style/aspect ratio; generative video; cloud rendering; full timeline editor; collaboration/accounts/database; exact reconstruction of unseen 3D geometry from one still; full voice/music generation.
+### P2 — Manual AI Prompt Lab and production contract
+- [ ] Task-specific prompt composer, version/hash, copy/export and task history.
+- [ ] Manual response paste/import, raw response retention and schema/semantic validation.
+- [ ] Prompt evaluation fixtures, acceptance rubric and regression before integration.
+- [ ] Production JSON stable IDs, exact strings, provenance, integer-frame timing and allowlisted renderer declarations.
+- [ ] Visual brief, reference analysis, storyboard/shot plan, scene specification and advisory visual QA prompts.
+- [ ] User approval and uncertainty handling; import external JSON without AI.
+- Exit: each AI task has manually accepted examples before it becomes an in-app prompt template.
 
-## 6. Roadmap phases
+### P3 — Shared rendering foundation
+- [ ] Blender worker and capability detection.
+- [ ] 3D scene/object/camera/light/material/animation adapters.
+- [ ] Deterministic 2D SVG/Inkscape renderer (or alternative only after benchmark).
+- [ ] Shared frame timebase, resolution, color and alpha contract.
+- [ ] Render sequences, composition path benchmark, FFmpeg export.
+- [ ] Preview/final quality profiles, cache, retry/resume and diagnostics.
+- Exit: neutral technical fixture renders as synchronized 2D/3D video reproducibly.
 
-### P0 — Product contract, governance and feasibility
-- [x] P0.1 Verify repo owner/name, public visibility, default `main`, write access.
-- [x] P0.2 Confirm initially empty repository.
-- [x] P0.3 Establish three authoritative planning/spec documents.
-- [x] P0.4 Review product constraints, MVP scope, AI roles/prompts/parameters and acceptance gates; updated to Manual LLM First.
-- [~] P0.5 Core runtime license/maintenance desk audit recorded: Blender GPL (bpy-based adapter scripts must be GPL-compliant when distributed); Motion Canvas MIT but stable package 3.17.2 is old and repo release cadence warrants deferral; Inkscape GPL; FFmpeg LGPL by default with optional GPL components. Full transitive dependency, asset/font and distribution legal review remains pending.
-- [~] P0.6 Runner inventory and partial fallback installation: Debian 13, Node 22.16.0/npm 10.9.2, Python 3.13.5, Inkscape 1.4, FFmpeg/ffprobe 7.1.5. Blender absent; package install metadata/network fetch unavailable in runner. Windows target NOT RUN.
-- [~] P0.7 SVG fallback proved 24 RGBA PNG frames at 1920×1080/24 fps, transparent alpha, exact numeric strings and FFmpeg composition to H.264. Blender output and cross-renderer color/alpha parity NOT RUN.
-- [ ] P0.8 EEVEE vs Cycles same-scene benchmark; NOT RUN (Blender unavailable).
-- [ ] P0.9 Two real external LLM interfaces manual prompt-copy/response-import; NOT RUN. Local JSON contract round-trip tests pass, but are not a two-provider test.
-- [~] P0.10 Provisional toolchain policy recorded: Node 26 LTS target (not installed in runner), Blender 5.2.5 LTS/Python 3.13 target, Inkscape SVG CLI fallback, system FFmpeg, JSON Schema 2020-12 v1.0.0.
-- [~] P0.11 Motion Canvas deferred; SVG + Inkscape CLI selected as provisional 2D fallback after Linux smoke test. Windows reproducibility and visual parity with Blender remain open.
-- [~] P0.12 FFmpeg 7.1.5: 24-frame 1920×1080/24fps H.264 composition/probe passed. Runner build has --enable-gpl and --enable-libx264; not approved for bundling. Target Windows build and distribution license decision NOT RUN.
-- Exit: architecture decisions have reproducible evidence; unresolved choices remain explicit.
+### P4 — Visual style system and assets
+- [ ] Implement the eight profiles as reusable configuration/style definitions.
+- [ ] Prioritize Cinematic Learning World (3D) and Illustrated Learning Motion (2D).
+- [ ] Shared camera, lighting, material, motion, transition, typography and composition components.
+- [ ] Procedural asset primitives and on-demand external asset catalogue/import.
+- [ ] Style-specific visual QA and cross-shot continuity.
+- Exit: style profiles visibly differ while using shared renderer infrastructure.
 
-### P1 — Simple local project/input workflow
-- [ ] P1.1 Minimal UI: prompt, reference images, optional source files, one MVP style choice.
-- [ ] P1.2 Create/open/save local project.
-- [ ] P1.3 Preserve original inputs read-only with hashes/metadata.
-- [ ] P1.4 Preview images and declare Preserve, Reference or Recreate treatment.
-- [ ] P1.5 Local manifest, asset browser, job progress/cancel/logs.
-- [ ] P1.6 Safe paths, atomic writes, backup/recovery and portable reopen.
-- Exit: project can be copied/reopened without database/login/cloud storage.
+### P5 — End-to-end application acceptance
+- [ ] Source intake → visual direction → manual AI tasks → validated Production JSON.
+- [ ] Approved production JSON → Blender + 2D → composition → FFmpeg.
+- [ ] Local preview, final export, manifests and QA reports.
+- [ ] Exact source text/data, image treatment, timing, reproducibility and failure handling.
+- [ ] Fresh project reopen/rerender from approved snapshot.
+- Exit: all mandatory application acceptance tests pass on supported target environment.
 
-### P2 — AI interpretation and canonical contract
-- [ ] P2.1 Build provider-neutral prompt composer and copy/export prompt packets.
-- [ ] P2.2 Build response paste/import, JSON parsing, schema/semantic validation and bounded repair prompt.
-- [ ] P2.3 Make external image/file attachment explicit and user-controlled.
-- [ ] P2.4 Versioned prompts: intent, image analysis, storyboard, scene specification, visual QA.
-- [ ] P2.5 Versioned canonical Production JSON Schema with local strict parsing/schema and semantic validation (external LLM structured output optional, never assumed).
-- [ ] P2.6 Stable IDs, integer-frame timing, exact display strings, calculation values, provenance and uncertainty.
-- [ ] P2.7 Source extractors/OCR; extracted values remain unverified until reconciled/user-confirmed.
-- [ ] P2.8 Deterministic schema, semantic, provenance, asset, timeline and renderer validation.
-- [ ] P2.9 Import external JSON without AI request.
-- [ ] P2.10 Record model/prompt/schema versions, request metadata, source hashes and approved snapshot.
-- Exit: prompt/reference yields reviewable storyboard and valid JSON; ambiguity surfaced; source values unchanged.
+### P6 — Release readiness and application finalization
+- [ ] Fresh-machine Windows setup and local diagnostics.
+- [ ] Dependency/security/provenance/licence audit.
+- [ ] Performance/resource benchmarks and documented hardware profiles.
+- [ ] User documentation and troubleshooting.
+- [ ] Full regression/CI and explicit owner acceptance.
+- [ ] Release approval; optional Vercel static UI/distribution only.
+- Exit: application is declared FINAL by evidence and owner acceptance. No Kota Numeria pilot prompt is produced before this gate.
 
-### P3 — Hybrid renderer feasibility/production
-- [ ] P3.1 Detect Blender version, engine, GPU/CPU and capabilities.
-- [ ] P3.2 Trusted allowlisted Blender background worker; no arbitrary AI/JSON code.
-- [ ] P3.3 3D adapter for environment, objects, camera, lighting, materials, animation.
-- [ ] P3.4 Evaluate Motion Canvas for 2D typography/charts/diagrams; adopt only after install/export benchmark.
-- [ ] P3.5 SVG/Blender-text fallback if Motion Canvas fails.
-- [ ] P3.6 Shared frame timebase, dimensions, color space, alpha convention, safe areas.
-- [ ] P3.7 Render image sequences with per-shot manifests.
-- [ ] P3.8 Benchmark Blender compositor/VSE versus FFmpeg composition.
-- [ ] P3.9 Preview/final profiles, cache, retry, resume and diagnostics.
-- Exit: one hybrid scene renders in sync with no missing frames or text corruption.
+### P7 — Kota Numeria pilot (post-finalization only)
+- [ ] User supplies exact CADAS repository URL/concept link.
+- [ ] Inspect that source and identify available raw material/references; do not invent missing content.
+- [ ] Create production prompt packets based on the supplied source.
+- [ ] Manually test prompts in external LLM(s), evaluate and revise.
+- [ ] Import approved Production JSON and render pilot using the finished application.
+- [ ] Record visual/technical QA, issues and reusable product improvements.
+- Exit: pilot video and QA report accepted. Pilot feedback may inform a separately approved product maintenance release.
 
-### P4 — Visual quality and image fidelity
-- [ ] P4.1 License-cleared cinematic environment/prop fixture library.
-- [ ] P4.2 Camera grammar, lighting, materials, depth, motion and transitions.
-- [ ] P4.3 Screen-space and world-space graphics.
-- [ ] P4.4 Preserve/Reference/Recreate implementation.
-- [ ] P4.5 Font discovery/fallback, Unicode and Indonesian locale tests.
-- [ ] P4.6 Visual continuity checks.
-- Exit: hybrid movie is intentionally cinematic while information remains legible/accurate.
+## 9. Application acceptance principles
 
-### P5 — End-to-end MVP acceptance
-- [ ] P5.1 Prompt/image/data → AI brief/storyboard → approval → Production JSON.
-- [ ] P5.2 Production JSON → Blender + 2D → composition.
-- [ ] P5.3 FFmpeg MP4/H.264 and metadata report.
-- [ ] P5.4 MVP fixtures, accuracy checks and renderer regression.
-- [ ] P5.5 Reopen/rerender approved snapshot.
-- Exit: first Hybrid 2D + 3D Cinematic Data Explainer passes mandatory gates.
+- Source text, figures, names, dates, labels and quotations are preserved exactly where required.
+- No invented facts or silent changes; ambiguity is visible and approval-gated.
+- Every factual graphic is traceable to source material.
+- Original assets remain immutable; transformations and derived assets are declared.
+- One rational frame clock; expected frame count/order/duration; no missing, duplicate or corrupt frames.
+- Text is legible, within safe areas and not unintentionally occluded.
+- 3D and 2D layers have acceptable color/alpha/timing parity.
+- Final video metadata and streams match the approved render profile.
+- Project reopens and rerenders from the approved production snapshot.
+- AI refusal, timeout, truncation and invalid output fail safely.
+- No automatic external transmission; explicit user action for external LLM/asset tools.
+- Mandatory automated tests and CI pass; artistic review is additional, not a substitute.
 
-### P6 — Audio/post
-- [ ] P6.1 Pin documented FFmpeg build/codecs.
-- [ ] P6.2 Voiceover/music/ambience/subtitle contracts.
-- [ ] P6.3 Mixing, normalization, clipping and sync checks.
-- [ ] P6.4 Thumbnail, metadata, render report and portable delivery.
-- Exit: audio does not break frame/time synchronization.
+## 10. Execution discipline
 
-### P7 — Resilience, QA and performance
-- [ ] P7.1 Unit/integration/Blender/2D/FFmpeg tests.
-- [ ] P7.2 Exact text/value/date/label/chart regression.
-- [ ] P7.3 Image fidelity/transformation tests.
-- [ ] P7.4 Black/blank/missing frame, clipping, contrast and safe-area checks.
-- [ ] P7.5 Crash/retry/resume/cache/corruption tests.
-- [ ] P7.6 AI prompt/model/schema evaluation; model upgrades require regression.
-- [ ] P7.7 Dependency/security/provenance/license audit.
-- [ ] P7.8 Render speed/resource/quality benchmark.
-- Exit: all mandatory automated gates pass; artistic review is separate.
+Parallelize independent analysis and implementation only after interfaces are defined. Serialize writes to shared files and commits to `main`. Before each batch inspect branch/head/tree/status/CI. Preserve existing user changes. Do not force-push or use destructive cleanup. Wait for CI; on failure inspect logs, fix root cause and rerun failed jobs plus affected regression. Update this roadmap with exact SHA, evidence and remaining blockers. Never report 100% without complete evidence.
 
-### P8 — Release and later style expansion
-- [ ] P8.1 Fresh-machine local install and diagnostics.
-- [ ] P8.2 User docs/troubleshooting.
-- [ ] P8.3 Reproducible MVP package.
-- [ ] P8.4 Public repo secret/private-media/license review.
-- [ ] P8.5 Explicit release approval.
-- [ ] P8.6 Optional Vercel static UI/distribution only; verify no remote rendering.
-- [ ] P8.7 After MVP, add standalone 2D motion-graphics style.
-- [ ] P8.8 After MVP, add 3D animated-film and realistic-cinematic presets.
-- [ ] P8.9 After MVP, expand hybrid styles, characters, assets and aspect ratios.
-- Exit: MVP accepted; later styles separately scoped/tested.
+## 11. Decisions and unresolved proofs
 
-## 7. Mandatory MVP acceptance
+**Decided:** rendering-only product scope; CADAS as source of mature concepts/materials; eight visual profiles; education profiles prioritized; Blender + deterministic 2D + shared timeline + FFmpeg; Manual LLM First; local-first; no database/login/cloud GPU; one repository/branch; three authoritative documents; Kota Numeria pilot only after application finalization and based on a user-supplied repository link.
 
-- Exact source text/display strings: 100% match.
-- Required numeric values/units: 100% match.
-- No invented facts; missing/ambiguous data blocks approval or is visibly marked.
-- Chart geometry/labels match source values and declared scale.
-- Original assets unchanged; hashes match; transformations declared.
-- Shared timeline produces expected frame count/order/duration.
-- No missing, duplicate or corrupt required frames.
-- Text visible, legible, within safe areas and not unintentionally occluded.
-- Final video resolution/FPS/duration/streams correct.
-- Project reopens/rerenders from approved Production JSON.
-- AI refusals, timeouts, truncation and invalid outputs fail safely.
-- No unapproved external upload; consent recorded.
-- All mandatory CI/local acceptance tests pass.
+**Still to prove:** target Windows Blender install/render; EEVEE/Cycles trade-offs; 2D/3D color-alpha-timebase parity; two real external LLM manual workflows; full local application; style-profile quality; target FFmpeg build and licence; asset/font/add-on rights; fresh-machine reproducibility.
 
-## 8. Parallel workstreams and execution rules
+## 12. Changelog
 
-A: UX/local projects (P1). B: AI/contract (P2). C: Blender worker (P0/P3). D: 2D renderer/composition (P0/P3). E: assets/visual fidelity (P4). F: FFmpeg/QA/release (P5–P8).
-
-Analysis and independent tasks can be parallelized; writes to same file/path and commits to `main` are serialized. No dependent implementation on untested interfaces.
-
-Before each batch inspect `main`, tree, commit, CI and changes. Implement thin vertical slices, add tests, wait for CI and hardware tests, fix failures and rerun affected regression. Update roadmap with exact SHA, CI/test evidence and recalculated progress. No branch creation. No deployment before acceptance and explicit approval. Never claim 100% without evidence.
-
-## 9. Decisions and unresolved proofs
-
-Decided: Hybrid 2D + 3D Cinematic MVP; fictional-city 15-second test; Blender; FFmpeg; Manual LLM First, provider/model-neutral prompt-copy-response-import loop; integrated API optional later; Motion Canvas candidate; SVG/Blender text fallback; local filesystem; no DB/login/cloud GPU; one repo/branch; three authoritative docs.
-
-Must be proven: Motion Canvas maintenance/install/export; Blender/2D frame/alpha/color consistency; EEVEE/Cycles quality/performance; manual LLM interoperability and JSON round-trip; FFmpeg build/license/composition; assets/fonts/add-on licenses; Windows/local hardware packaging and reproducibility.
-
-## 10. Changelog
-
-- 2026-12-24: Initial repository governance and roadmap established.
-- 2026-12-24: Refined to Hybrid 2D + 3D Cinematic MVP; documented simple workflow, AI provider/model, consent, deterministic data rules, first fixture and staged gates. P0.4 documentation gate complete. No app implementation is claimed.
-
-
-### Phase 0 execution evidence — 2026-12-24
-- Repository inspected: public, default branch main, exactly three authoritative Markdown files, no application scaffold, no test suite and no GitHub Actions workflow.
-- Current docs revision: Manual LLM First policy is now reflected across roadmap, architecture and build/QA specification.
-- Blender desk research: 5.2 LTS is supported through July 2028; official release listing also shows 5.2.5 LTS and 5.3 stable. No target-machine install/render performed.
-- Motion Canvas desk research: MIT license confirmed in package metadata; latest stable package shown as 3.17.2 (Dec 2024), while release page exposes 3.18 alpha. Official docs describe PNG image-sequence export and integer FPS, but transparent alpha, headless reproducibility and Unicode parity remain unproven. Treat as conditional candidate, not adopted dependency.
-- FFmpeg desk research: LGPL 2.1+ baseline with optional GPL components; exact executable build, enabled libraries and H.264 encoder licensing remain unverified.
-- CI: no workflow runs exist. No tests were run; no PASS is claimed.
-- Phase 0 remains IN PROGRESS. Hardware-dependent G0 checks require the target Windows machine and must not be marked complete based on desk research.
-
-
-### Phase 0 local-runner evidence — 2026-12-24
-- Isolated environment: Debian Linux x86_64; Node 22.16.0; npm 10.9.0; Python 3.13.5; FFmpeg/ffprobe 7.1.5.
-- Blender executable: NOT FOUND; Blender render and EEVEE/Cycles tests are blocked in this runner.
-- FFmpeg build includes --enable-gpl and --enable-libx264. A one-second synthetic H.264 MP4 encoded successfully; ffprobe confirmed H.264, yuv420p, 320×180, 24/1 fps and 1.0-second duration. Runner-only evidence; not target Windows acceptance or a license-cleared distributable build.
-- Motion Canvas was not installed; clean install/export/alpha/Unicode tests remain NOT RUN.
-- CI has no workflow runs. No application test suite exists. Phase 0 remains IN PROGRESS.
-
-
-### Phase 0 execution evidence — 2026-12-24 (runner verification batch)
-- Environment: Debian 13 x86_64; Node 22.16.0; npm 10.9.2; Python 3.13.5; Inkscape 1.4; FFmpeg/ffprobe 7.1.5. This is an isolated Linux runner, not the user's Windows machine.
-- Installation: Inkscape was already available and successfully executed. Blender was absent. apt package metadata was empty; package-index update timed out and direct official Blender archive download failed. No claim that Blender was installed.
-- 2D fallback: 24 SVG-generated RGBA PNG frames rendered at 1920×1080; 24/1 fps sequence; transparent background and translucent foreground verified; exact strings Rp1.250.000, 12,75%, 0,005, 01/02/2026 retained in SVG source. FFmpeg composited over deterministic background and ffprobe verified H.264, 1920×1080, yuv420p, 24/1 fps, 24 frames. Source alpha is preserved in PNG; final yuv420p H.264 is opaque after compositing by design.
-- Reproducible test added at tests/feasibility/svg_ffmpeg_smoke.py; it passed in this runner.
-- Contract: schemas/production.schema.json v1.0.0 (Draft 2020-12) and fixture added. Seven Python contract tests passed: valid fixture, invalid FPS denominator rejection, unknown/executable field rejection, exact-string round-trip, fact-reference resolution, 360-frame/24fps arithmetic, and nested frame ranges.
-- License/maintenance audit: Blender GPL; bpy-based scripts using Blender Python API require GPL-compliant distribution when shared. Motion Canvas packages are MIT, but current stable package 3.17.2 is old and GitHub release history has no newer stable release; defer adoption. Inkscape is GPL and used as external CLI in the fallback. FFmpeg is LGPL v2.1+ by default; this runner's build enables GPL and libx264, so do not bundle it. H.264 patent/commercial licensing is a separate review.
-- Node.js target: Node 26 Active LTS is selected as target baseline; runner has Node 22 and therefore has not validated target Node version.
-- NOT RUN: Blender installation/render, EEVEE vs Cycles, 3D/2D shared timebase and color/alpha parity, Windows installation, two real external LLM interfaces. G0 remains IN PROGRESS; no parallel app workstreams may start until these gates pass.
-
-- CI verification: GitHub Actions run 51594905265 completed SUCCESS on commit 4f48a479d63e770a33fcefa82257e465c9debe10; production-contract and svg-ffmpeg-smoke jobs both SUCCESS. Run URL: https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51594905265
+- 2026-12-24: Initial governance and feasibility documentation.
+- 2026-12-24: Product boundary reset to rendering-only; CADAS source ownership, eight visual profiles, manual prompt workflow, post-finalization Kota Numeria pilot, and Git documentation safety policy clarified. Existing G0 evidence retained; no application implementation or G0 pass is claimed.
