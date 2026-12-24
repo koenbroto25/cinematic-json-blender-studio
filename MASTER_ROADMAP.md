@@ -73,10 +73,10 @@ Do not expose Blender, JSON Schema, FFmpeg or model parameters as mandatory user
 
 - `[ ] PENDING`: not started/no evidence; `[~] IN PROGRESS`: started/not accepted; `[x] DONE`: implementation and verification complete.
 - Documentation completion is not product completion.
-- Product implementation progress counts only verified implementation leaf tasks. Current application implementation baseline: **0%**.
+- Product implementation progress counts only verified implementation leaf tasks. Current application implementation baseline: **0%**. The machine-readable schema and isolated feasibility tests are G0 artifacts, not app implementation.
 - A test not run is `NOT RUN`, never `PASS`.
 - Repository is public, default branch `main`, with push/admin access. It was initially empty.
-- Three planning documents exist. No app scaffold, AI integration, Blender worker, 2D renderer, FFmpeg pipeline, CI or release has been accepted.
+- Three planning documents exist. A versioned production JSON schema and isolated contract/SVG smoke tests now exist. No app scaffold, AI integration, Blender worker, Windows renderer pipeline, CI or release has been accepted.
 - MVP style selected: Hybrid 2D + 3D Cinematic. Model choices are documented but require live API/quality/cost tests.
 
 ## 5. MVP scope and first benchmark
@@ -100,14 +100,14 @@ Not required in MVP: character generation/complex rigging/lip sync; every style/
 - [x] P0.2 Confirm initially empty repository.
 - [x] P0.3 Establish three authoritative planning/spec documents.
 - [x] P0.4 Review product constraints, MVP scope, AI roles/prompts/parameters and acceptance gates; updated to Manual LLM First.
-- [~] P0.5 Desk audit started: Motion Canvas MIT/3.17.2 with release history indicating maintenance risk; Blender 5.2 LTS/5.3 official lifecycle reviewed; FFmpeg LGPL/GPL build caveat reviewed. Full dependency/license audit and install verification remain pending.
-- [~] P0.6 Partial isolated-runner check only: Node 22.16.0/npm 10.9.0/Python 3.13.5/FFmpeg 7.1.5 available; Blender absent. Target Windows install/reproducibility remains NOT RUN.
-- [ ] P0.7 Prove Blender/2D frame, timebase, alpha and color interoperability.
-- [ ] P0.8 Benchmark EEVEE vs Cycles on same scene and target hardware.
-- [ ] P0.9 Validate manual prompt-copy/response-import across at least two user-selected LLM interfaces; verify user-controlled image attachment and JSON round-trip.
-- [ ] P0.10 Establish local toolchain/version policy and baseline checks.
-- [ ] P0.11 Decide Motion Canvas vs SVG/Blender-text fallback using clean install, alpha, frame-rate, Unicode and reproducibility evidence.
-- [~] P0.12 FFmpeg synthetic H.264 encode/probe passed in isolated Linux runner (320×180, 24 fps, 1 sec); runner build has --enable-gpl and --enable-libx264, so test evidence only, not an approved redistributable build. Target Windows build remains NOT RUN.
+- [~] P0.5 Core runtime license/maintenance desk audit recorded: Blender GPL (bpy-based adapter scripts must be GPL-compliant when distributed); Motion Canvas MIT but stable package 3.17.2 is old and repo release cadence warrants deferral; Inkscape GPL; FFmpeg LGPL by default with optional GPL components. Full transitive dependency, asset/font and distribution legal review remains pending.
+- [~] P0.6 Runner inventory and partial fallback installation: Debian 13, Node 22.16.0/npm 10.9.2, Python 3.13.5, Inkscape 1.4, FFmpeg/ffprobe 7.1.5. Blender absent; package install metadata/network fetch unavailable in runner. Windows target NOT RUN.
+- [~] P0.7 SVG fallback proved 24 RGBA PNG frames at 1920×1080/24 fps, transparent alpha, exact numeric strings and FFmpeg composition to H.264. Blender output and cross-renderer color/alpha parity NOT RUN.
+- [ ] P0.8 EEVEE vs Cycles same-scene benchmark; NOT RUN (Blender unavailable).
+- [ ] P0.9 Two real external LLM interfaces manual prompt-copy/response-import; NOT RUN. Local JSON contract round-trip tests pass, but are not a two-provider test.
+- [~] P0.10 Provisional toolchain policy recorded: Node 26 LTS target (not installed in runner), Blender 5.2.5 LTS/Python 3.13 target, Inkscape SVG CLI fallback, system FFmpeg, JSON Schema 2020-12 v1.0.0.
+- [~] P0.11 Motion Canvas deferred; SVG + Inkscape CLI selected as provisional 2D fallback after Linux smoke test. Windows reproducibility and visual parity with Blender remain open.
+- [~] P0.12 FFmpeg 7.1.5: 24-frame 1920×1080/24fps H.264 composition/probe passed. Runner build has --enable-gpl and --enable-libx264; not approved for bundling. Target Windows build and distribution license decision NOT RUN.
 - Exit: architecture decisions have reproducible evidence; unresolved choices remain explicit.
 
 ### P1 — Simple local project/input workflow
@@ -243,3 +243,14 @@ Must be proven: Motion Canvas maintenance/install/export; Blender/2D frame/alpha
 - FFmpeg build includes --enable-gpl and --enable-libx264. A one-second synthetic H.264 MP4 encoded successfully; ffprobe confirmed H.264, yuv420p, 320×180, 24/1 fps and 1.0-second duration. Runner-only evidence; not target Windows acceptance or a license-cleared distributable build.
 - Motion Canvas was not installed; clean install/export/alpha/Unicode tests remain NOT RUN.
 - CI has no workflow runs. No application test suite exists. Phase 0 remains IN PROGRESS.
+
+
+### Phase 0 execution evidence — 2026-12-24 (runner verification batch)
+- Environment: Debian 13 x86_64; Node 22.16.0; npm 10.9.2; Python 3.13.5; Inkscape 1.4; FFmpeg/ffprobe 7.1.5. This is an isolated Linux runner, not the user's Windows machine.
+- Installation: Inkscape was already available and successfully executed. Blender was absent. apt package metadata was empty; package-index update timed out and direct official Blender archive download failed. No claim that Blender was installed.
+- 2D fallback: 24 SVG-generated RGBA PNG frames rendered at 1920×1080; 24/1 fps sequence; transparent background and translucent foreground verified; exact strings Rp1.250.000, 12,75%, 0,005, 01/02/2026 retained in SVG source. FFmpeg composited over deterministic background and ffprobe verified H.264, 1920×1080, yuv420p, 24/1 fps, 24 frames. Source alpha is preserved in PNG; final yuv420p H.264 is opaque after compositing by design.
+- Reproducible test added at tests/feasibility/svg_ffmpeg_smoke.py; it passed in this runner.
+- Contract: schemas/production.schema.json v1.0.0 (Draft 2020-12) and fixture added. Seven Python contract tests passed: valid fixture, invalid FPS denominator rejection, unknown/executable field rejection, exact-string round-trip, fact-reference resolution, 360-frame/24fps arithmetic, and nested frame ranges.
+- License/maintenance audit: Blender GPL; bpy-based scripts using Blender Python API require GPL-compliant distribution when shared. Motion Canvas packages are MIT, but current stable package 3.17.2 is old and GitHub release history has no newer stable release; defer adoption. Inkscape is GPL and used as external CLI in the fallback. FFmpeg is LGPL v2.1+ by default; this runner's build enables GPL and libx264, so do not bundle it. H.264 patent/commercial licensing is a separate review.
+- Node.js target: Node 26 Active LTS is selected as target baseline; runner has Node 22 and therefore has not validated target Node version.
+- NOT RUN: Blender installation/render, EEVEE vs Cycles, 3D/2D shared timebase and color/alpha parity, Windows installation, two real external LLM interfaces. G0 remains IN PROGRESS; no parallel app workstreams may start until these gates pass.

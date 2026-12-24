@@ -26,12 +26,14 @@ Authoritative branch: `main`
 | AI workflow | Manual LLM First, provider/model neutral | Prompt copy/export; manual response paste/import; local validation |
 | LLM selection | User-selected external interface/model | Free tier not guaranteed; no app API key/API bill in MVP |
 | Optional API adapter | Deferred post-validation | Explicit opt-in, user key, cost cap, consent and regression |
-| 3D | Blender 5.2 LTS baseline | OS, Python API, background render, GPU/CPU/output |
-| 2D | Motion Canvas candidate | Fresh install, maintenance, PNG sequence, alpha, Unicode, timing, performance |
-| 2D fallback | SVG and/or Blender text/curve | Exact strings deterministic |
-| Composition | Blender compositor/VSE vs FFmpeg | Same-fixture benchmark |
-| Encoding | FFmpeg | Pin build and verify codec/license |
-| Data contract | JSON Schema Draft 2020-12 | Schema + semantic validation |
+| 3D | Blender 5.2.5 LTS target | Windows install, Python 3.13 API, background render, EEVEE/Cycles benchmark still pending |
+| 2D | SVG + Inkscape CLI 1.4+ provisional baseline | Linux RGBA/alpha/exact-text smoke test PASS; Windows parity pending |
+| Deferred 2D candidate | Motion Canvas 3.17.2 MIT | Deferred pending stable maintenance cadence and install/export/alpha/Unicode proof |
+| Composition | FFmpeg CLI for initial sequence composition; compare Blender compositor later | Linux smoke test PASS; Blender path not yet benchmarked |
+| Encoding | System FFmpeg, no bundled binary | Exact build/license audit required before distribution; runner build is GPL-enabled |
+| Data contract | JSON Schema Draft 2020-12 v1.0.0 | schemas/production.schema.json; seven tests pass |
+| UI runtime | Node.js 26.x Active LTS target | Runner has Node 22.16 only; target not tested |
+| Blender worker | Python 3.13 bundled with Blender 5.2 | Blender adapter and API tests pending |
 | OCR | PaddleOCR candidate; compare Tesseract if useful | Local extraction quality; OCR never authoritative |
 | Storage | Local filesystem | Project copy/reopen and path safety |
 
@@ -102,15 +104,16 @@ Adversarial exact strings: `Rp1.250.000`, `12,75%`, `0,005`, `01/02/2026`, `Janu
 ## 6. Build sequence and dependency gates
 
 ### G0 — Feasibility before application build
-- Audit candidate OSS maintenance, exact license, supported runtime and dependencies.
-- Fresh-install Blender and render a 3D frame/short sequence on target hardware.
-- Fresh-install Motion Canvas and export PNG sequence; prove transparency/alpha or reject it and test SVG/Blender-text fallback.
-- Verify matching frame count, dimensions, rational FPS, alpha, color, Unicode and exact text.
-- Verify manual prompt-copy/response-import across at least two user-selected LLM interfaces; no paid API dependency.
-- Verify FFmpeg reads renderer outputs and produces valid MP4; inspect exact build configuration and codec licensing.
+- [~] Core OSS license/maintenance desk audit recorded; transitive dependency, font/asset and final distribution review remain open.
+- [ ] Install Blender 5.2.5 LTS on target Windows machine; render same deterministic fixture with EEVEE and Cycles; capture hardware, logs, frame hashes and timings.
+- [~] SVG/Inkscape 1.4 fallback rendered 24 RGBA frames at 1920×1080/24 fps; alpha and exact strings passed. Motion Canvas deferred (not installed).
+- [ ] Prove Blender and SVG outputs share 1920×1080, rational 24/1 frame clock, alpha convention and agreed color pipeline; no cross-renderer pass yet.
+- [ ] Benchmark EEVEE vs Cycles on the same scene, target hardware and output settings.
+- [ ] Run real manual prompt-copy-response-import through two external LLM interfaces, including user-attached reference image, exact JSON response, invalid response and re-import. Current schema tests do not substitute for this.
+- [~] FFmpeg 7.1.5 runner encode/probe passed, but the runner build is GPL-enabled via libx264; choose and test a distribution-safe target build before bundling.
+- [x] JSON Schema Draft 2020-12 contract v1.0.0 and seven fixture tests created and passed.
 - Record OS, hardware, versions, commands, output hashes and elapsed times.
-- If Motion Canvas fails, test SVG/Blender-text fallback before changing architecture.
-- No full UI/feature work before hybrid render path is proven.
+- G0 exit is blocked until the three hardware/provider-dependent tests above pass. No UI/parallel product workstreams before G0 exit.
 
 ### G1 — Minimal hybrid vertical slice
 Trusted fixture JSON; one Blender 3D scene; one deterministic 2D graphic/chart and exact text overlay; shared timeline; compose/encode 15-second MP4; validate frames and exact values.
@@ -199,7 +202,7 @@ Task is done only when implementation exists, tests pass, CI completes, hardware
 
 ## 10. Initial known gaps
 
-No app scaffold/runtime, manual prompt composer/import UI, prompt registry, canonical schema, Blender worker, 2D renderer integration, composition benchmark, FFmpeg end-to-end export or automated QA/CI evidence exists yet. These are pending. Documentation is not product implementation.
+No app scaffold/runtime, manual prompt composer/import UI, Blender worker, Blender/2D parity, EEVEE/Cycles comparison, two-provider manual LLM validation or Windows install evidence exists. A machine-readable schema v1.0.0, valid fixture, seven contract tests and reproducible SVG/FFmpeg smoke test exist and pass in the isolated Debian runner. These are G0 artifacts, not application implementation.
 
 
 ## 11. Phase 0 evidence snapshot (2026-12-24)
@@ -217,3 +220,14 @@ Desk research only; no target-machine install/render test has been executed.
 - Debian Linux x86_64; Node 22.16.0/npm 10.9.0/Python 3.13.5; Blender not installed.
 - FFmpeg 7.1.5 is configured with --enable-gpl and --enable-libx264. Synthetic 1-second H.264 encode and ffprobe validation passed (320×180, yuv420p, 24/1 fps). This is runner-only evidence, not target Windows acceptance or a redistributable license-cleared build.
 - Motion Canvas was not installed. Clean-install, headless export, alpha, Unicode and renderer interoperability tests remain NOT RUN.
+
+
+### G0 execution results — 2026-12-24 (isolated Debian runner)
+- Python unittest contract suite: 7/7 PASS (schema validity, invalid FPS rejection, unknown executable field rejection, exact display strings, fact references, 360-frame arithmetic, nested shot ranges).
+- SVG/FFmpeg smoke test: PASS (Inkscape 1.4, 24 RGBA PNG frames, 1920×1080, 24/1 fps, transparent source alpha, exact text source, FFmpeg H.264 composition/probe).
+- Environment: Debian 13 x86_64; Node 22.16.0; npm 10.9.2; Python 3.13.5; FFmpeg 7.1.5; Inkscape 1.4. Blender missing.
+- Blender installation attempts were blocked: no apt package indexes, apt update timed out, and direct official archive download failed in this runner. Do not infer Windows installation status.
+- FFmpeg build reports --enable-gpl and --enable-libx264; not approved for bundling.
+- Motion Canvas not installed; stable package 3.17.2 is MIT and release history shows v3.18 alpha rather than a newer stable. Deferred.
+- NOT RUN: Blender render, EEVEE/Cycles comparison, Blender+SVG alpha/color/timebase parity, two actual external LLM interfaces, Windows toolchain validation.
+- G0 remains IN PROGRESS. G1 and parallel product workstreams remain gated.

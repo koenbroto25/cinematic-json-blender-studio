@@ -150,14 +150,13 @@ Never silently change modes. User selection overrides AI recommendation.
 - Record Blender version, engine, device, samples, resolution, frame range, color management and asset hashes.
 
 ### 2D graphics renderer
-- Motion Canvas is first candidate for data-driven 2D animation, typography, charts and diagrams.
-- It is not mandatory until fresh-install, maintenance, export, alpha, Unicode, frame-rate and performance tests pass.
-- Deterministic fallback: SVG and/or Blender text/curve objects generated from canonical JSON.
-- 2D output should be numbered frame sequence or lossless intermediate with explicit alpha/color space.
+- Motion Canvas is deferred, not adopted: package license is MIT, but stable 3.17.2 is old and the public release history has no newer stable release; clean install and renderer tests were not possible in this runner.
+- Provisional MVP 2D baseline: deterministic SVG documents generated from canonical JSON, rasterized by Inkscape CLI to numbered RGBA PNG frames. Linux smoke test passed; Windows install and Blender interoperability remain NOT RUN.
+- Alternative fallback: Blender text/curve objects for elements that must share Blender's color pipeline or camera/world space.
 - Exact text is rendered from approved strings, never baked into AI-generated images.
 
 ### Shared timebase and composition
-One rational frame rate/integer frame index across renderers. Shot boundaries, overlays, animations, subtitles and audio use same frame domain. Validate sequence length, first/last frame, naming, missing/duplicate frames and transitions.
+One rational frame rate/integer frame index across renderers. Contract v1.0.0 represents rational FPS as fps_num/fps_den; frame ranges are zero-based and inclusive. The fixture uses 1920×1080, 24/1 fps and frames 0–359 (360 frames/15 seconds). Shot boundaries, overlays, animations, subtitles and audio use same frame domain. The SVG-only smoke test proves 2D timing but does NOT prove Blender/2D parity. Validate sequence length, first/last frame, naming, missing/duplicate frames and transitions.
 
 Benchmark two composition paths: Blender compositor/Video Sequence Editor versus FFmpeg composition. Compare alpha, color, transforms, timing, transitions, speed, repeatability and complexity. Do not finalize without fixture benchmark. FFmpeg remains final mux/encode tool.
 
@@ -203,18 +202,21 @@ Paths are relative by default. Originals immutable; derived outputs separate. Us
 
 UI submits job to local orchestrator. Orchestrator snapshots approved Production JSON and source/asset hashes. Jobs divide into independently addressable scenes/shots/tasks. Blender and 2D workers run as child processes with explicit arguments, environment, timeouts and output paths. Capture stdout/stderr, exit code, elapsed time, tool version and device. Cache keys include blueprint subset, approved snapshot, assets, adapter/version and settings. Preserve completed tasks; retry failed tasks without invalidating successful ones. Cancellation/crash recovery produces resumable state. FFmpeg uses safe argument arrays; never concatenate untrusted user/AI text into shell commands.
 
-## 10. OSS candidates and audit
+## 10. OSS candidates and toolchain decision
 
-Candidates, not approved dependencies:
-- Motion Canvas: 2D renderer.
-- Semantic Video Studio: architectural reference for JSON-driven Blender rendering/validation.
-- CONNECT AI Blender Agent: optional shot recipes after license/security/platform tests.
-- Renku Studio: workflow research only unless storage and AGPL implications are explicitly accepted.
-- MPFB2: later character-generation candidate; code/assets need separate license and compatibility checks.
-- PaddleOCR: optional local OCR; extraction aid, never truth.
-- Tesseract: optional OCR baseline.
+| Component | Decision/baseline | License / distribution rule | Evidence/status |
+|---|---|---|---|
+| Blender 3D | Blender 5.2.5 LTS; Python 3.13 | Blender GPL; any distributed bpy-based adapter scripts must be GPL-compliant. Keep orchestration process separate and exchange declarative files. | Official target; not installed in runner; Windows/EEVEE/Cycles NOT RUN. |
+| 2D | SVG generated deterministically; Inkscape CLI 1.4+ | Inkscape GPL; prefer user-installed executable, no bundling before compliance review. | Linux 1.4 smoke test PASS: RGBA sequence, alpha, exact strings. Windows NOT RUN. |
+| Motion Canvas | Deferred | MIT; no package adoption until stable release cadence and clean install/export/alpha/Unicode tests pass. | Stable npm 3.17.2; latest GitHub stable release history observed at v3.17.2; NOT installed. |
+| FFmpeg | System-installed executable; no bundled binary in MVP | LGPL v2.1+ default; GPL build flags/components change obligations. No bundling until exact build and codecs are audited. H.264 patent review separate. | Runner 7.1.5 includes --enable-gpl and --enable-libx264; encode test PASS only on runner. |
+| UI runtime | Node.js 26.x Active LTS target | Pin exact patch at app scaffold; avoid alpha/current channel. | Runner only has Node 22.16.0; target not installed/tested. |
+| Blender automation | Python 3.13 bundled with Blender 5.2 | Keep adapter GPL-compliant when distributed; no arbitrary AI code. | Runner Python 3.13.5 available; Blender API not tested. |
+| Production contract | JSON Schema Draft 2020-12, version 1.0.0 | Schema file in schemas/production.schema.json; strict structure plus semantic checks. | Seven local contract tests PASS. |
 
-Audit license/redistribution, maintenance, supported OS/Blender/runtime, clean installation, tests actually run, reproducible example, security/arbitrary-code/supply-chain risk, asset rights, integration cost and benchmark.
+Semantic Video Studio, CONNECT AI Blender Agent, Renku, MPFB2, PaddleOCR and Tesseract remain research candidates only. No unreviewed model, font, HDRI, texture, sound or asset library may be bundled.
+
+License facts: Blender is GPL and its Python API scripts have GPL distribution implications; FFmpeg is LGPL by default but optional GPL libraries such as x264 change the build's licensing; Inkscape is GPL; Motion Canvas is MIT. External-process separation is an architecture boundary, not a substitute for license review.
 
 ## 11. Security, privacy and failure handling
 
@@ -224,4 +226,12 @@ Each stage emits structured events with project/job/scene/shot IDs, stage, statu
 
 ## 12. Licensing and distribution
 
-Select project license only after reviewing Blender integration, add-ons, Python/JS dependencies and distribution. Blender is GPL; FFmpeg license depends on exact build options; fonts/models/textures/HDRIs/sounds/assets have separate licenses. Keep source-code, binary-distribution and asset obligations distinct. Vercel is optional final-stage static UI/distribution/documentation only; rendering/assets/GPU remain local.
+Select project license only after reviewing Blender integration, add-ons, Python/JS dependencies and distribution. Blender is GPL and distributed bpy scripts must be GPL-compliant; Inkscape is GPL; Motion Canvas is MIT; FFmpeg depends on exact build options. MVP policy: rely on user-installed Blender/Inkscape/FFmpeg; do not bundle these binaries yet. Fonts/models/textures/HDRIs/sounds/assets need individual license records. H.264 patent issues are separate from FFmpeg's copyright license. Vercel is optional final-stage static UI/distribution/documentation only; rendering/assets/GPU remain local.
+
+
+## 13. G0 verification snapshot — 2026-12-24
+- Node target baseline: 26.x Active LTS; Node 22.16.0 is the available runner version and is not the selected target. Pin exact Node 26 patch when scaffolding.
+- Blender target: official 5.2.5 LTS; Python 3.13 generation. No Blender binary was installed in the isolated runner, so no Blender Python API or render result is claimed.
+- SVG/Inkscape fallback: 24-frame RGBA PNG sequence rendered with Inkscape 1.4 at 1920×1080 and 24/1 fps. Alpha and exact source strings checked. FFmpeg overlay produced a 24-frame H.264/yuv420p MP4 with correct dimensions/rate. This verifies 2D+encoding only; final MP4 is opaque after background composition.
+- Color contract remains partly open: schema carries working color space, display transform and alpha mode, but Blender AgX/Standard conversion and 2D overlay parity must be benchmarked together. No color parity pass is claimed.
+- Manual LLM: JSON schema/import fixture tests are not a real two-provider UI test. Two external LLM copy/paste runs remain NOT RUN.
