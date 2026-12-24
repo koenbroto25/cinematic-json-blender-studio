@@ -220,4 +220,4 @@ Must be proven: Motion Canvas maintenance/install/export; Blender/2D frame/alpha
 ## 10. Changelog
 
 - 2026-12-24: Initial repository governance and roadmap established.
-- 2026-12-24: Refined to Hybrid 2D + 3D Cinematic MVP; documented simple workflow, AI provider/model, consent, deterministic data rules, first fixture and staged gates. No app implementation is claimed.
+- 2026-12-24: Refined to Hybrid 2D + 3D Cinematic MVP; documented simple workflow, AI provider/model, consent, deterministic data rules, first fixture and staged gates. P0.4 documentation gate complete. No app implementation is claimed.
