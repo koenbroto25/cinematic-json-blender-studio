@@ -85,6 +85,19 @@ class ControlCenterService:
 
 
 
+
+    def register_asset_metadata(self, metadata_path: Path) -> dict[str, Any]:
+        try:
+            metadata = json.loads(Path(metadata_path).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ControlCenterError("Asset metadata JSON could not be read") from exc
+        if not isinstance(metadata, dict):
+            raise ControlCenterError("Asset metadata must be a JSON object")
+        try:
+            return self.assets.add(metadata)
+        except Exception as exc:
+            raise ControlCenterError(str(exc)) from exc
+
     def stage_asset(self, asset_id: str, version: str, source_path: Path, *, reviewer_id: str) -> dict[str, Any]:
         if not reviewer_id.strip():
             raise ControlCenterError("Owner identity is required for asset staging")
