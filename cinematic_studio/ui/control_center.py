@@ -10,7 +10,7 @@ from typing import Any
 
 from cinematic_studio.ai.agent_contracts import AgentContractValidator
 from cinematic_studio.ai.nemotron import NemotronConfig, NemotronProvider
-from cinematic_studio.ai.orchestrator import MissionOrchestrator
+from cinematic_studio.ai.orchestrator import MissionOrchestrator, MissionError
 from cinematic_studio.assets.catalog import AssetCatalog
 from cinematic_studio.ai.tool_gateway import ToolGateway
 
@@ -53,6 +53,15 @@ class ControlCenterService:
     def dispatch_ready(self, mission_id: str) -> dict[str, Any]:
         service = MissionOrchestrator(self.root, self._provider(), contracts=self.contracts)
         return service.dispatch_ready(mission_id)
+
+
+    def cancel_task(self, mission_id: str, task_id: str, *, reviewer_id: str, note: str) -> dict[str, Any]:
+        service = MissionOrchestrator(self.root, None, contracts=self.contracts)
+        return service.cancel_task(mission_id, task_id, reviewer_id=reviewer_id, note=note)
+
+    def mark_task_stale(self, mission_id: str, task_id: str, *, reviewer_id: str, reason: str) -> dict[str, Any]:
+        service = MissionOrchestrator(self.root, None, contracts=self.contracts)
+        return service.mark_task_stale(mission_id, task_id, reviewer_id=reviewer_id, reason=reason)
 
     def decide_task(self, mission_id: str, task_id: str, decision: str, *,
                     reviewer_id: str, note: str = "") -> dict[str, Any]:
