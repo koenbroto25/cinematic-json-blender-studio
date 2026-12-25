@@ -98,6 +98,16 @@ def get_api_keys():
     return inspect_api_keys()[0]
 
 
+def get_api_key_by_slot(slot: int, env: Mapping[str, str | None] | None = None) -> ApiKeyEntry:
+    if isinstance(slot, bool) or not isinstance(slot, int) or not 1 <= slot <= MAX_API_KEY_SLOTS:
+        raise GeminiTTSConfigError("Credential slot must be an integer between 1 and 152")
+    keys, _duplicates = inspect_api_keys(env)
+    selected = next((item for item in keys if item.slot == slot), None)
+    if selected is None:
+        raise GeminiTTSConfigError(f"GOOGLE_API_KEY_{slot} is not configured or is a duplicate slot")
+    return selected
+
+
 def is_gemini_model(value: str) -> bool:
     return any(item["id"] == value for item in GEMINI_TTS_MODELS)
 
