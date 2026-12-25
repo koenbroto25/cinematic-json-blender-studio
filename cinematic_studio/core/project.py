@@ -238,12 +238,36 @@ class Project:
         records = manifest.setdefault("sources", [])
         if any(item.get("id") == source_id for item in records):
             raise ProjectError(f"Source ID already exists: {source_id}")
-        sha = hashlib.sha256(source.read_bytes()).hexdigest()
         safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", source.name)[:120] or "source"
         dest = self.sources_dir / f"{source_id}-{safe_name}"
         if dest.exists():
             raise ProjectError(f"Source destination already exists: {dest.name}")
-        shutil.copy2(source, dest)
+        source_stat_before = source.stat()
+        digest = hashlib.sha256()
+        temp_path: Path | None = None
+        try:
+            with source.open("rb") as source_stream, tempfile.NamedTemporaryFile(
+                mode="wb", dir=self.sources_dir, prefix=f".{source_id}-", suffix=".tmp", delete=False
+            ) as target_stream:
+                temp_path = Path(target_stream.name)
+                while chunk := source_stream.read(1024 * 1024):
+                    digest.update(chunk)
+                    target_stream.write(chunk)
+                target_stream.flush()
+                os.fsync(target_stream.fileno())
+            source_stat_after = source.stat()
+            if (
+                source_stat_before.st_size != source_stat_after.st_size
+                or source_stat_before.st_mtime_ns != source_stat_after.st_mtime_ns
+            ):
+                raise ProjectError("Source changed while it was being imported; retry with a stable file")
+            sha = digest.hexdigest()
+            shutil.copystat(source, temp_path)
+            os.replace(temp_path, dest)
+            temp_path = None
+        finally:
+            if temp_path is not None:
+                temp_path.unlink(missing_ok=True)
         records.append({
             "id": source_id,
             "kind": kind,
