@@ -80,7 +80,7 @@ class BlenderAdapterTests(unittest.TestCase):
                 paths = []
                 for n in range(job.frame_start, job.frame_end + 1):
                     path = Path(shot_dir) / f"frame_{n:04d}.png"
-                    path.write_bytes(b"\\x89PNG\\r\\n\\x1a\\n" + b"test")
+                    path.write_bytes(b"\x89PNG\r\n\x1a\n" + b"test")
                     paths.append(str(path))
                 return {"status": "success", "frames": paths}
             worker.render.side_effect = fake_render

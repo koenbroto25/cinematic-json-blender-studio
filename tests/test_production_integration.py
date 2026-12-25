@@ -41,7 +41,7 @@ class ProductionIntegrationTests(unittest.TestCase):
                 paths = []
                 for n in range(job.frame_start, job.frame_end + 1):
                     frame = Path(shot_dir) / f"frame_{n:04d}.png"
-                    frame.write_bytes(b"\\x89PNG\\r\\n\\x1a\\n" + b"fake")
+                    frame.write_bytes(b"\x89PNG\r\n\x1a\n" + b"fake")
                     paths.append(str(frame))
                 return {"status": "success", "frames": paths}
             worker.render.side_effect = fake_blender_render
