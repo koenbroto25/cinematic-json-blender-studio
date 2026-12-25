@@ -460,3 +460,14 @@ The selected CADAS Voice Studio source repository was not modified; GitHub acces
 - [ ] Real Windows filter availability, loudness/true-peak analysis and human listening QA remain NOT RUN.
 - [x] Added opt-in local `.env` loader for the Gemini CLI, preserving existing shell environment by default and exposing no key values.
 - [ ] User workstation `.env` validation, account ownership/quota confirmation, and a real Indonesian sample generation remain manual NOT RUN gates.
+## 21. Gemini GenerateContent compatibility and CI acceptance — 2026-12-25
+
+- [x] Corrected Gemini 3.8 TTS REST invocation to documented `generateContent` rather than the unsupported Interactions API path.
+- [x] Corrected response extraction to `candidates[].content.parts[].inlineData.data`; PCM responses are wrapped as WAV at 24 kHz mono, per the official single-speaker TTS format guidance.
+- [x] Updated mocks to assert current documented request schema, exact transcript, model ID, voice selection and audio response extraction.
+- [x] Removed raw provider response body content from user-facing exceptions to reduce accidental disclosure risk.
+- [x] CI run `51727349421` for code SHA `49efde0533a1b...`: SUCCESS, all 3 jobs (production-contract, windows-contract, svg-ffmpeg-smoke).
+- [x] Updated narration workflow and technical/QA specs with GenerateContent API compatibility and real model entitlement caveat.
+- [ ] Real account/key entitlement, live Gemini call, Indonesian pronunciation and human audio review: NOT RUN. These require the user's local environment and an enabled project with documented Gemini TTS API access.
+
+Google API reference used for compatibility: https://docs.cloud.google.com/gemini/platform/models/text-to-speech .
