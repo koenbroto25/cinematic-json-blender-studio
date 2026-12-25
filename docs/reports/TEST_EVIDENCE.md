@@ -1,8 +1,12 @@
 # Test Evidence — Cinematic JSON Blender Studio
 
 **Repository:** koenbroto25/cinematic-json-blender-studio  
-**Report date:** 2026-12-24  
+**Report date:** 2026-12-25 (historical evidence reconciled)  
 **Machine:** Windows 11 Pro build 26300, i3-1215U (6c/8t), 12 GB RAM, Intel UHD Graphics 2 GB
+
+## Current CI evidence — 2026-12-25
+
+Run 51731527614 on code SHA ae54ccd792c755a515f8bd508f4d5e14c0a784d5 completed SUCCESS (3/3): 142 selected tests in each Linux/Windows contract job and SVG/FFmpeg smoke. The current workflow does not invoke tests/e2e/test_e2e.py or Blender rendering. All test counts below are historical workstation evidence from 2026-12-24, not a current-HEAD rerun.
 
 ## Test Summary
 
@@ -200,3 +204,12 @@ All 35 tests pass, covering:
 | Provider 2 | docs/evidence/llm-responses/provider-2-response.json | SEMANTIC INVALID | No (no provider_label/model_label) |
 
 **Status: WAITING_FOR_USER_CONFIRMATION**
+
+
+## Not covered by current CI
+
+- Full end-to-end suite: NOT RUN.
+- Blender EEVEE/Cycles real renders at current HEAD: NOT RUN in hosted CI.
+- Eight-style final visual gallery and human approval: NOT RUN.
+- Live Gemini generation, voice listening and human audio approval: NOT RUN.
+- Fresh-machine installation: NOT RUN.
