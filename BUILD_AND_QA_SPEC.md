@@ -2,6 +2,277 @@
 # Cinematic JSON Blender Studio — Build and QA Specification
 Updated: 2026-12-25
 Repository: https://github.com/koenbroto25/cinematic-json-blender-studio
+
+
+## AUTHORITATIVE BUILD & QA REVISION — NEMOTRON MULTI-AGENT + ASSET-DRIVEN BLENDER
+Revision date: 2026-12-25
+Authority: this section implements the current MASTER_ROADMAP.md and TECHNICAL_ARCHITECTURE.md. Where older build/QA sections conflict with it, this section takes precedence. Older test results remain historical evidence for the tests actually run.
+
+### 0.1 Build principles
+- Build in small, reviewable vertical slices. Every feature must include contracts, runtime behavior, diagnostics, automated tests, and evidence.
+- Nemotron is the primary in-app AI engine through a replaceable provider adapter; NVIDIA NIM is the first hosted candidate. Kilo Code remains a manual fallback.
+- A multi-agent workforce must perform bounded, auditable engineering tasks. Do not deliver agent chat screens or simulated agent status in place of real task execution.
+- Blender Native + Python automation is the 3D production path. The existing adapter must become asset-driven; primitive-only scenes are technical fallback fixtures, not a visual-quality acceptance result.
+- The Asset Studio must make curated, licensed assets searchable, previewable, installable, reusable and available offline after installation.
+- Existing Production JSON, project provenance, human approvals, 2D/SVG, audio, timeline, FFmpeg, and durable render pipeline must remain compatible.
+- Documentation-only commits never count as implementation completion.
+- No release/deployment/publishing or Kota Numeria production pilot before acceptance and explicit owner approval.
+
+### 0.2 Status vocabulary
+Use only evidence-backed statuses:
+- NOT_STARTED
+- IN_PROGRESS
+- BLOCKED
+- NOT_RUN
+- PASS
+- FAIL
+- WAIVED_WITH_OWNER_APPROVAL
+
+A test is PASS only when it was executed and its output was inspected. Mocked provider tests do not establish live Nemotron availability. A successful Blender process exit does not establish visual quality. An installed asset does not establish licence suitability. A valid MP4 does not establish instructional or artistic acceptance.
+
+### 0.3 Build and verification environment
+- Preserve the repository's supported Windows target and Linux CI coverage.
+- Blender, FFmpeg and Inkscape remain external operator-installed tools unless later packaging/licence approval explicitly changes this.
+- Record exact Python, Blender, FFmpeg/ffprobe, operating system, renderer, device, memory limits and model/provider version in test evidence.
+- Run low-cost preview profiles before high-resolution or long-duration renders.
+- Keep model inference, archive extraction and Blender render concurrency bounded for the target workstation.
+- CI must not require a live API key. Live Nemotron acceptance is a separate opt-in/manual gate using the user's own protected credential store.
+
+### 0.4 Required build artifacts
+Each implementation slice produces the relevant subset of:
+1. versioned JSON Schema and sample fixtures;
+2. deterministic service/module implementation;
+3. unit/contract/security tests;
+4. integration/E2E tests where feasible;
+5. execution logs and exact CI/local run IDs;
+6. patch/diff summary and affected-file list;
+7. screenshots, previews, contact sheets or MP4 evidence for visual features;
+8. licence/provenance evidence for acquired assets;
+9. updated roadmap and relevant technical/QA docs.
+
+## 0.5 R0 — Contract and architecture lock: build gates
+R0 is a design-and-contract phase before feature implementation.
+
+Required contracts:
+- NemotronProvider request/response/error/usage/capability contracts.
+- Model registry schema with exact provider/model/version/capability metadata.
+- Agent role registry and task envelope.
+- Agent task DAG, run state machine and durable run record.
+- ToolGateway operation request/result schemas and permission matrix.
+- Scoped workspace/patch artifact and review decision contracts.
+- Asset metadata, licence record, download/install result and project asset pin schemas.
+- Blender scene specification, asset instance, character action, camera/light preset and animation operation schemas.
+- Evidence/report contract connecting task run, patch, tests, asset hashes, render outputs and approvals.
+
+R0 tests:
+- All schemas validate against JSON Schema Draft 2020-12.
+- IDs and schema versions are unique and registered.
+- Unknown versions, unknown agent roles and unknown operations fail closed.
+- Every tool is mapped to permission tiers and one or more allowed agent roles.
+- Agent output cannot contain executable/script/shell/eval fields.
+- Legacy Production JSON fixtures continue to validate unchanged.
+- Additive schema evolution has explicit backward-compatibility tests.
+- Task DAG rejects cycles, missing dependencies and invalid state transitions.
+- Concurrent-write conflict fixture proves two tasks cannot apply to the same path simultaneously.
+
+R0 exit: architecture decisions, schemas, examples, compatibility rules, and security boundaries are reviewed and committed; no runtime feature is marked complete merely because a schema exists.
+
+## 0.6 R1 — Nemotron provider and inference proof: build gates
+Implementation:
+- Implement the provider adapter for the exact currently available NVIDIA NIM Nemotron endpoint.
+- Keep endpoint/model/version in a registry and configuration; do not hard-code model assumptions in agents.
+- Implement secure credential entry/storage, opt-in external inference, selected-context preview and local-only/manual fallback.
+- Add timeouts, bounded retries, cancellation, rate-limit handling, quota handling and normalized errors.
+- Record model ID, endpoint label, context hash/scope, request/response hashes, elapsed time, token/usage metadata where returned and retry count.
+- Implement capability discovery or a documented startup probe for structured JSON, tool calling, text/image input and relevant limits.
+- Do not route a tool call unless it passes local ToolGateway validation.
+
+Automated tests:
+- Mock successful response and valid structured JSON.
+- Mock malformed JSON, truncated response, refusal, invalid schema and content-filter response.
+- Mock 401, 403, 404/model-not-found, 429/quota, 5xx, network timeout, cancellation and retry exhaustion.
+- Verify credentials are redacted from logs, exception text, snapshots and UI state.
+- Verify context selection excludes files not approved for external transmission.
+- Verify no silent model/provider fallback.
+- Verify budget/turn limits stop the run before additional requests.
+- Verify invalid tool-call arguments are rejected before any operation.
+- Verify provider-unavailable mode preserves manual Kilo Code workflow and local production features.
+
+Live acceptance (NOT replaceable by mocks):
+- Run a low-token neutral fixture using the exact model/endpoint.
+- Record exact model identifier, endpoint version, date, latency, usage counters if returned, quota response and structured-output result.
+- Run one tool-action proposal against a harmless read-only fixture; confirm the ToolGateway rejects out-of-scope and unauthorized operations.
+- Inspect the actual response and decide whether the model is usable for agent tasks.
+- Do not claim live Nemotron acceptance until this evidence exists.
+
+R1 exit: the real selected endpoint works for a bounded neutral task; output validates; failure/quota handling is truthful; selected-context privacy and credential handling pass. API availability or free quota is not assumed to be permanent.
+
+## 0.7 R2 — Agent Registry and multi-agent Orchestrator: build gates
+Initial real agent roles:
+- Studio Orchestrator / Engineering Manager.
+- Python Platform Engineer.
+- Blender Python Engineer.
+- Asset Library & Licensing Agent.
+- Test & Render QA Engineer.
+- Security & Code Review Agent.
+Expand to Architect, Technical Planner, Visual Art Director, Scene Composer, Animation/Camera Director, Storyboard, Narration/Editorial and Documentation roles after the initial group is accepted.
+
+Automated tests:
+- Role registry loads, versions resolve and unknown roles fail closed.
+- Agent may call only tools allowed by its role.
+- Task graph ordering and dependency blocking work.
+- A blocked dependency prevents downstream execution.
+- Bounded retries, cancellation and restart/recovery preserve truthful state.
+- Upstream revision marks dependent work STALE.
+- Two independent read-only tasks can run in parallel.
+- Conflicting patch writes are serialized or rejected.
+- Token/turn/time/resource budgets stop the correct run.
+- Agent cannot approve its own output or change its permissions.
+- All task/agent/tool/provider/model events are recorded with correlation IDs.
+
+Integration acceptance:
+- Orchestrator delegates one bounded Python engineering task and one bounded Blender Python task to their respective agents.
+- Each task returns a patch/diff or declarative artifact, affected tests, execution logs and evidence.
+- QA and Security agents independently review the outcomes.
+- Human owner can approve, request revision or reject.
+- No task is represented as complete without its patch/render/test evidence.
+
+R2 exit: a genuine multi-agent task DAG executes and is reviewable end-to-end. A mock simulation alone does not satisfy this gate.
+
+## 0.8 R3 — Engineering ToolGateway and patch execution: build gates
+- Read/list/search tools are limited to the active repository/project.
+- Patch generation uses a task-scoped staging workspace and explicit path allowlist.
+- Patch preview shows changed files, diff, risk class and required tests.
+- Patch application is non-destructive and can be rolled back from recorded patch artifacts.
+- Registered test runner uses fixed executable paths, explicit argv, allowed environment, working-directory confinement, timeouts, cancellation and captured logs.
+- No free-form shell, dynamic import, generated command evaluation, unrestricted file deletion or unbounded network operation is exposed to agents.
+- Git status/diff/history inspection is allowed; commit/push/merge/release/deploy remains owner-controlled.
+
+Test matrix:
+- Path traversal, symlink escape, absolute-path, case-normalization and reparse-point tests on Windows.
+- Secret redaction in stdout/stderr, exception, diff and run record.
+- Patch applies only to allowlisted files and rejects symlink/hard-link escapes.
+- Malformed patch, overlapping hunks, stale base file hash and concurrent writer fail safely.
+- Process timeout/cancel/kill and child-process cleanup.
+- Test-runner executable and argv injection rejection.
+- Rollback restores the exact pre-patch file hash.
+- Review decisions apply only to the exact patch hash reviewed.
+
+## 0.9 R4 — Asset Studio and curated starter library: build gates
+Functional acceptance:
+- Search by asset ID, name, category, tag, rig status, format, licence and installation state.
+- Show a thumbnail/3D preview, source, author, exact licence, attribution, use restrictions, size, dependencies, compatible Blender versions and checksum.
+- Download to quarantine, validate file signatures/size/archive paths/dependencies, produce previews, then install only after checks pass.
+- One-click add-to-project records a pinned version and project-relative manifest entry.
+- Installed assets remain discoverable offline and project reopen resolves the exact pinned version.
+- Cache controls never delete project-pinned assets without explicit owner action.
+- Asset catalogue can distinguish free-to-use, attribution-required, non-commercial, restricted redistribution, unknown and rejected.
+- Starter Library is a curated, visually coherent small pack; no bulk download of entire marketplaces.
+
+Security/licensing tests:
+- ZIP traversal, symlinks, decompression bombs, file-size limits, extension/MIME mismatch and malformed model files are rejected or quarantined.
+- Embedded Python text blocks, drivers, handlers, unsafe external paths and auto-execution are not run during inspection/import.
+- Missing textures and dependencies are reported before scene construction.
+- SHA-256 matches the installed asset and project manifest.
+- Licence URL and exact licence identifier are retained; missing/unknown rights block inclusion in distributable starter packs.
+- Every asset source and licence is traceable in output manifest.
+
+Blender compatibility tests:
+- Import each supported format into a clean temporary scene.
+- Verify dimensions, object count, transforms, materials/textures, collections and dependency resolution.
+- For rigged assets, inspect armature/action availability and validate only supported action mappings.
+- Unsupported format features are disclosed rather than silently dropped.
+
+## 0.10 R5 — Asset-driven Blender Scene Composer: build gates
+Required native scene features:
+- Import pinned assets and resolve stable asset IDs.
+- Assemble a coherent environment from modular kits.
+- Place props and characters using units, bounds and orientation normalization.
+- Apply a known compatible animation action to a rigged character.
+- Generate camera and lighting from tested presets.
+- Animate camera, objects and character actions using frame-accurate timing.
+- Create exact Blender Text objects or SVG overlays for text, numbers and symbols.
+- Save a reopenable editable .blend file and deterministic render manifest.
+- Render a low-resolution preview MP4, then a reviewed quality profile for final output.
+
+Automated/physical tests:
+- Missing asset and version mismatch are explicit blocking errors.
+- Scene manifest resolves every referenced asset/action/camera/light.
+- Expected object names/types/counts exist in the resulting .blend.
+- Character rig and action binding are verified; unsupported retargeting is rejected.
+- Frame range, keyframe endpoints and expected frame count are exact.
+- Exact text fixture (including thousands separators, Unicode and mathematical symbols) survives render inspection.
+- Reopen saved .blend in background mode and render the same preview range.
+- EEVEE smoke is required on the target workstation; Cycles is a separately benchmarked optional quality path.
+- ffprobe validates MP4 codec/container, dimensions, frame rate, duration, frame count and audio streams.
+
+Visual acceptance:
+- Generate contact sheets at representative frames.
+- Inspect composition, hierarchy, depth, materials, lighting, camera framing, character staging, clipping, motion continuity and legibility.
+- The render must visibly use curated assets and deliberate composition; primitive-only geometry does not meet the asset-driven visual gate.
+- Human art-direction review remains mandatory.
+
+R5 exit: a short neutral technical scene with at least one environment asset, one rigged character, one supported action, deliberate camera/light treatment, precise text and a valid editable .blend/MP4 pair is reviewed and accepted. Do not use the real Kota Numeria pilot before application finalization.
+
+## 0.11 R6 — Visual QA and bounded repair loop
+- QA agent checks technical manifests and samples representative rendered frames.
+- Where selected Nemotron endpoint supports visual input, run an advisory multimodal review against a fixed rubric. Otherwise use local image metrics and human visual review; do not imply a model saw an image it could not accept.
+- Required checks: missing assets, object clipping, camera obstruction, text overflow, incorrect exact labels, frame discontinuity, flicker, exposure/color anomalies, character continuity, asset/style mismatch, subtitle/audio timing.
+- Every finding records severity, evidence/frame references, responsible agent, proposed repair and regression test.
+- A repair creates a new task/attempt and new output hash; it never overwrites the reviewed candidate.
+- At least one deliberately introduced defect must be detected, fixed and rechecked.
+- AI visual scores are advisory and cannot substitute for owner approval.
+
+## 0.12 R7 — Agent Control Center and workflow UI
+UI acceptance requires functional services behind each panel:
+- Mission Board: task DAG, dependencies, priorities, status, blockers and agent assignment.
+- Agent Registry: roles, model capability, permissions, enabled state and version.
+- Run Monitor: provider/model, context scope, token/usage metadata, turn count, tool calls, duration, errors and cancellation.
+- Patch Review: file list, unified diff, risk, tests, approve/revise/reject and rollback.
+- Asset Studio: search, filter, preview, licence, install, offline and project pin.
+- Blender Preview: rendered stills/contact sheets, render settings, frame range and logs.
+- QA/Acceptance: automated results, visual findings, evidence, unresolved gates and owner decision.
+- Settings: credential status (never credential value), model selection, privacy scope, usage limits, local/manual mode and concurrency.
+
+No fake progress, fabricated agent activity or static placeholder data is acceptable. UI tests must exercise service calls and persisted state, not merely inspect screenshot appearance.
+
+## 0.13 R8 — Product acceptance
+Mandatory:
+- Full unit/contract, schema, task DAG, provider mock, permission, patch, asset security/license, Blender import/render, SVG/2D, audio and FFmpeg suites.
+- Linux and Windows contract CI; target Windows Blender smoke.
+- Live Nemotron neutral-task proof, separately marked from mock CI.
+- Asset starter pack source/licence/checksum evidence and offline reopen.
+- Asset-driven Blender preview with editable .blend, MP4 and contact sheet.
+- Human visual review, exact-text inspection, audio listening and synchronization review.
+- Performance/resource profile on target workstation.
+- Clean project reopen and repeat render.
+- All blocker/high security and data-loss findings resolved.
+- Authoritative docs, implementation status and CI evidence agree.
+- Explicit owner acceptance before release or Kota Numeria pilot.
+
+## 0.14 Regression and compatibility requirements
+- Existing Production JSON v1 fixtures and schema/semantic validation must remain valid.
+- Existing approval requirements (facts, storyboard, and audio when present) cannot be bypassed by agents.
+- Existing manual Kilo Code prompt/import workflow remains usable as a fallback.
+- Existing Blender/SVG/FFmpeg tests must not be weakened to accommodate new components.
+- New asset and agent schemas are additive/versioned; schema migrations are explicit, reversible where possible, and never rewrite approved project data silently.
+- Existing local project/source hashes and immutable originals remain unchanged.
+- CI mocks external services; live Nemotron, target hardware rendering, licensing review and human visual/audio acceptance remain separate gates.
+
+## 0.15 Execution and evidence protocol
+For every R-phase implementation batch:
+1. Record starting main SHA and working-tree status from the operator environment where available.
+2. Identify the precise files and owners for each workstream.
+3. Execute independent read-only research and isolated tests in parallel; serialize shared-file edits and main-tree integration.
+4. Add tests with the feature, not after the entire phase.
+5. Run focused tests first, then full unit/contract tests, E2E, security and relevant renderer tests.
+6. Inspect diffs and generated evidence; verify SHA-256 for downloaded assets and render outputs.
+7. Update MASTER_ROADMAP.md, TECHNICAL_ARCHITECTURE.md and this document with truthful status, exact commit/run IDs, tests and unresolved failures.
+8. Never equate code presence, mock response, test generation or command launch with acceptance.
+
+No deployments, releases, branch creation, destructive cleanup, unrelated repository changes or unapproved external data uploads.
+
+---
 Authoritative branch: `main`
 
 ## W0–W7 execution status — 2026-12-25
@@ -20,6 +291,10 @@ Acceptance boundaries:
 - Existing feasibility scripts and E2E tests are not yet a single CI-enforced full production pipeline.
 - UI, clean-machine installation, adversarial security review, objective loudness/true-peak measurement, license decision and human visual acceptance remain outstanding.
 - No deployment, database change, or local workstation execution was performed.
+
+## Historical baseline: v1 scope and delivery rules (superseded where conflicting)
+
+> The manual-LLM-first and no app-side AI API constraints in this historical v1 section are superseded by the authoritative Nemotron multi-agent build/QA revision at the top. Preserve the manual Kilo Code workflow as a fallback; all existing validation, approval, provenance, local-first and no arbitrary code-execution safeguards remain binding.
 
 ## 1. Scope and delivery rules
 
@@ -120,6 +395,10 @@ G0 exit: all criteria evidenced including Criterion 14 (Claude Multi-Account/Mul
 
 ## 7. Build phases after G0
 
+### Historical build phases P1–P7 — v1 baseline (superseded by R0–R8 above)
+
+> The following P1–P7 phases document the earlier single-agent/manual workflow. Use R0–R8 in the authoritative revision above for new planning and acceptance. Historical P-phase test evidence remains valid only for the features actually tested.
+
 ### P1 — Local source/project workflow
 - Create/open/save/copy/reopen local project.
 - Import prepared concept/source package and repository URL reference.
@@ -175,7 +454,7 @@ Only after P6 is accepted:
 - Manually evaluate external LLM outputs.
 - Render and validate the pilot using the finalized application.
 
-## 8. Manual AI prompt evaluation protocol
+## 8. Manual AI prompt evaluation protocol — fallback and comparative baseline
 
 Each prompt is an independent task; do not combine every task into one giant prompt.
 
