@@ -181,7 +181,10 @@ class ProductionOrchestrator:
             _atomic_json(state_path, state)
             emit("VALIDATING", source_sha256=source_hash, attempt=attempt)
 
-            production = json.loads(source.read_text(encoding="utf-8"))
+            source_bytes = source.read_bytes()
+            if hashlib.sha256(source_bytes).hexdigest() != source_hash:
+                raise OrchestrationError("Production JSON changed after the job snapshot was hashed")
+            production = json.loads(source_bytes.decode("utf-8"))
             # Compile first so schema, semantic and human-approval failures occur
             # before any renderer or external executable is started.
             plan = compile_production(production, require_approval=True)
