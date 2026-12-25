@@ -60,6 +60,16 @@ python -m cinematic_studio compose-layered-prompt --production-type cinematic_3d
 
 Consult `docs/AI_WORKFORCE_KILOCODE.md` for the manual prompt → import → human decision workflow and `docs/NARRATION_AUDIO_WORKFLOW.md` for narration/mixing. Rendering/export commands require schema-valid Production JSON and explicit human approval; audio-bearing outputs require separate audio approval.
 
+## Production compiler
+
+Compile a schema- and semantic-validated Production JSON file into a deterministic renderer-neutral plan. By default, facts and storyboard approval are required; audio requires separate approval:
+
+```powershell
+python -m cinematic_studio compile-production --file .\\production.json --output .\\render-plan.json
+```
+
+For inspection only, an unapproved manifest may be compiled with `--preview`. Preview plans are not render authorization.
+
 ## Tests
 
 Run all unit/contract tests:
@@ -98,3 +108,17 @@ Real Gemini calls, physical renderer checks, listening/visual review and clean-m
 - No destructive reset/clean/force-push, no additional branches, no deployments or releases without explicit approval.
 - Do not start the Kota Numeria pilot until the product is accepted and the user supplies the exact source URL.
 - Preserve source provenance and exact text; never execute imported AI-generated code.
+
+## Final execution checkpoint — 2026-12-25
+
+- Latest code verification run: [51735720335](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51735720335), commit `6d2137b9fd056bf22f6ab9e133dbef0942e93c37`, **SUCCESS 3/3 jobs**.
+- Linux contract job: PASS, including Production compiler, SVG security and project lifecycle hardening tests.
+- Windows contract job: PASS, including Production compiler, SVG security and project lifecycle hardening tests.
+- SVG/FFmpeg smoke job: PASS.
+- Current branch HEAD may be ahead of this tested code SHA by documentation-only commit(s); no source-code changes were made after the tested code commit in this checkpoint.
+
+### Acceptance conclusion
+
+Wave 1 remains PARTIAL (project/source intake hardening and contract foundations implemented; real Gemini/operator acceptance remains open). Wave 2 remains PARTIAL (deterministic Production JSON compiler and hardened SVG ingestion implemented; production renderer adapters consuming RenderPlan and full eight-style rendered gallery remain open). Wave 3 NOT COMPLETE (no single integrated source-to-final-video orchestrator). Wave 4 PARTIAL (CI green on Linux and Windows for configured contracts and SVG/FFmpeg smoke; full E2E, real Blender, live TTS, visual/audio and physical-device acceptance remain open). Wave 5 NOT COMPLETE (clean-machine acceptance, license decisions, packaging and owner sign-off remain open).
+
+The successful CI result is not a release approval. Do not claim 100% completion or release readiness.
