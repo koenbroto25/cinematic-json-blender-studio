@@ -883,3 +883,23 @@ The Tkinter app provides project create/open, source import, source manifest lis
 The project workspace exposes the existing local agent-prepare, agent-import and agent-decide commands through explicit UI controls. The prompt is saved to the project and opened manually in Kilo Code/VS Code by the operator. The UI never invokes a model provider or auto-approves imported output.
 
 The render workspace also exposes gemini-narrate using an optional operator-selected local environment file. Credential selection remains random per generation, fixed for the job, and secret values are not shown. Generated WAV provenance is retained with approval_status NOT_APPROVED. The UI may open the WAV in the operating system player; listening review and approval remain human gates.
+
+
+## R0 architecture-lock review and remediation — 2026-12-25
+
+### Verified implementation boundary
+The R0 foundations recorded above are present, but they are contracts and local persistence primitives, not a running agent system. The following remain explicitly NOT IMPLEMENTED until separate R1–R3 evidence exists: live Nemotron inference, provider capability probing, scheduled multi-agent execution, executable ToolGateway dispatch, scoped patch application/review UI, and asset/Blender acquisition-to-render flows.
+
+### Security remediation — task path boundary
+The task-scope authorization check compares normalized path components rather than raw string prefixes. An authorized directory such as `assets` therefore covers `assets/models/tree.glb` but not a sibling path such as `assets-escape/payload.py`. Regression fixtures cover both cases. Runtime symlink/reparse-point checks at the eventual file-operation boundary remain mandatory; lexical scope validation is not a substitute.
+
+### R0 interface lock
+R0 locks the following named interface boundaries before R1:
+- Provider contract: provider/model identity, endpoint/API version, capability snapshot, request context scope/hash, response outcome, usage, normalized error, timeout/retry/cancellation metadata.
+- Agent/task contract: versioned role registry, task envelope, dependency DAG, bounded resource budget, explicit lifecycle and correlation identifiers.
+- Tool boundary: typed operation request/result, role allowlist, permission tier, owner grant, task-relative authorized paths; model output is data only.
+- Review boundary: patch/evidence references plus explicit owner decision (approve, request changes, reject), reviewer identity, timestamp and rationale. Approval never arises from agent output.
+- Asset/scene boundary: exact asset version/checksum/licence evidence, project pin, declarative scene references, frame bounds and action targets.
+- Persistence boundary: atomic run record/event history and path locks; render jobs remain a separate state machine.
+
+Schema changes must be additive and versioned. Existing Production JSON v1 fixtures and renderer interfaces remain unchanged. Unknown contract versions, roles, operations, fields and unsafe paths fail closed.
