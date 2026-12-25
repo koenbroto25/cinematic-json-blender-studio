@@ -107,7 +107,6 @@ class StudioWindow:
         ttk.Button(asset_actions, text="Stage File", command=lambda: self.stage_control_asset(False)).pack(side="left", padx=2)
         ttk.Button(asset_actions, text="Stage Folder", command=lambda: self.stage_control_asset(True)).pack(side="left", padx=2)
         ttk.Button(asset_actions, text="Install Staged", command=self.install_control_asset).pack(side="left", padx=2)
-        ttk.Button(asset_actions, text="Browse Poly Haven", command=self.open_polyhaven_browser).pack(side="left", padx=2)
         ttk.Label(right, text="Mission Board").pack(anchor="w")
         self.cc_missions = ttk.Treeview(right, columns=("mission", "tasks", "updated"), show="headings", height=7)
         for column, heading, width in (("mission", "Mission", 190), ("tasks", "Tasks", 70), ("updated", "Updated", 230)):
@@ -282,77 +281,6 @@ class StudioWindow:
 
 
 
-
-    def open_polyhaven_browser(self) -> None:
-        if not self.project:
-            self.cc_status.set("Open a project before browsing external assets.")
-            return
-        window = tk.Toplevel(self)
-        window.title("Poly Haven Asset Browser — CC0")
-        window.geometry("760x520")
-        ttk.Label(window, text="Powered by Poly Haven · CC0 assets · model files").pack(anchor="w", padx=10, pady=(10, 4))
-        query = tk.StringVar()
-        resolution = tk.StringVar(value="2k")
-        search_row = ttk.Frame(window, padding=8)
-        search_row.pack(fill="x")
-        ttk.Entry(search_row, textvariable=query).pack(side="left", fill="x", expand=True)
-        ttk.Label(search_row, text="Resolution").pack(side="left", padx=(8, 2))
-        ttk.Combobox(search_row, textvariable=resolution, values=("1k", "2k", "4k"), state="readonly", width=6).pack(side="left")
-        results = ttk.Treeview(window, columns=("id", "title", "category"), show="headings", height=15)
-        for column, heading, width in (("id", "Asset ID", 180), ("title", "Title", 300), ("category", "Category", 180)):
-            results.heading(column, text=heading)
-            results.column(column, width=width)
-        results.pack(fill="both", expand=True, padx=10, pady=8)
-        status = tk.StringVar(value="Search released Poly Haven models. Downloads require a separate confirmation.")
-        ttk.Label(window, textvariable=status, wraplength=700).pack(fill="x", padx=10, pady=4)
-
-        def search_assets() -> None:
-            term = query.get().strip()
-            if not term:
-                status.set("Enter a search term.")
-                return
-            try:
-                service = ControlCenterService(self.project.root)
-                found = service.search_polyhaven(term, asset_type="models")
-                for item in results.get_children():
-                    results.delete(item)
-                for item in found:
-                    results.insert("", "end", iid=item["asset_id"],
-                                   values=(item["asset_id"], item["title"], item["category"]))
-                status.set(f"{len(found)} released model results · CC0 · Powered by Poly Haven")
-            except Exception as exc:
-                status.set(f"Search failed: {exc}")
-
-        def import_selected() -> None:
-            if not results.selection():
-                status.set("Select an asset first.")
-                return
-            asset_id = results.selection()[0]
-            try:
-                service = ControlCenterService(self.project.root)
-                plan = service.polyhaven_download_plan(asset_id, resolution=resolution.get())
-                size_mb = plan["total_bytes"] / (1024 * 1024)
-                prompt = (f"Download and install {plan['title']} from Poly Haven?\\n"
-                          f"Resolution: {plan['resolution']} · Package: {size_mb:.1f} MB\\n"
-                          "The app will verify file checksums and record the CC0 licence.")
-                if not messagebox.askyesno("Confirm asset download", prompt, parent=window):
-                    return
-                status.set(f"Downloading {asset_id} and verifying checksums…")
-                threading.Thread(target=self._import_polyhaven_worker,
-                                 args=(asset_id, resolution.get()), daemon=True).start()
-            except Exception as exc:
-                status.set(f"Asset plan failed: {exc}")
-
-        ttk.Button(search_row, text="Search", command=search_assets).pack(side="left", padx=5)
-        ttk.Button(window, text="Download & Install Selected", command=import_selected).pack(anchor="e", padx=10, pady=(0, 10))
-
-    def _import_polyhaven_worker(self, asset_id: str, resolution: str) -> None:
-        try:
-            service = ControlCenterService(self.project.root)
-            result = service.import_polyhaven_asset(asset_id, resolution=resolution, reviewer_id="project-owner")
-            self.events.put(("control", f"Poly Haven asset {asset_id} installed at {result['installed']['relative_path']}."))
-        except Exception as exc:
-            self.events.put(("control", f"Poly Haven import failed for {asset_id}: {exc}"))
 
     def _selected_asset(self) -> tuple[str, str] | None:
         if not self.cc_assets.selection():
