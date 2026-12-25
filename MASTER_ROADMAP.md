@@ -794,3 +794,19 @@ W0–W7 remain incomplete as shown in the earlier status table. This reconciliat
 - The HTTP 429 `ResourceWarning` appeared in the test output but did not fail the suite. It is a mocked quota/error-path test artifact; it is not evidence of live Gemini TTS.
 - Existing untracked `brief-analysis-response.json` was preserved and not staged or modified.
 - This confirms the documented regression baseline on the synchronized workstation. It does not close the complete orchestration, full GUI, live Gemini/audio listening, visual acceptance, Cycles production benchmark, packaging or release gates.
+
+
+## Durable orchestrator and desktop workspace implementation — 2026-12-25
+
+Implemented on GitHub main after the post-sync Windows regression checkpoint:
+- Added `cinematic_studio/renderers/orchestrator.py` and `run-production` CLI command. It validates approved Production JSON before renderer startup, persists job/attempt state, records source and output SHA-256, uses isolated attempt directories, writes atomic state updates, prevents concurrent runs with OS advisory locks, and atomically promotes a completed MP4.
+- Retry uses `--resume --job-id UUID` for FAILED/CANCELLED/RUNNING jobs only when the Production JSON hash and output destination still match. A retry starts a new attempt directory; it does not reuse partial frames. A killed process releases the OS lock; the next run can mark its unfinished attempt INTERRUPTED and retry.
+- Added `--inspect-job UUID` for state inspection.
+- Expanded Tkinter workspace with project create/open, source import and source manifest listing, Production JSON load/edit/save/validate, orchestrator launch, job UUID display, progress/event log, cancel and retry controls. The UI does not grant approvals or execute AI-provided code.
+- Added tests for orchestration success/provenance, retry, interrupted-process recovery, source-integrity refusal, job-ID traversal and safe GUI argv construction. CI now includes orchestrator tests and Python compilation on Linux and Windows.
+
+### Current scope boundary
+- The LLM handoff remains a human-operated stage: existing `agent-prepare`, `agent-import`, and `agent-decide` commands are not replaced by automatic model calls. The orchestrator begins from an already approved Production JSON.
+- Resume is safe retry from a fresh attempt, not frame-level continuation inside Blender/FFmpeg. The manifest preserves prior attempts and checkpoints.
+- GUI source/project/JSON/render workflow is implemented; native storyboard timeline editing, interactive scene preview, audio waveform editing and human visual/audio acceptance remain outside this slice.
+- Live Gemini TTS, visual gallery review, listening review, production Cycles benchmark, clean-machine packaging and release approval remain open. Overall product is not declared final.
