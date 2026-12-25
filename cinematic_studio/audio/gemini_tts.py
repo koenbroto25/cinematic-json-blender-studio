@@ -42,7 +42,7 @@ def _pcm_to_wav(pcm: bytes, sample_rate: int = 24000, channels: int = 1, bits: i
 
 
 class GeminiTTSClient:
-    ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions"
+    ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
     def __init__(self, timeout_seconds: int = 120, opener=None):
         self.timeout_seconds = timeout_seconds
@@ -69,20 +69,21 @@ class GeminiTTSClient:
             "do not summarize, translate, add, or omit words."
         )
         payload = {
-            "model": selected_model,
-            "input": [{
-                "type": "user_input",
-                "content": [{
-                    "type": "text",
+            "contents": [{
+                "role": "user",
+                "parts": [{
                     "text": text,
-                    "annotations": [{"type": "speech_metadata", "style": speech_style}],
+                    "speechMetadata": {"style": speech_style},
                 }],
             }],
-            "response_format": {"type": "audio"},
-            "generation_config": {"speech_config": [{"voice": selected_voice}]},
+            "generationConfig": {
+                "responseModalities": ["AUDIO"],
+                "speechConfig": {"voiceConfig": {"voice": selected_voice}},
+            },
         }
+        endpoint = self.ENDPOINT.format(model=selected_model)
         request = urllib.request.Request(
-            self.ENDPOINT,
+            endpoint,
             data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
             headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
             method="POST",
@@ -99,21 +100,23 @@ class GeminiTTSClient:
             raise GeminiTTSError(message, status_code=exc.code) from exc
         except (urllib.error.URLError, TimeoutError) as exc:
             raise GeminiTTSError(f"Gemini TTS connection failed: {exc}") from exc
-        audio_part = response_data.get("output_audio") or {}
-        if not audio_part.get("data"):
-            for step in response_data.get("steps", []):
-                if step.get("type") == "model_output":
-                    audio_part = next((part for part in step.get("content", [])
-                                       if part.get("type") == "audio" and part.get("data")), {})
-                    if audio_part.get("data"):
-                        break
-        if not audio_part.get("data"):
+        candidates = response_data.get("candidates") or []
+        content = candidates[0].get("content", {}) if candidates else {}
+        parts = content.get("parts", []) if isinstance(content, dict) else []
+        audio_part = next(
+            (part.get("inlineData") or part.get("inline_data")
+             for part in parts
+             if isinstance(part, dict)
+             and (part.get("inlineData") or part.get("inline_data"))),
+            None,
+        )
+        if not audio_part or not audio_part.get("data"):
             raise GeminiTTSError("Gemini returned no audio payload; export cancelled")
         try:
             audio = base64.b64decode(audio_part["data"], validate=True)
         except (ValueError, TypeError) as exc:
             raise GeminiTTSError("Gemini returned malformed base64 audio") from exc
-        mime = (audio_part.get("mime_type") or audio_part.get("mimeType") or "").lower()
+        mime = (audio_part.get("mimeType") or audio_part.get("mime_type") or "").lower()
         if len(audio) >= 44 and audio[:4] == b"RIFF" and audio[8:12] == b"WAVE":
             wav_data = audio
         elif "l16" in mime or "pcm" in mime:
