@@ -1,6 +1,6 @@
 # BUILD_AND_QA_SPEC.md
 # Cinematic JSON Blender Studio — Build and QA Specification
-Updated: 2026-12-24
+Updated: 2026-12-25
 Repository: https://github.com/koenbroto25/cinematic-json-blender-studio
 Authoritative branch: `main`
 
@@ -270,3 +270,27 @@ Security:
 - Audit add-ons, binaries and assets.
 
 Definition of done: implementation exists; mandatory tests pass; CI completes; Windows/hardware status is evidenced; failure handling works; licences/privacy/security are acceptable; roadmap updated with SHA and evidence; owner explicitly accepts release. Documentation-only changes never satisfy application finalization.
+
+
+## AI Workforce v1 implementation and acceptance addendum (2026-12-25)
+
+### Model invocation
+Nemotron is invoked by the user through Kilo Code in VS Code. The application must not make direct Nemotron/NVIDIA/API/model-SDK calls in v1. Kilo Code is a user-operated interface with local workspace access. Do not assume undocumented Kilo Code APIs. No Docker Desktop, local large-model server, cloud GPU, database, login, mandatory paid API, background agent or parallel model calls.
+
+### First capability
+Exactly one Production Assistant role, initially Brief Analyzer only. The app creates a versioned Kilo Code-ready task prompt; user runs it in Kilo Code and imports the raw response. The app parses, validates and records the response. Valid output is REVIEW_REQUIRED, never automatically approved. No renderer call until an approved Production JSON snapshot is deliberately supplied to the existing trusted pipeline.
+
+### Required engineering
+- Task-specific schemas for intermediate outputs; canonical Production JSON is reserved for final builder task.
+- Complete prompt hash includes task template, task schema, version and relevant constraints.
+- Robust importer: malformed/unclosed fences, non-object JSON, truncation, invalid types and oversized responses return actionable errors without traceback.
+- Runtime semantic validator lives under cinematic_studio, not tests.
+- Local run history, atomic state persistence, raw response and provenance retention.
+- Upstream edits invalidate dependent outputs.
+- Mock tests are simulations; real Nemotron tests require observed user-run responses.
+
+### Acceptance tests
+K01 direct Nemotron baseline vs agent-guided run on same neutral fixture. K02 independent intermediate contracts. K03 prompt hash changes when instructions change. K04 malformed fence/array/scalar/truncated/type errors fail safely. K05 valid response waits for human approval. K06 upstream edit invalidates downstream output. K07 history survives restart. K08 no model API request, Docker, generated-code execution or automatic render. K09 existing production schema and renderer regression green. K10 model and heavy rendering work are not run concurrently on target laptop.
+
+### Deferred
+Multi-agent orchestration, LangGraph/OpenBot/smolagents/Pydantic AI adoption, parallel agents, autonomous scheduling, AI Control Center UI and direct provider adapters.
