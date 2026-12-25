@@ -378,3 +378,15 @@ Automated checks added in this implementation batch:
 - Revision lifecycle tests cover a multi-generation parent/child chain, immutable parent records and stale propagation to descendants.
 
 Not covered by these automated checks: actual Nemotron output quality, visual acceptance of all eight styles, real hardware render quality/performance, or the user's local Windows installation. Those remain separate manual acceptance gates and must not be marked PASS based on CI.
+
+## Narration/audio implementation and QA — 2026-12-25
+
+- [x] Added local Piper neural TTS adapter with no network/model download behavior.
+- [x] Added WAV integrity checks and provenance hashes for script/audio, with generated narration defaulting to NOT_APPROVED.
+- [x] Added `narrate` and `mux-audio` CLI commands.
+- [x] Added optional Production JSON audio section for narration/music/effects/mix metadata and `approval.audio_approved`.
+- [x] Added semantic checks for audio cue ID uniqueness, referenced asset existence, frame-range validity and explicit audio approval.
+- [x] Added mocked tests for missing Piper executable/model, WAV generation validation and no automatic approval; added Production JSON audio contract/semantic tests.
+- [ ] Real Piper executable + Indonesian and other required language voice models: NOT RUN in CI; verify voice quality, pronunciation and model licence on the target Windows machine.
+- [ ] Multi-track mixing, side-chain ducking, loudness normalization and true-peak measurement: NOT IMPLEMENTED.
+- [ ] Human listening/synchronization review of a real narration/video pair: NOT RUN.
