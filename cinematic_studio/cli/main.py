@@ -23,6 +23,10 @@ from cinematic_studio.ai.prompts import PromptComposer, ResponseImporter  # noqa
 from cinematic_studio.ai.workflow import AgentRunStore  # noqa: E402
 from cinematic_studio.ai.task_validation import TaskOutputValidator  # noqa: E402
 from cinematic_studio.audio.narration import NarrationRequest, PiperNarrator  # noqa: E402
+from cinematic_studio.audio.gemini_config import GEMINI_TTS_MODELS, GEMINI_TTS_VOICES, get_api_keys, inspect_api_keys, resolve_model, resolve_voice  # noqa: E402
+from cinematic_studio.audio.gemini_tts import GeminiTTSClient, GeminiTTSError  # noqa: E402
+from cinematic_studio.audio.srt import group_srt_cues, parse_srt  # noqa: E402
+from cinematic_studio.audio.timeline import TimedAudioClip, save_timed_wav  # noqa: E402
 from cinematic_studio.ai.standards import get_task_contract, load_task_schema, load_standards  # noqa: E402
 from cinematic_studio.renderers.blender_worker import BlenderWorker, BlenderJob  # noqa: E402
 from cinematic_studio.renderers.svg_renderer import SVGRenderer, SVGFrame  # noqa: E402
@@ -257,6 +261,101 @@ def _project_output_format(project_root: str | None) -> dict[str, object] | None
     return matches[0]
 
 
+def _gemini_key_by_slot(slot: int):
+    keys, duplicates = inspect_api_keys()
+    selected = next((item for item in keys if item.slot == slot), None)
+    if selected is None:
+        raise ValueError(f"GOOGLE_API_KEY_{slot} is not configured or is a duplicate slot")
+    return selected
+
+
+def cmd_list_tts_options(args: argparse.Namespace) -> int:
+    keys, duplicates = inspect_api_keys()
+    result = {
+        "provider": "Gemini Interactions API",
+        "models": list(GEMINI_TTS_MODELS),
+        "voices": [{"id": voice, "style": style} for voice, style in GEMINI_TTS_VOICES],
+        "key_count": len(keys),
+        "key_slots": [item.slot for item in keys],
+        "duplicate_slots": [{"slot": item.slot, "duplicate_of": item.duplicate_of} for item in duplicates],
+        "credential_values_exposed": False,
+    }
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_gemini_narrate(args: argparse.Namespace) -> int:
+    text = Path(args.text_file).read_text(encoding="utf-8")
+    selected = _gemini_key_by_slot(args.credential_slot)
+    result = GeminiTTSClient().synthesize(
+        text, selected.key, model=args.model, voice=args.voice, style=args.style
+    )
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_bytes(result.wav_bytes)
+    import hashlib
+    report = {
+        "status": "success", "provider": "gemini", "model": result.model,
+        "voice": result.voice, "credential_slot": selected.slot,
+        "text_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        "audio_sha256": hashlib.sha256(result.wav_bytes).hexdigest(),
+        "output": str(output), "approval_status": "NOT_APPROVED",
+    }
+    if args.manifest:
+        manifest = Path(args.manifest)
+        manifest.parent.mkdir(parents=True, exist_ok=True)
+        manifest.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_gemini_voiceover(args: argparse.Namespace) -> int:
+    source = Path(args.srt_file).read_text(encoding="utf-8")
+    cues = parse_srt(source)
+    groups = group_srt_cues(cues, args.pause_threshold_ms)
+    if len(groups) > args.max_segments:
+        raise ValueError(f"SRT menghasilkan {len(groups)} blok; batas saat ini {args.max_segments}")
+    selected = _gemini_key_by_slot(args.credential_slot)
+    client = GeminiTTSClient()
+    clips = []
+    durations = []
+    for group in groups:
+        wav_data = client.synthesize(
+            group.text, selected.key, model=args.model, voice=args.voice, style=args.style
+        ).wav_bytes
+        from cinematic_studio.audio.timeline import wav_duration_ms
+        duration = wav_duration_ms(wav_data)
+        available_ms = group.end_ms - group.start_ms - args.safety_margin_ms
+        if duration > available_ms:
+            retry_hint = (
+                (args.style or "Warm, clear narrator") +
+                f". Speak slightly faster but keep every word. Fit the complete text within {max(1, available_ms // 1000)} seconds."
+            )
+            wav_data = client.synthesize(
+                group.text, selected.key, model=args.model, voice=args.voice, style=retry_hint
+            ).wav_bytes
+            duration = wav_duration_ms(wav_data)
+        if duration > available_ms:
+            raise ValueError(
+                f"SRT block at {group.start_ms} ms exceeds its allotted window; no truncation performed"
+            )
+        clips.append(TimedAudioClip(group.start_ms, wav_data))
+        durations.append(round(duration))
+    timeline_duration = cues[-1].end_ms
+    report = save_timed_wav(clips, timeline_duration, Path(args.output))
+    report.update({
+        "provider": "gemini", "model": resolve_model(args.model), "voice": resolve_voice(args.voice),
+        "credential_slot": selected.slot, "cue_count": len(cues), "group_count": len(groups),
+        "segment_durations_ms": durations, "approval_status": "NOT_APPROVED",
+    })
+    if args.manifest:
+        path = Path(args.manifest)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0
+
+
 def cmd_narrate(args: argparse.Namespace) -> int:
     text = Path(args.text_file).read_text(encoding="utf-8")
     narrator = PiperNarrator(args.piper_executable)
@@ -442,6 +541,33 @@ def main() -> None:
     p.add_argument("--decision", choices=["APPROVE", "REQUEST_REVISION", "REJECT"], required=True)
     p.add_argument("--note", default="")
     p.set_defaults(func=cmd_agent_decide)
+
+    # Gemini TTS integrated from CADAS Voice Studio
+    p = sub.add_parser("list-tts-options", help="List Gemini TTS models, voices and configured key slot numbers")
+    p.set_defaults(func=cmd_list_tts_options)
+
+    p = sub.add_parser("gemini-narrate", help="Generate narration WAV using a selected Gemini model, voice and API-key slot")
+    p.add_argument("--text-file", required=True)
+    p.add_argument("--credential-slot", type=int, required=True, help="Selected GOOGLE_API_KEY_N slot; no automatic fallback")
+    p.add_argument("--model", default=None)
+    p.add_argument("--voice", default=None)
+    p.add_argument("--style", default=None)
+    p.add_argument("--output", required=True)
+    p.add_argument("--manifest", default=None)
+    p.set_defaults(func=cmd_gemini_narrate)
+
+    p = sub.add_parser("gemini-voiceover", help="Generate SRT-synchronized narration WAV")
+    p.add_argument("--srt-file", required=True)
+    p.add_argument("--credential-slot", type=int, required=True)
+    p.add_argument("--model", default=None)
+    p.add_argument("--voice", default=None)
+    p.add_argument("--style", default=None)
+    p.add_argument("--pause-threshold-ms", type=int, default=8000)
+    p.add_argument("--safety-margin-ms", type=int, default=150)
+    p.add_argument("--max-segments", type=int, default=12)
+    p.add_argument("--output", required=True)
+    p.add_argument("--manifest", default=None)
+    p.set_defaults(func=cmd_gemini_voiceover)
 
     # local neural narration
     p = sub.add_parser("narrate", help="Generate narration WAV using a local Piper voice model")
