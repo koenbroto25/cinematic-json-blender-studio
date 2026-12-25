@@ -144,7 +144,7 @@ class ProductAcceptance:
         return {
             "report_version": "1.0.0", "project_id": project.get("project_id") or project.get("id"),
             "generated_at": datetime.now(timezone.utc).isoformat(),
-            "status": "READY_FOR_OWNER_REVIEW" if not blockers and contract_status == "passed" else "BLOCKED",
+            "status": "OWNER_ACCEPTED_NOT_RELEASED" if not blockers and contract_status == "passed" else "BLOCKED",
             "completed_required_gates": completed, "blocking_gates": blockers,
             "gates": gates,
             "environment": {"platform": platform.platform(), "python": platform.python_version(),
