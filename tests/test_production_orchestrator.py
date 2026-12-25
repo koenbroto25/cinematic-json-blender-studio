@@ -92,6 +92,39 @@ class ProductionOrchestratorTests(unittest.TestCase):
             with self.assertRaisesRegex(OrchestrationError, "canonical UUID"):
                 ProductionOrchestrator(Path(temp)).inspect("../escape")
 
+    def test_interrupted_running_job_can_resume_after_process_exit(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "production.json"
+            source.write_text("{}", encoding="utf-8")
+            output = root / "out.mp4"
+            job_id = str(uuid.uuid4())
+            runner = ProductionOrchestrator(root / "workspace")
+            with patch("cinematic_studio.renderers.orchestrator.compile_production") as compile_plan, patch(
+                "cinematic_studio.renderers.orchestrator.render_approved_production", side_effect=RuntimeError("terminated")
+            ):
+                compile_plan.return_value.scenes = []
+                with self.assertRaises(RuntimeError):
+                    runner.run(source, output, job_id=job_id)
+            state_path = root / "workspace" / "jobs" / job_id / "job.json"
+            state = json.loads(state_path.read_text(encoding="utf-8"))
+            state["status"] = "RUNNING"
+            state["attempts"][-1]["status"] = "RUNNING"
+            state_path.write_text(json.dumps(state), encoding="utf-8")
+
+            def successful_render(production, frames_dir, staged_output, **kwargs):
+                staged_output.write_bytes(b"recovered-after-interrupt")
+                return {"status": "success"}
+
+            with patch("cinematic_studio.renderers.orchestrator.compile_production") as compile_plan, patch(
+                "cinematic_studio.renderers.orchestrator.render_approved_production", side_effect=successful_render
+            ):
+                compile_plan.return_value.scenes = []
+                resumed = runner.run(source, output, job_id=job_id, resume=True)
+            self.assertEqual("SUCCEEDED", resumed["status"])
+            self.assertEqual("INTERRUPTED", resumed["attempts"][0]["status"])
+            self.assertEqual(2, resumed["attempt"])
+
 
 if __name__ == "__main__":
     unittest.main()
