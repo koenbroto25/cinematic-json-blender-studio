@@ -993,3 +993,18 @@ Sesi uji produksi end-to-end untuk materi `saintmi/cadas-video-production`
 - Tidak ada deployment, release, atau publikasi
 - Tidak ada secret atau API key yang di-commit
 
+
+## R0 exit review — security and interface lock — 2026-12-25
+
+### Implemented remediation
+- Task path authorization now compares POSIX path components; raw prefix collisions such as `assets-escape` cannot inherit permission from `assets`.
+- Added positive descendant-path and negative sibling-prefix regression fixtures in `tests/test_agent_contracts.py`.
+- Existing R0 scope remains limited to schemas, validation, durable run state and file locks. No production ToolGateway executor, provider invocation, agent scheduler, Asset Studio installer or Blender asset importer is credited as implemented by these tests.
+
+### R0 completion boundary
+Contract/interface decisions are locked at the architectural level; R0 may be considered implementation-ready for R1 only after the updated CI passes, the schemas remain Draft 2020-12 valid, legacy Production JSON fixtures remain valid, and the owner accepts the documented interface/security boundary. R0 does not mean the application has a working AI runtime.
+
+### Required separate R1–R3 gates
+- R1: live selected NVIDIA NIM Nemotron endpoint, protected credential flow, selected-context preview, capability probe, bounded usage, normalized failures and harmless ToolGateway proposal rejection.
+- R2: real durable task DAG scheduling, dependency blocking, concurrency bounds, cancellation and independent QA/security tasks.
+- R3: fixed-tool ToolGateway execution, task-scoped staging/patches, diff review, rollback and adversarial filesystem/process tests.
