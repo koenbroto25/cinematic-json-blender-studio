@@ -408,3 +408,9 @@ Not covered by these automated checks: actual Nemotron output quality, visual ac
 - [x] Added FFmpeg audio mixer supporting multiple narration inputs, optional music beds, ducking and limiter; mocked command graph/hash tests pass.
 - [ ] Verify the FFmpeg build on the target Windows installation supports `sidechaincompress` and `alimiter`: NOT RUN.
 - [ ] Analyze integrated loudness (LUFS), true peak (dBTP), clipping and subjective balance on real generated audio: NOT RUN.
+### Local credential setup
+
+- [x] Added explicit `.env`/`.env.local` loader that returns only the selected path and variable count, never the secret values.
+- [x] Added tests for local file loading, environment override rules and missing-file behavior.
+- [x] Added credential slot bounds validation before runtime key selection.
+- [ ] Load the user's actual local 152-key environment file on their own Windows workstation and verify slot counts/duplicates: NOT RUN in this remote repository session. Do not upload the file.
