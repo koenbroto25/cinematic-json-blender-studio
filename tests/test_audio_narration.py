@@ -24,6 +24,7 @@ class PiperNarratorTests(unittest.TestCase):
             root = Path(directory)
             model = root / "voice.onnx"
             model.write_bytes(b"local-model-fixture")
+            Path(str(model) + ".json").write_text('{"audio":{"sample_rate":22050}}', encoding="utf-8")
             output = root / "narration.wav"
 
             def fake_run(command, **kwargs):
@@ -46,6 +47,16 @@ class PiperNarratorTests(unittest.TestCase):
             self.assertEqual("NOT_APPROVED", result["approval_status"])
             self.assertEqual(0.1, result["audio"]["duration_seconds"])
             self.assertEqual(64, len(result["audio_sha256"]))
+
+    def test_synthesis_rejects_missing_voice_config_sidecar(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            model = root / "voice.onnx"
+            model.write_bytes(b"local-model-fixture")
+            with patch("cinematic_studio.audio.narration.shutil.which", return_value="/usr/bin/piper"):
+                request = NarrationRequest("Hello", "voice", "en", model, root / "out.wav")
+                with self.assertRaises(NarrationError):
+                    PiperNarrator().synthesize(request)
 
     def test_synthesis_rejects_missing_model(self):
         with tempfile.TemporaryDirectory() as directory:
