@@ -266,7 +266,6 @@ def cmd_narrate(args: argparse.Namespace) -> int:
         language=args.language,
         model_path=Path(args.voice_model),
         output_path=Path(args.output),
-        sample_rate=args.sample_rate,
     )
     result = narrator.synthesize(request)
     if args.manifest:
@@ -438,7 +437,6 @@ def main() -> None:
     p.add_argument("--output", required=True, help="Output WAV path")
     p.add_argument("--manifest", default=None, help="Optional JSON provenance manifest path")
     p.add_argument("--piper-executable", default="piper")
-    p.add_argument("--sample-rate", type=int, default=22050)
     p.set_defaults(func=cmd_narrate)
 
     # mux approved narration/music into final video
