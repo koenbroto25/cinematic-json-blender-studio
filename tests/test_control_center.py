@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from cinematic_studio.ui.control_center import ControlCenterError, ControlCenterService
+from cinematic_studio.ai.tool_gateway import ToolGateway
 
 
 class ControlCenterTests(unittest.TestCase):
@@ -44,6 +45,32 @@ class ControlCenterTests(unittest.TestCase):
     def test_dispatch_does_not_claim_success_without_provider_config(self):
         with self.assertRaises(ControlCenterError):
             self.service.dispatch_ready("not-a-mission")
+
+
+    def test_owner_confirmed_patch_apply_and_rollback(self):
+        target = self.root / "tests"
+        target.mkdir()
+        file_path = target / "sample.txt"
+        file_path.write_text("original\\n", encoding="utf-8")
+        gateway = ToolGateway(self.root)
+        proposal = {
+            "request_id": "cc-patch-1", "correlation_id": "mission-1", "agent_id": "python_engineer",
+            "operation": "patch.propose",
+            "workspace_scope": {"workspace_id": "workspace-1", "relative_paths": ["tests/sample.txt"],
+                                "authorized_paths": ["tests"]},
+            "arguments": {"path": "tests/sample.txt",
+                          "patch_text": "--- a/tests/sample.txt\\n+++ b/tests/sample.txt\\n@@ -1 +1 @@\\n-original\\n+updated\\n"},
+            "requested_at": "2026-12-25T12:00:00Z",
+            "authorization": {"principal_type": "agent", "owner_approved": False,
+                              "grant_id": None, "approved_by": None, "approved_at": None},
+        }
+        gateway.execute(proposal)
+        applied = self.service.apply_patch("cc-patch-1", reviewer_id="project-owner")
+        self.assertEqual("applied", applied["status"])
+        self.assertEqual("updated\\n", file_path.read_text())
+        rolled_back = self.service.rollback_patch("cc-patch-1", reviewer_id="project-owner")
+        self.assertEqual("reverted", rolled_back["status"])
+        self.assertEqual("original\\n", file_path.read_text())
 
     def test_patch_proposal_reader_rejects_path_escape(self):
         with self.assertRaises(ControlCenterError):
