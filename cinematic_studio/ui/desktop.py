@@ -113,7 +113,11 @@ class StudioWindow:
         ttk.Label(right, text="Patch Review — proposals are not applied here").pack(anchor="w", pady=(8, 2))
         self.cc_patches = tk.Listbox(right, height=4)
         self.cc_patches.pack(fill="x")
-        ttk.Button(right, text="Inspect Selected Proposal", command=self.inspect_control_patch).pack(anchor="e", pady=3)
+        patch_actions = ttk.Frame(right)
+        patch_actions.pack(anchor="e", pady=3)
+        ttk.Button(patch_actions, text="Inspect", command=self.inspect_control_patch).pack(side="left", padx=2)
+        ttk.Button(patch_actions, text="Apply (owner approval)", command=self.apply_control_patch).pack(side="left", padx=2)
+        ttk.Button(patch_actions, text="Rollback", command=self.rollback_control_patch).pack(side="left", padx=2)
         self.cc_status = tk.StringVar(value="Open a project to load agent, mission and asset state.")
         ttk.Label(self.control_tab, textvariable=self.cc_status, wraplength=1000).pack(fill="x", pady=(8, 0))
 
@@ -224,6 +228,43 @@ class StudioWindow:
             messagebox.showinfo("Patch proposal — review only", preview)
         except Exception as exc:
             messagebox.showerror("Patch review failed", str(exc))
+
+
+    def _selected_patch_id(self) -> str | None:
+        if not self.cc_patches.curselection():
+            self.cc_status.set("Select a patch proposal first.")
+            return None
+        return self.cc_patches.get(self.cc_patches.curselection()[0]).removesuffix(".json")
+
+    def apply_control_patch(self) -> None:
+        patch_id = self._selected_patch_id()
+        if not patch_id or not self.project:
+            return
+        if not messagebox.askyesno("Owner approval required",
+                f"Apply patch {patch_id} to the project file? The target file will be changed. A verified rollback copy will be kept."):
+            return
+        try:
+            service = ControlCenterService(self.project.root)
+            result = service.apply_patch(patch_id, reviewer_id="project-owner")
+            self.refresh_control_center()
+            self.cc_status.set(f"Patch {patch_id} applied. Rollback is available.")
+        except Exception as exc:
+            messagebox.showerror("Patch apply failed", str(exc))
+
+    def rollback_control_patch(self) -> None:
+        patch_id = self._selected_patch_id()
+        if not patch_id or not self.project:
+            return
+        if not messagebox.askyesno("Owner approval required",
+                f"Roll back patch {patch_id}? This restores the recorded original file only if the current file still matches the applied patch."):
+            return
+        try:
+            service = ControlCenterService(self.project.root)
+            service.rollback_patch(patch_id, reviewer_id="project-owner")
+            self.refresh_control_center()
+            self.cc_status.set(f"Patch {patch_id} rolled back.")
+        except Exception as exc:
+            messagebox.showerror("Patch rollback failed", str(exc))
 
     def search_control_assets(self) -> None:
         self.refresh_control_center()
