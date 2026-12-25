@@ -93,10 +93,15 @@ class GeminiTTSClient:
             with open_request(request, timeout=self.timeout_seconds) as response:
                 response_data = json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            detail = exc.read(1200).decode("utf-8", errors="replace")
-            message = f"Gemini TTS HTTP {exc.code}: {detail}"
+            # Never echo provider response bodies; diagnostics may contain sensitive data.
+            try:
+                exc.read(1200)
+            except Exception:
+                pass
             if exc.code == 429:
-                message = "Selected Google AI Studio project reached quota/rate limit. Job stopped; no credential fallback."
+                message = "Selected Gemini project reached quota/rate limit. Job stopped; no credential fallback."
+            else:
+                message = f"Gemini TTS HTTP {exc.code}; review the local provider diagnostic securely."
             raise GeminiTTSError(message, status_code=exc.code) from exc
         except (urllib.error.URLError, TimeoutError) as exc:
             raise GeminiTTSError(f"Gemini TTS connection failed: {exc}") from exc
