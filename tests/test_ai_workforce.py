@@ -28,6 +28,20 @@ class PromptAndImporterTests(unittest.TestCase):
         self.assertIn("Kilo Code in VS Code", text)
         self.assertIn("Do not execute code", text)
 
+    def test_prompt_composer_exposes_layered_style_and_format_prompt(self):
+        packet = self.composer.compose_layered_packet(
+            production_type="cinematic_3d",
+            style_id="cinematic_learning_world_3d",
+            format_id="landscape_1080p_24",
+            task_contract={"id": "VISUAL_TREATMENT", "version": "1.0.0"},
+            approved_context={"brief": "Use supplied source only"},
+        )
+        rendered = self.composer.to_layered_text(packet)
+        self.assertIn("universal_constitution", rendered)
+        self.assertIn("cinematic_learning_world_3d", rendered)
+        self.assertIn("1920", rendered)
+        self.assertEqual("USER_RUNS_KILOCODE_IN_VSCODE", packet["model_invocation"])
+
     def test_valid_response_waits_for_review(self):
         payload = {
             "summary": "Visual production summary",
