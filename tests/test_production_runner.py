@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import copy
 import json
-import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 from cinematic_studio.renderers.compiler import compile_production
@@ -36,11 +36,12 @@ class ProductionRunnerTests(unittest.TestCase):
             build_svg_frames(plan)
 
     def test_refuses_uncovered_frames(self):
-        data = self._approved_fixture()
-        data["scenes"][0]["shots"][0]["frame_end"] = 20
-        plan = compile_production(data)
+        plan = self.svg_only_plan()
+        scene = plan.scenes[0]
+        shot = scene.shots[0]
+        shortened = replace(plan, scenes=(replace(scene, shots=(replace(shot, frame_end=20),)),))
         with self.assertRaisesRegex(ProductionRenderError, "uncovered frames"):
-            build_svg_frames(plan)
+            build_svg_frames(shortened)
 
     def _approved_fixture(self):
         data = copy.deepcopy(FIXTURE)
