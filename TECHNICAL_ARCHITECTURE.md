@@ -451,3 +451,6 @@ The CLI accepts `--env-file <path>` on `list-tts-options`, `gemini-narrate` and 
 Implemented on `main`: style-specific deterministic SVG preview generation for all eight style IDs (`style-preview` CLI), hybrid visual-layer reporting correction, project path confinement hardening (absolute paths, NUL bytes, traversal and symlink escape), and FFmpeg sequence export corrections (scale/pad, correct overwrite argument order, dimension validation, output existence/size and SHA-256).
 
 Boundary: SVG preview cards are not complete production render adapters; they do not demonstrate final 2D/3D animation, lighting, camera grammar, materials, transitions or human visual acceptance. The renderer still needs production-manifest-to-scene compilation and full eight-style scene implementations. GUI, full pipeline orchestration, live Gemini TTS/audio measurement and review, clean-machine acceptance, and adversarial security testing remain open.
+
+
+CI closure evidence: run `51730595849` on code commit `2e587274ef9c4ca3860ec9e077fbdbedbd34a658` — 3/3 jobs PASS (Linux production contract, Windows contract, SVG/FFmpeg smoke). Documentation commits following this run do not change the tested code.
