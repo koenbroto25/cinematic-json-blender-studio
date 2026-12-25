@@ -110,7 +110,15 @@ G. **Style Adaptation** — adapt a supplied approved visual direction to one of
 
 These are visual-production tasks only. No academic lesson design or content authoring prompt is included.
 
-### 5.3 Prompt testing before integration
+### 5.3 Versioned task contracts
+
+The machine-readable task catalogue is maintained at `schemas/tasks/visual-production-task-registry.v1.json`. It defines seven visual-production tasks: Visual Production Brief, Reference Analysis, Storyboard/Shot Plan, Scene Specification, Visual QA Advisory, Style Bible and Style Adaptation.
+
+Each contract records its purpose, allowed inputs, prohibited outputs, schema identifier, provenance rules, semantic checks and acceptance rubric. The application exposes exact ID/version lookup and fails closed for unknown or ambiguous contracts. A task contract is independent from the final Production JSON schema: intermediate task responses must use their own versioned contracts and must not mutate or impersonate Production JSON v1.
+
+The `compose-layered-prompt` CLI accepts either a registered task ID/version or a user-supplied versioned contract JSON file. The generated prompt and optional audit packet retain the selected contract, prompt-layer hash, style, production type, format, approved context and source reference IDs. This remains a manual copy/paste workflow; it does not invoke a model.
+
+### 5.4 Prompt testing before integration
 For each task:
 1. Assign prompt ID, version and content hash.
 2. Prepare a minimal test input from user-approved source material or a neutral fixture.
@@ -123,7 +131,7 @@ For each task:
 
 Do not mark a provider test complete unless the user actually performed it and the result was inspected. No provider-specific behavior is assumed.
 
-### 5.4 Prompt packet fields
+### 5.5 Prompt packet fields
 Task ID; prompt ID/version/hash; selected style profile; approved source summary and source IDs; exact facts/text that must remain unchanged; reference IDs and declared treatment; allowed output schema/version; constraints; unresolved questions; response correlation ID. User must preview what will be copied or externally attached.
 
 ## 6. Production JSON and integrity
