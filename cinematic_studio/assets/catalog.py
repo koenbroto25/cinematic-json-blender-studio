@@ -115,6 +115,18 @@ class AssetCatalog:
                 return item
         raise AssetCatalogError("Asset version is not present in the local catalog")
 
+    def _update_status(self, asset_id: str, version: str, status: str) -> None:
+        assets = self._read_catalog()
+        found = False
+        for item in assets:
+            if item["asset_id"] == asset_id and item["version"] == version:
+                item["installed_status"] = status
+                found = True
+                break
+        if not found:
+            raise AssetCatalogError("Asset version disappeared from the catalog")
+        self._write_catalog(assets)
+
     @staticmethod
     def _safe_member(name: str) -> PurePosixPath:
         if "\\" in name or ":" in name:
@@ -199,6 +211,7 @@ class AssetCatalog:
                 if candidate.stat().st_size != expected["size_bytes"] or _sha256(candidate) != expected["sha256"]:
                     raise AssetCatalogError(f"Asset checksum or size mismatch: {expected['filename']}")
             os.replace(temp, destination)
+            self._update_status(asset_id, version, "staged")
         except Exception:
             shutil.rmtree(temp, ignore_errors=True)
             raise
@@ -250,5 +263,6 @@ class AssetCatalog:
         finally:
             if os.path.exists(temporary):
                 os.unlink(temporary)
+        self._update_status(asset_id, version, "installed")
         return {"asset_id": asset_id, "version": version, "status": "installed",
                 "relative_path": entry["relative_path"], "approval_id": approval_id}
