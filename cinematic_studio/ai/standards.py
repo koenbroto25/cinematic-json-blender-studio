@@ -25,6 +25,32 @@ def _load(name: str) -> dict[str, Any]:
     return value
 
 
+def load_task_contracts() -> dict[str, Any]:
+    """Load the versioned visual-production task catalogue."""
+    path = REGISTRY.parent / "tasks" / "visual-production-task-registry.v1.json"
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise StandardsError(f"Cannot load visual-production task registry {path}: {exc}") from exc
+    if not isinstance(value, dict) or not isinstance(value.get("tasks"), list):
+        raise StandardsError("Visual-production task registry has an invalid structure")
+    ids = [item.get("id") for item in value["tasks"] if isinstance(item, dict)]
+    if len(ids) != len(value["tasks"]) or len(ids) != len(set(ids)):
+        raise StandardsError("Visual-production task IDs must be valid and unique")
+    return value
+
+
+def get_task_contract(task_id: str, version: str | None = None) -> dict[str, Any]:
+    """Return one exact task contract; unknown IDs/versions fail closed."""
+    registry = load_task_contracts()
+    matches = [item for item in registry["tasks"] if item.get("id") == task_id]
+    if version is not None:
+        matches = [item for item in matches if item.get("version") == version]
+    if len(matches) != 1:
+        raise StandardsError(f"Unknown or ambiguous task contract: {task_id} {version or ''}".strip())
+    return matches[0]
+
+
 def load_standards() -> dict[str, Any]:
     """Load all versioned registries without modifying them."""
     return {
