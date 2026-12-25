@@ -410,3 +410,12 @@ No task may omit the Constitution. A style profile is required for visual-direct
 - `TaskOutputValidator` runs JSON Schema and task-specific semantic checks. It rejects untrusted executable/tool-invocation keys, unresolved source/object references, duplicate IDs, invalid frame ranges and unregistered style IDs where applicable. A valid result remains `REVIEW_REQUIRED` and `NOT_APPROVED`; validation never approves or starts a renderer.
 - New project manifests store `production_direction` with production type, style ID, output format ID, schema version and `NOT_APPROVED` status. Existing legacy `style` values remain readable; profile selection is additive.
 - `project-set-production` validates the selected registry IDs and type/style compatibility. `render-blender`, `render-svg`, and `export` accept optional `--project` and apply that project's registered dimensions and frame rate. Style-specific artistic execution still requires renderer-adapter and visual-acceptance work; storing a style ID does not itself prove the style is rendered correctly.
+
+## Audio narration subsystem — 2026-12-25
+
+- Default local narration adapter: Piper neural TTS. The user supplies the local Piper executable and ONNX voice model; the application does not download models or transmit text to a hosted provider.
+- Narration input is an externally approved UTF-8 script. The TTS adapter produces WAV, verifies the WAV container/stream, records language/voice provenance labels, duration, sample rate, channel count, text SHA-256 and audio SHA-256. Generated audio remains NOT_APPROVED.
+- CLI: `narrate` generates local WAV plus optional JSON provenance manifest; `mux-audio` combines one reviewed audio track with a rendered video through FFmpeg.
+- Production JSON has an optional `audio` contract for narration, music beds, sound effects and mix parameters. Semantic validation checks cue ID uniqueness, asset reference resolution, integer frame bounds and audio approval gating.
+- The `voice_id` is an operator-supplied label; the selected ONNX model path is the actual synthesis input. Model identity and commercial-use rights must be checked against the model's own metadata/licence.
+- Multi-track mix, voice/music ducking, loudness normalization, true-peak measurement and full audio preview remain future work; do not describe the current single-track mux as a complete audio post-production suite.
