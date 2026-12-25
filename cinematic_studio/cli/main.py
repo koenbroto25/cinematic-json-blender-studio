@@ -34,6 +34,7 @@ from cinematic_studio.renderers.compiler import compile_production  # noqa: E402
 from cinematic_studio.renderers.production_runner import render_approved_svg_production  # noqa: E402
 from cinematic_studio.renderers.blender_adapter import render_approved_blender_production  # noqa: E402
 from cinematic_studio.renderers.production_runner import render_approved_production  # noqa: E402
+from cinematic_studio.renderers.orchestrator import ProductionOrchestrator, OrchestrationError  # noqa: E402
 from cinematic_studio.renderers.svg_renderer import SVGRenderer, SVGFrame  # noqa: E402
 from cinematic_studio.timeline import Timeline, Scene, Shot  # noqa: E402
 from cinematic_studio.timeline.composer import Composer  # noqa: E402
@@ -147,6 +148,30 @@ def cmd_render_production(args: argparse.Namespace) -> int:
         return 2
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
+
+
+def cmd_run_production(args: argparse.Namespace) -> int:
+    """Run an approved production with persistent job state and isolated retries."""
+    try:
+        orchestrator = ProductionOrchestrator(Path(args.workspace))
+        if args.inspect_job:
+            result = orchestrator.inspect(args.inspect_job)
+        else:
+            def report_event(event: dict[str, object]) -> None:
+                print(json.dumps(event, ensure_ascii=False), flush=True)
+            result = orchestrator.run(
+                Path(args.file), Path(args.output), job_id=args.job_id,
+                resume=args.resume, overwrite=args.overwrite,
+                blender_path=args.blender, inkscape_path=args.inkscape,
+                audio_path=Path(args.audio) if args.audio else None,
+                on_event=report_event,
+            )
+    except (OSError, json.JSONDecodeError, ValueError, OrchestrationError) as exc:
+        print(json.dumps({"status": "failed", "error": str(exc)}, ensure_ascii=False, indent=2))
+        return 2
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0 if result.get("status") == "SUCCEEDED" else 1
+
 
 def cmd_validate_task_output(args: argparse.Namespace) -> int:
     try:
@@ -639,6 +664,21 @@ def main() -> None:
     p.add_argument("--audio", default=None, help="Optional reviewed WAV; Production JSON audio approval is required")
     p.set_defaults(func=cmd_render_production)
 
+
+    # Durable full production orchestration with persisted job state and safe retry.
+    p = sub.add_parser("run-production", help="Run approved production with durable job state, isolated attempts and provenance")
+    p.add_argument("--file", help="Approved Production JSON input")
+    p.add_argument("--output", help="Final MP4 destination")
+    p.add_argument("--workspace", required=True, help="Persistent orchestration workspace for job state and attempts")
+    p.add_argument("--job-id", default=None, help="Optional canonical UUID for a named job")
+    p.add_argument("--resume", action="store_true", help="Retry a FAILED/CANCELLED job in a fresh isolated attempt")
+    p.add_argument("--overwrite", action="store_true", help="Allow replacing an existing final MP4 after successful render")
+    p.add_argument("--inspect-job", default=None, help="Inspect a persisted job by UUID; does not render")
+    p.add_argument("--blender", default=None)
+    p.add_argument("--inkscape", default=None)
+    p.add_argument("--audio", default=None, help="Reviewed WAV; manifest audio approval is still required")
+    p.set_defaults(func=cmd_run_production)
+
     # validate intermediate visual-production task output
     p = sub.add_parser("validate-task-output", help="Validate a registered visual-production task result")
     p.add_argument("--task-id", required=True)
@@ -812,6 +852,8 @@ def main() -> None:
     p.set_defaults(func=cmd_export)
 
     args = parser.parse_args()
+    if args.command == "run-production" and not args.inspect_job and (not args.file or not args.output):
+        parser.error("run-production requires --file and --output unless --inspect-job is used")
     sys.exit(args.func(args))
 
 
