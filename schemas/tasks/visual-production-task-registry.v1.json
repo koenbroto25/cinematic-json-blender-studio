@@ -46,7 +46,8 @@
         "clear_unknowns",
         "schema_valid",
         "no_executable_content"
-      ]
+      ],
+      "schema_file": "visual-production-brief.v1.schema.json"
     },
     {
       "id": "REFERENCE_ANALYSIS",
@@ -80,7 +81,8 @@
         "clear_uncertainty",
         "schema_valid",
         "no_unseen_claims"
-      ]
+      ],
+      "schema_file": "reference-analysis.v1.schema.json"
     },
     {
       "id": "STORYBOARD_SHOT_PLAN",
@@ -118,7 +120,8 @@
         "timing_validity",
         "source_fidelity",
         "schema_valid"
-      ]
+      ],
+      "schema_file": "storyboard-shot-plan.v1.schema.json"
     },
     {
       "id": "SCENE_SPECIFICATION",
@@ -156,7 +159,8 @@
         "temporal_validity",
         "asset_traceability",
         "schema_valid"
-      ]
+      ],
+      "schema_file": "scene-specification.v1.schema.json"
     },
     {
       "id": "VISUAL_QA_ADVISORY",
@@ -191,7 +195,8 @@
         "actionable_checks",
         "uncertainty_calibration",
         "no_approval_bypass"
-      ]
+      ],
+      "schema_file": "visual-qa-advisory.v1.schema.json"
     },
     {
       "id": "STYLE_BIBLE",
@@ -227,7 +232,8 @@
         "production_actionability",
         "reference_traceability",
         "schema_valid"
-      ]
+      ],
+      "schema_file": "style-bible.v1.schema.json"
     },
     {
       "id": "STYLE_ADAPTATION",
@@ -262,7 +268,8 @@
         "visual_coherence",
         "format_validity",
         "schema_valid"
-      ]
+      ],
+      "schema_file": "style-adaptation.v1.schema.json"
     }
   ]
 }
