@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "style-prompt-registry-v1.0.0",
+  "version": "1.0.0",
+  "profiles": [
+    {
+      "id": "cinematic_learning_world_3d",
+      "name": "Cinematic Learning World (3D)",
+      "kind": "3d",
+      "priority": true,
+      "version": "1.0.0",
+      "visual_direction": "Cinematic spatial environments; restrained teal/amber accents; principled materials; three-point lighting; slow dolly and smooth pan; layered depth and rule-of-thirds composition; clean legible overlays.",
+      "required_checks": [
+        "palette_and_material_consistency",
+        "composition_and_safe_areas",
+        "motion_and_transition_consistency",
+        "exact_text_preservation",
+        "source_meaning_preservation"
+      ],
+      "negative_constraints": [
+        "no_factual_invention",
+        "no_unlicensed_asset_assumptions",
+        "no_executable_output"
+      ]
+    },
+    {
+      "id": "illustrated_learning_motion_2d",
+      "name": "Illustrated Learning Motion (2D)",
+      "kind": "2d",
+      "priority": true,
+      "version": "1.0.0",
+      "visual_direction": "Flat vector illustration; clear outlines and controlled gradients; even lighting; grid-based composition; smooth pan/zoom; diagrams, charts and labels with exact text.",
+      "required_checks": [
+        "palette_and_material_consistency",
+        "composition_and_safe_areas",
+        "motion_and_transition_consistency",
+        "exact_text_preservation",
+        "source_meaning_preservation"
+      ],
+      "negative_constraints": [
+        "no_factual_invention",
+        "no_unlicensed_asset_assumptions",
+        "no_executable_output"
+      ]
+    },
+    {
+      "id": "cinematic_3d_explainer",
+      "name": "Cinematic 3D Explainer",
+      "kind": "3d",
+      "priority": false,
+      "version": "1.0.0",
+      "visual_direction": "Cinematic depth layers; physically plausible materials; key/fill/back lighting; dolly, truck, arc and orbit camera grammar; deliberate focus and restrained HUD labels.",
+      "required_checks": [
+        "palette_and_material_consistency",
+        "composition_and_safe_areas",
+        "motion_and_transition_consistency",
+        "exact_text_preservation",
+        "source_meaning_preservation"
+      ],
+      "negative_constraints": [
+        "no_factual_invention",
+        "no_unlicensed_asset_assumptions",
+        "no_executable_output"
+      ]
+    },
+    {
+      "id": "hybrid_data_storytelling",
+      "name": "Hybrid Data Storytelling",
+      "kind": "hybrid",
+      "priority": false,
+      "version": "1.0.0",
+      "visual_direction": "Combine cinematic 3D environments with deterministic 2D charts and data overlays; source-bound values; numeric legibility; explicit layer order and color parity.",
+      "required_checks": [
+        "palette_and_material_consistency",
+        "composition_and_safe_areas",
+        "motion_and_transition_consistency",
+        "exact_text_preservation",
+        "source_meaning_preservation"
+      ],
+      "negative_constraints": [
+        "no_factual_invention",
+        "no_unlicensed_asset_assumptions",
+        "no_executable_output"
+      ]
+    },
+    {
+      "id": "surreal_digital_world",
+      "name": "Surreal Digital World",
+      "kind": "3d",
+      "priority": false,
+      "version": "1.0.0",
+      "visual_direction": "Abstract atmospheric digital environments; imaginative scale and spatial metaphor; coherent lighting and camera movement; preserve source meaning despite surreal visual treatment.",
+      "required_checks": [
+        "palette_and_material_consistency",
+        "composition_and_safe_areas",
+        "motion_and_transition_consistency",
+        "exact_text_preservation",
+        "source_meaning_preservation"
+      ],
+      "negative_constraints": [
+        "no_factual_invention",
+        "no_unlicensed_asset_assumptions",
+        "no_executable_output"
+      ]
+    },
+    {
+      "id": "editorial_kinetic_typography",
+      "name": "Editorial & Kinetic Typography",
+      "kind": "2d",
+      "priority": false,
+      "version": "1.0.0",
+      "visual_direction": "Typography-led composition; exact supplied wording; strong hierarchy and reading order; controlled kinetic motion; legible safe areas and licensed font provenance.",
+      "required_checks": [
+        "palette_and_material_consistency",
+        "composition_and_safe_areas",
+        "motion_and_transition_consistency",
+        "exact_text_preservation",
+        "source_meaning_preservation"
+      ],
+      "negative_constraints": [
+        "no_factual_invention",
+        "no_unlicensed_asset_assumptions",
+        "no_executable_output"
+      ]
+    },
+    {
+      "id": "playful_clay_tactile_3d",
+      "name": "Playful Clay & Tactile 3D",
+      "kind": "3d",
+      "priority": false,
+      "version": "1.0.0",
+      "visual_direction": "Handcrafted clay-like surfaces; soft tactile forms; warm soft lighting; playful but controlled motion; maintain object continuity and readable silhouettes.",
+      "required_checks": [
+        "palette_and_material_consistency",
+        "composition_and_safe_areas",
+        "motion_and_transition_consistency",
+        "exact_text_preservation",
+        "source_meaning_preservation"
+      ],
+      "negative_constraints": [
+        "no_factual_invention",
+        "no_unlicensed_asset_assumptions",
+        "no_executable_output"
+      ]
+    },
+    {
+      "id": "voxel_stylized_game_world",
+      "name": "Voxel & Stylized Game World",
+      "kind": "3d",
+      "priority": false,
+      "version": "1.0.0",
+      "visual_direction": "Voxel and stylized game-like geometry; consistent grid scale; readable silhouettes; deliberate palette; camera and movement consistent with a coherent game-world visual grammar.",
+      "required_checks": [
+        "palette_and_material_consistency",
+        "composition_and_safe_areas",
+        "motion_and_transition_consistency",
+        "exact_text_preservation",
+        "source_meaning_preservation"
+      ],
+      "negative_constraints": [
+        "no_factual_invention",
+        "no_unlicensed_asset_assumptions",
+        "no_executable_output"
+      ]
+    }
+  ],
+  "compatibility": {
+    "neutral_technical": [
+      "cinematic_3d",
+      "illustrated_2d",
+      "hybrid_2d_3d",
+      "data_diagram",
+      "typography_editorial",
+      "multi_format"
+    ]
+  }
+}
