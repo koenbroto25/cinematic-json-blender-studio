@@ -380,7 +380,7 @@ def cmd_gemini_narrate(args: argparse.Namespace) -> int:
     if args.env_file:
         load_local_environment(args.env_file, override=args.env_override)
     text = Path(args.text_file).read_text(encoding="utf-8")
-    selected = _gemini_key_by_slot(args.credential_slot) if args.credential_slot is not None else select_random_api_key() if args.credential_slot is not None else select_random_api_key()
+    selected = _gemini_key_by_slot(args.credential_slot) if args.credential_slot is not None else select_random_api_key()
     result = GeminiTTSClient().synthesize(
         text, selected.key, model=args.model, voice=args.voice, style=args.style
     )
@@ -411,7 +411,7 @@ def cmd_gemini_voiceover(args: argparse.Namespace) -> int:
     groups = group_srt_cues(cues, args.pause_threshold_ms)
     if len(groups) > args.max_segments:
         raise ValueError(f"SRT menghasilkan {len(groups)} blok; batas saat ini {args.max_segments}")
-    selected = _gemini_key_by_slot(args.credential_slot)
+    selected = _gemini_key_by_slot(args.credential_slot) if args.credential_slot is not None else select_random_api_key()
     client = GeminiTTSClient()
     clips = []
     durations = []
