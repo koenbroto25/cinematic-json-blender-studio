@@ -132,6 +132,8 @@ class ProductionStandardsTests(unittest.TestCase):
                 style="cinematic_learning_world_3d",
                 format="landscape_1080p_24",
                 task_contract=str(contract),
+                task_id=None,
+                task_version=None,
                 context=str(context),
                 references=str(references),
                 output=str(output),
