@@ -4,6 +4,23 @@ Updated: 2026-12-25
 Repository: https://github.com/koenbroto25/cinematic-json-blender-studio
 Authoritative branch: `main`
 
+## W0–W7 execution status — 2026-12-25
+
+Approval gate implementation and regression:
+- `render-blender`, `render-svg`, and `export` require `--production-json`.
+- Production JSON must pass schema and semantic validation.
+- `facts_approved` and `storyboard_approved` must be explicitly true.
+- If an audio object is present, `audio_approved` must also be explicitly true.
+- Five tests cover blocked facts, blocked storyboard, valid approval, invalid schema, and separate audio approval.
+- CI run `51729710434`: 3/3 jobs PASS (Ubuntu contract, Windows contract, SVG/FFmpeg smoke).
+
+Acceptance boundaries:
+- CI does not prove distinct visual quality for all eight styles.
+- CI mocks Gemini HTTP and does not prove live credentials, entitlement, quota, pronunciation, listening quality or human audio approval.
+- Existing feasibility scripts and E2E tests are not yet a single CI-enforced full production pipeline.
+- UI, clean-machine installation, adversarial security review, objective loudness/true-peak measurement, license decision and human visual acceptance remain outstanding.
+- No deployment, database change, or local workstation execution was performed.
+
 ## 1. Scope and delivery rules
 
 The product is a local-first **cinematic video production and rendering application**. Its input is a mature concept and prepared raw material supplied by the user (normally from `saintmi/cadas-video-production`). Its output is a polished video, preview, manifests and QA reports.
