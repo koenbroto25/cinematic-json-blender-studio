@@ -33,6 +33,7 @@ from cinematic_studio.renderers.blender_worker import BlenderWorker, BlenderJob 
 from cinematic_studio.renderers.compiler import compile_production  # noqa: E402
 from cinematic_studio.renderers.production_runner import render_approved_svg_production  # noqa: E402
 from cinematic_studio.renderers.blender_adapter import render_approved_blender_production  # noqa: E402
+from cinematic_studio.renderers.production_runner import render_approved_production  # noqa: E402
 from cinematic_studio.renderers.svg_renderer import SVGRenderer, SVGFrame  # noqa: E402
 from cinematic_studio.timeline import Timeline, Scene, Shot  # noqa: E402
 from cinematic_studio.timeline.composer import Composer  # noqa: E402
@@ -122,6 +123,24 @@ def cmd_render_production_blender(args: argparse.Namespace) -> int:
         worker = BlenderWorker(args.blender) if args.blender else BlenderWorker()
         report = render_approved_blender_production(
             production, Path(args.frames_dir), Path(args.output), worker=worker,
+        )
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        print(json.dumps({"status": "failed", "error": str(exc)}, ensure_ascii=False, indent=2))
+        return 2
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_render_production(args: argparse.Namespace) -> int:
+    """Render an approved 2D/3D/hybrid Production JSON manifest."""
+    try:
+        production = json.loads(Path(args.file).read_text(encoding="utf-8"))
+        worker = BlenderWorker(args.blender) if args.blender else BlenderWorker()
+        renderer = SVGRenderer(args.inkscape) if args.inkscape else SVGRenderer()
+        report = render_approved_production(
+            production, Path(args.frames_dir), Path(args.output),
+            blender_worker=worker, svg_renderer=renderer,
+            audio_path=Path(args.audio) if args.audio else None,
         )
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         print(json.dumps({"status": "failed", "error": str(exc)}, ensure_ascii=False, indent=2))
@@ -609,6 +628,16 @@ def main() -> None:
     p.add_argument("--output", required=True, help="Output MP4 path")
     p.add_argument("--blender", default=None, help="Optional Blender executable path")
     p.set_defaults(func=cmd_render_production_blender)
+
+    # Full approved production render with SVG/Blender layers and optional reviewed audio
+    p = sub.add_parser("render-production", help="Render approved SVG, Blender or hybrid Production JSON to MP4")
+    p.add_argument("--file", required=True, help="Approved Production JSON input")
+    p.add_argument("--frames-dir", required=True, help="Intermediate frame directory")
+    p.add_argument("--output", required=True, help="Output MP4 path")
+    p.add_argument("--blender", default=None, help="Optional Blender executable path")
+    p.add_argument("--inkscape", default=None, help="Optional Inkscape executable path")
+    p.add_argument("--audio", default=None, help="Optional reviewed WAV; Production JSON audio approval is required")
+    p.set_defaults(func=cmd_render_production)
 
     # validate intermediate visual-production task output
     p = sub.add_parser("validate-task-output", help="Validate a registered visual-production task result")

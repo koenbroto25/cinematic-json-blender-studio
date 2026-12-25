@@ -104,6 +104,48 @@ class FFmpegPipeline:
             "status": "success", "output": str(output_path), "spec": spec.to_dict(),
             "output_sha256": hashlib.sha256(output_path.read_bytes()).hexdigest(),
         }
+
+    def compose_layers(
+        self,
+        base_pattern: str,
+        blender_pattern: str,
+        overlay_pattern: str,
+        output_path: Path,
+        spec: ExportSpec,
+        start_frame: int,
+        frame_count: int,
+    ) -> dict[str, Any]:
+        """Composite transparent SVG base, Blender RGBA and SVG overlay sequences."""
+        if frame_count < 1 or start_frame < 0:
+            raise FFmpegError("Invalid composite frame range")
+        if spec.width < 16 or spec.height < 16 or spec.fps_num < 1 or spec.fps_den < 1:
+            raise FFmpegError("Invalid composite dimensions or frame rate")
+        output_path = Path(output_path)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        command = [
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+            "-framerate", f"{spec.fps_num}/{spec.fps_den}", "-start_number", str(start_frame), "-i", base_pattern,
+            "-framerate", f"{spec.fps_num}/{spec.fps_den}", "-start_number", str(start_frame), "-i", blender_pattern,
+            "-framerate", f"{spec.fps_num}/{spec.fps_den}", "-start_number", str(start_frame), "-i", overlay_pattern,
+            "-filter_complex",
+            "[0:v][1:v]overlay=shortest=1:format=auto[mid];[mid][2:v]overlay=shortest=1:format=auto,format=yuv420p[v]",
+            "-map", "[v]", "-frames:v", str(frame_count),
+            "-c:v", spec.codec, "-pix_fmt", spec.pix_fmt, "-crf", str(spec.crf), "-preset", spec.preset,
+        ]
+        if spec.faststart:
+            command += ["-movflags", "+faststart"]
+        command.append(str(output_path))
+        result = subprocess.run(command, capture_output=True, text=True)
+        if result.returncode != 0:
+            raise FFmpegError(f"FFmpeg layered composition failed: {result.stderr}")
+        if not output_path.is_file() or output_path.stat().st_size == 0:
+            raise FFmpegError("FFmpeg layered composition produced no output")
+        return {
+            "status": "success", "output": str(output_path), "frame_count": frame_count,
+            "spec": spec.to_dict(),
+            "output_sha256": hashlib.sha256(output_path.read_bytes()).hexdigest(),
+        }
+
     def compose_overlay(
         self,
         background: Path,
@@ -153,6 +195,10 @@ class FFmpegPipeline:
         output_path: Path,
     ) -> dict[str, Any]:
         """Mux audio track into video."""
+        video_path = Path(video_path)
+        audio_path = Path(audio_path)
+        if not video_path.is_file() or not audio_path.is_file():
+            raise FFmpegError("Both video and audio inputs must exist before muxing")
         output_path = Path(output_path)
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -164,13 +210,22 @@ class FFmpegPipeline:
             "-c:a", "aac",
             "-b:a", "128k",
             "-shortest",
-            str(output_path), "-y",
+            "-y", str(output_path),
         ]
         result = subprocess.run(cmd, capture_output=True, text=True)
         if result.returncode != 0:
             raise FFmpegError(f"FFmpeg audio mux failed: {result.stderr}")
-
-        return {"status": "success", "output": str(output_path)}
+        if not output_path.is_file() or output_path.stat().st_size == 0:
+            raise FFmpegError("FFmpeg audio mux produced no output")
+        info = self.probe(output_path)
+        stream_types = {stream.get("codec_type") for stream in info.get("streams", [])}
+        if not {"video", "audio"}.issubset(stream_types):
+            raise FFmpegError("Muxed output must contain both video and audio streams")
+        return {
+            "status": "success", "output": str(output_path),
+            "output_sha256": hashlib.sha256(output_path.read_bytes()).hexdigest(),
+            "streams": sorted(stream_types),
+        }
 
     def mix_audio_tracks(
         self,

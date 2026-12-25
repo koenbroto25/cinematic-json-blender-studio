@@ -115,3 +115,135 @@ def render_approved_svg_production(
     manifest_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     report["manifest"] = str(manifest_path)
     return report
+
+
+
+# Cross-backend production path: SVG base layer + Blender layer + SVG overlay.
+def build_svg_composite_layers(plan: RenderPlan) -> tuple[list[SVGFrame], list[SVGFrame]]:
+    """Build full-frame SVG base and transparent overlay frames for every timeline frame."""
+    import html
+    width, height = int(plan.output["width"]), int(plan.output["height"])
+    first, last = int(plan.output["frame_start"]), int(plan.output["frame_end"])
+    palette = [c for c in plan.palette if isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c)]
+    if len(palette) < 2:
+        raise ProductionRenderError("Style palette must contain at least two valid hex colors")
+    frame_map: dict[int, tuple[str, str, str, tuple[str, ...]]] = {}
+    for scene in plan.scenes:
+        for shot in scene.shots:
+            if not set(shot.backends).issubset({"blender", "svg"}):
+                raise ProductionRenderError(f"Shot {shot.id} contains unsupported render layers: {shot.backends}")
+            start, end = max(first, shot.frame_start), min(last, shot.frame_end)
+            for frame_no in range(start, end + 1):
+                if frame_no in frame_map:
+                    raise ProductionRenderError(f"Overlapping shot frame {frame_no}")
+                frame_map[frame_no] = (scene.id, shot.id, " · ".join(shot.fact_labels), shot.backends)
+    missing = [n for n in range(first, last + 1) if n not in frame_map]
+    if missing:
+        raise ProductionRenderError(f"Timeline has uncovered frames: {missing[:8]}")
+    base_frames: list[SVGFrame] = []
+    overlay_frames: list[SVGFrame] = []
+    for frame_no in range(first, last + 1):
+        scene_id, shot_id, facts, backends = frame_map[frame_no]
+        has_blender, has_svg = "blender" in backends, "svg" in backends
+        title = html.escape(plan.project_title)
+        metadata = html.escape(f"{scene_id} / {shot_id}")
+        fact_text = html.escape(facts)
+        if has_svg and not has_blender:
+            content = (
+                f'<rect width="100%" height="100%" fill="{palette[0]}"/>'
+                f'<text x="{width*0.08:.1f}" y="{height*0.40:.1f}" fill="{palette[1]}" font-size="64" font-family="DejaVu Sans">{title}</text>'
+                f'<text x="{width*0.08:.1f}" y="{height*0.50:.1f}" fill="{palette[1]}" font-size="32" font-family="DejaVu Sans">{metadata}</text>'
+                f'<text x="{width*0.08:.1f}" y="{height*0.62:.1f}" fill="{palette[2] if len(palette)>2 else palette[1]}" font-size="38" font-family="DejaVu Sans">{fact_text}</text>'
+            )
+        else:
+            content = ""
+        base_svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">{content}</svg>'
+        if has_blender and has_svg:
+            overlay_content = (
+                f'<text x="{width*0.08:.1f}" y="{height*0.82:.1f}" fill="{palette[2] if len(palette)>2 else palette[1]}" '
+                f'font-size="38" font-family="DejaVu Sans">{fact_text}</text>'
+            )
+        else:
+            overlay_content = ""
+        overlay_svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">{overlay_content}</svg>'
+        base_frames.append(SVGFrame(index=frame_no, svg_content=base_svg, width=width, height=height))
+        overlay_frames.append(SVGFrame(index=frame_no, svg_content=overlay_svg, width=width, height=height))
+    return base_frames, overlay_frames
+
+
+def render_approved_production(
+    production: dict[str, Any],
+    frames_dir: Path,
+    output_video: Path,
+    *,
+    blender_worker: Any = None,
+    svg_renderer: SVGRenderer | None = None,
+    pipeline: FFmpegPipeline | None = None,
+    audio_path: Path | None = None,
+) -> dict[str, Any]:
+    """Render approved 2D, 3D or hybrid layers, composite, encode and optionally mux approved audio."""
+    from PIL import Image
+    from cinematic_studio.renderers.blender_adapter import render_blender_shots
+    from cinematic_studio.renderers.blender_adapter import BlenderAdapterError
+
+    plan = compile_production(production, require_approval=True)
+    base_frames, overlay_frames = build_svg_composite_layers(plan)
+    width, height = int(plan.output["width"]), int(plan.output["height"])
+    first, last = int(plan.output["frame_start"]), int(plan.output["frame_end"])
+    frames_dir = Path(frames_dir).resolve()
+    base_dir, blender_dir, overlay_dir = (
+        frames_dir / "svg-base", frames_dir / "blender", frames_dir / "svg-overlay"
+    )
+    for directory in (base_dir, blender_dir, overlay_dir):
+        directory.mkdir(parents=True, exist_ok=True)
+    svg_renderer = svg_renderer or SVGRenderer()
+    pipeline = pipeline or FFmpegPipeline()
+    svg_base_result = svg_renderer.render_sequence(base_frames, base_dir)
+    svg_overlay_result = svg_renderer.render_sequence(overlay_frames, overlay_dir)
+    blender_result = render_blender_shots(plan, blender_dir, worker=blender_worker)
+    transparent = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    for frame_no in range(first, last + 1):
+        target = blender_dir / f"frame_{frame_no:04d}.png"
+        if not target.exists():
+            transparent.save(target, format="PNG")
+    pipeline.detect()
+    spec = ExportSpec(
+        width=width, height=height,
+        fps_num=int(plan.output["fps_num"]), fps_den=int(plan.output["fps_den"]),
+    )
+    output_video = Path(output_video)
+    intermediate_video = output_video.with_name(output_video.stem + ".video-only" + output_video.suffix)
+    compose_result = pipeline.compose_layers(
+        str(base_dir / "frame_%04d.png"),
+        str(blender_dir / "frame_%04d.png"),
+        str(overlay_dir / "frame_%04d.png"),
+        intermediate_video, spec,
+        start_frame=first, frame_count=last - first + 1,
+    )
+    audio_result = {"status": "not_requested"}
+    if production.get("audio") is not None:
+        if audio_path is None:
+            raise ProductionRenderError("Production JSON contains approved audio metadata; provide --audio to mux the reviewed WAV")
+        if production.get("approval", {}).get("audio_approved") is not True:
+            raise ProductionRenderError("Audio mux blocked: audio_approved must be true")
+        if not Path(audio_path).is_file():
+            raise ProductionRenderError(f"Audio input file not found: {audio_path}")
+        audio_result = pipeline.mux_audio(intermediate_video, Path(audio_path), output_video)
+    else:
+        if audio_path is not None:
+            raise ProductionRenderError("--audio was supplied but Production JSON contains no audio section")
+        intermediate_video.replace(output_video)
+    report = {
+        "status": "success", "backend": "blender-svg-composite",
+        "project_id": plan.project_id, "source_hash": plan.source_hash,
+        "frame_count": last - first + 1,
+        "render": {"blender": blender_result, "svg_base": svg_base_result, "svg_overlay": svg_overlay_result},
+        "composite": compose_result, "audio": audio_result,
+        "human_visual_review": "PENDING", "human_audio_review": "PENDING" if audio_result["status"] != "not_requested" else "NOT_APPLICABLE",
+        "release_approval": "NOT_APPROVED",
+    }
+    manifest = output_video.with_suffix(".render-manifest.json")
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    manifest.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    report["manifest"] = str(manifest)
+    return report

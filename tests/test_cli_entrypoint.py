@@ -13,6 +13,8 @@ class CLIEntrypointTests(unittest.TestCase):
         )
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertIn("render-production-svg", result.stdout)
+        self.assertIn("render-production-blender", result.stdout)
+        self.assertIn("render-production", result.stdout)
         self.assertIn("compile-production", result.stdout)
 
 

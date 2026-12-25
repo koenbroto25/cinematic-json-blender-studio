@@ -70,13 +70,23 @@ class BlenderAdapterTests(unittest.TestCase):
             self.assertTrue((root / "frame_0023.png").is_file())
             self.assertEqual(1, worker.render.call_count)
 
-    def test_rejects_mixed_shots(self):
+    def test_renders_mixed_shots_as_blender_base_layer(self):
         data = self.approved_blender()
         data["scenes"][0]["shots"][0]["visual_layers"] = ["blender_3d", "svg_2d"]
         plan = compile_production(data)
         with tempfile.TemporaryDirectory() as td:
-            with self.assertRaisesRegex(BlenderAdapterError, "refuses mixed"):
-                render_blender_shots(plan, Path(td), worker=Mock())
+            worker = Mock()
+            def fake_render(job, script, shot_dir):
+                paths = []
+                for n in range(job.frame_start, job.frame_end + 1):
+                    path = Path(shot_dir) / f"frame_{n:04d}.png"
+                    path.write_bytes(b"\\x89PNG\\r\\n\\x1a\\n" + b"test")
+                    paths.append(str(path))
+                return {"status": "success", "frames": paths}
+            worker.render.side_effect = fake_render
+            result = render_blender_shots(plan, Path(td), worker=worker)
+            self.assertEqual(24, result["frame_count"])
+            self.assertEqual("blender-layer", result["backend"])
 
 
 if __name__ == "__main__":

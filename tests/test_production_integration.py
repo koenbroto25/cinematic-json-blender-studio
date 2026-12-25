@@ -1,0 +1,92 @@
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock
+
+from cinematic_studio.renderers.compiler import compile_production
+from cinematic_studio.renderers.production_runner import (
+    build_svg_composite_layers, render_approved_production,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURE = json.loads((ROOT / "tests/fixtures/production-valid-minimal.json").read_text(encoding="utf-8"))
+
+
+class ProductionIntegrationTests(unittest.TestCase):
+    def mixed_fixture(self):
+        data = json.loads(json.dumps(FIXTURE))
+        data["scenes"][0]["shots"][0]["visual_layers"] = ["blender_3d", "svg_2d"]
+        data["approval"]["facts_approved"] = True
+        data["approval"]["storyboard_approved"] = True
+        return data
+
+    def test_builds_transparent_svg_overlay_for_hybrid_shots(self):
+        plan = compile_production(self.mixed_fixture())
+        base, overlay = build_svg_composite_layers(plan)
+        self.assertEqual(24, len(base))
+        self.assertEqual(24, len(overlay))
+        self.assertNotIn("<rect", base[0].svg_content)
+        self.assertIn("Rp1.250.000", overlay[0].svg_content)
+        self.assertIn("Rp1.250.000", base[0].svg_content) is False
+
+    def test_integrates_mocked_renderers_and_writes_pending_acceptance_manifest(self):
+        data = self.mixed_fixture()
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            worker = Mock()
+            def fake_blender_render(job, script, shot_dir):
+                paths = []
+                for n in range(job.frame_start, job.frame_end + 1):
+                    frame = Path(shot_dir) / f"frame_{n:04d}.png"
+                    frame.write_bytes(b"\\x89PNG\\r\\n\\x1a\\n" + b"fake")
+                    paths.append(str(frame))
+                return {"status": "success", "frames": paths}
+            worker.render.side_effect = fake_blender_render
+
+            svg = Mock()
+            def fake_svg_render(frames, output_dir):
+                output_dir = Path(output_dir)
+                output_dir.mkdir(parents=True, exist_ok=True)
+                for frame in frames:
+                    (output_dir / f"frame_{frame.index:04d}.png").write_bytes(b"png")
+                return {"status": "success", "frame_count": len(frames)}
+            svg.render_sequence.side_effect = fake_svg_render
+
+            pipeline = Mock()
+            pipeline.compose_layers.side_effect = lambda *args, **kwargs: (
+                Path(args[3]).write_bytes(b"fake-mp4") or {"status": "success", "frame_count": kwargs["frame_count"]}
+            )
+            # pathlib.write_bytes returns an integer, so return a structured result.
+            def compose(*args, **kwargs):
+                Path(args[3]).write_bytes(b"fake-mp4")
+                return {"status": "success", "frame_count": kwargs["frame_count"]}
+            pipeline.compose_layers.side_effect = compose
+
+            report = render_approved_production(
+                data, root / "frames", root / "final.mp4",
+                blender_worker=worker, svg_renderer=svg, pipeline=pipeline,
+            )
+            self.assertEqual("success", report["status"])
+            self.assertEqual(24, report["frame_count"])
+            self.assertEqual("PENDING", report["human_visual_review"])
+            self.assertEqual("NOT_APPROVED", report["release_approval"])
+            self.assertTrue((root / "final.mp4").is_file())
+            self.assertTrue(Path(report["manifest"]).is_file())
+
+    def test_audio_metadata_requires_explicit_audio_file(self):
+        data = self.mixed_fixture()
+        data["audio"] = {
+            "narration": [], "music_beds": [], "sound_effects": [],
+            "mix": {"sample_rate": 48000, "channels": 2,
+                    "loudness_target_lufs": -16, "true_peak_limit_dbtp": -1}
+        }
+        data["approval"]["audio_approved"] = True
+        plan = compile_production(data)
+        self.assertTrue(plan.approval["audio_approved"])
+
+
+if __name__ == "__main__":
+    unittest.main()

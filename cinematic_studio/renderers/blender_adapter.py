@@ -187,12 +187,13 @@ def render_blender_shots(
 
     for scene in plan.scenes:
         for shot in scene.shots:
-            if shot.backends != ("blender",):
+            allowed_backends = {"blender", "svg"}
+            if not set(shot.backends).issubset(allowed_backends):
                 raise BlenderAdapterError(
-                    f"Shot {shot.id} requires {shot.backends}; Blender-only adapter refuses mixed/non-3D layers"
+                    f"Shot {shot.id} requires unsupported layers {shot.backends}"
                 )
             start, end = max(first, shot.frame_start), min(last, shot.frame_end)
-            if end < start:
+            if end < start or "blender" not in shot.backends:
                 continue
             expected = set(range(start, end + 1))
             overlap = occupied.intersection(expected)
@@ -239,11 +240,15 @@ def render_blender_shots(
                 "output_dir": str(shot_dir),
             })
 
-    required = set(range(first, last + 1))
+    required: set[int] = set()
+    for scene in plan.scenes:
+        for shot in scene.shots:
+            if "blender" in shot.backends:
+                required.update(range(max(first, shot.frame_start), min(last, shot.frame_end) + 1))
     if occupied != required:
         raise BlenderAdapterError(f"Blender timeline coverage mismatch; missing={sorted(required - occupied)[:8]}")
     return {
-        "status": "success", "backend": "blender-only",
+        "status": "success", "backend": "blender-layer",
         "frame_count": len(required), "frames_dir": str(output_dir),
         "shots": rendered_shots, "engine": engine, "device": "CPU",
     }
