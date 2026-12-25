@@ -94,10 +94,17 @@ class StudioWindow:
         ttk.Entry(asset_search, textvariable=self.cc_asset_query).pack(side="left", fill="x", expand=True)
         ttk.Button(asset_search, text="Search", command=self.search_control_assets).pack(side="left", padx=3)
         self.cc_assets = ttk.Treeview(left, columns=("asset", "license", "status"), show="headings", height=8)
-        for column, heading, width in (("asset", "Asset", 180), ("license", "Licence", 100), ("status", "Status", 90)):
+        for column, heading, width in (("asset_id", "Asset ID", 110), ("version", "Version", 70),
+                                       ("asset", "Asset", 150), ("license", "Licence", 90), ("status", "Status", 80)):
             self.cc_assets.heading(column, text=heading)
             self.cc_assets.column(column, width=width)
         self.cc_assets.pack(fill="both", expand=True)
+        asset_actions = ttk.Frame(left)
+        asset_actions.pack(fill="x", pady=3)
+        ttk.Button(asset_actions, text="Preview", command=self.preview_control_asset).pack(side="left", padx=2)
+        ttk.Button(asset_actions, text="Stage File", command=lambda: self.stage_control_asset(False)).pack(side="left", padx=2)
+        ttk.Button(asset_actions, text="Stage Folder", command=lambda: self.stage_control_asset(True)).pack(side="left", padx=2)
+        ttk.Button(asset_actions, text="Install Staged", command=self.install_control_asset).pack(side="left", padx=2)
         ttk.Label(right, text="Mission Board").pack(anchor="w")
         self.cc_missions = ttk.Treeview(right, columns=("mission", "tasks", "updated"), show="headings", height=7)
         for column, heading, width in (("mission", "Mission", 190), ("tasks", "Tasks", 70), ("updated", "Updated", 230)):
@@ -148,8 +155,8 @@ class StudioWindow:
                                              envelope.get("assigned_agent_id", ""),
                                              task.get("review", "not_started")))
         for asset in snapshot["assets"]:
-            self.cc_assets.insert("", "end", values=(asset["title"], asset["license"]["status"],
-                                                       asset["installed_status"]))
+            self.cc_assets.insert("", "end", values=(asset["asset_id"], asset["version"], asset["title"],
+                                                       asset["license"]["status"], asset["installed_status"]))
         for patch in snapshot["patch_proposals"]:
             self.cc_patches.insert("end", patch)
         inference = "Nemotron configured" if snapshot["network_inference_configured"] else "Nemotron not configured"
@@ -230,6 +237,61 @@ class StudioWindow:
             messagebox.showerror("Patch review failed", str(exc))
 
 
+
+    def _selected_asset(self) -> tuple[str, str] | None:
+        if not self.cc_assets.selection():
+            self.cc_status.set("Select an asset from the local catalog.")
+            return None
+        values = self.cc_assets.item(self.cc_assets.selection()[0], "values")
+        return str(values[0]), str(values[1])
+
+    def preview_control_asset(self) -> None:
+        selected = self._selected_asset()
+        if not selected or not self.control_service:
+            return
+        try:
+            asset = self.control_service.assets.preview(*selected)
+            messagebox.showinfo("Asset metadata preview", json.dumps(asset, ensure_ascii=False, indent=2))
+        except Exception as exc:
+            messagebox.showerror("Asset preview failed", str(exc))
+
+    def stage_control_asset(self, from_folder: bool) -> None:
+        selected = self._selected_asset()
+        if not selected or not self.project:
+            return
+        asset_id, version = selected
+        source = filedialog.askdirectory(title="Select asset package folder") if from_folder else filedialog.askopenfilename(
+            title="Select asset file or ZIP package", filetypes=[("Asset packages", "*.zip *.blend *.glb *.gltf *.fbx *.obj"), ("All files", "*.*")]
+        )
+        if not source:
+            return
+        if not messagebox.askyesno("Owner approval required",
+                f"Stage {asset_id} {version} into quarantine? The package will be checksum-verified and will not be active until separately installed."):
+            return
+        try:
+            service = ControlCenterService(self.project.root)
+            result = service.stage_asset(asset_id, version, Path(source), reviewer_id="project-owner")
+            self.refresh_control_center()
+            self.cc_status.set(f"Asset {asset_id} staged in quarantine: {result['quarantine_path']}")
+        except Exception as exc:
+            messagebox.showerror("Asset staging failed", str(exc))
+
+    def install_control_asset(self) -> None:
+        selected = self._selected_asset()
+        if not selected or not self.project:
+            return
+        asset_id, version = selected
+        if not messagebox.askyesno("Owner approval required",
+                f"Install the verified quarantined version of {asset_id} {version} into this project?"):
+            return
+        try:
+            service = ControlCenterService(self.project.root)
+            result = service.install_staged_asset(asset_id, version, reviewer_id="project-owner")
+            self.refresh_control_center()
+            self.cc_status.set(f"Asset {asset_id} installed at {result['relative_path']}")
+        except Exception as exc:
+            messagebox.showerror("Asset installation failed", str(exc))
+
     def _selected_patch_id(self) -> str | None:
         if not self.cc_patches.curselection():
             self.cc_status.set("Select a patch proposal first.")
@@ -274,8 +336,8 @@ class StudioWindow:
         for item in self.cc_assets.get_children():
             self.cc_assets.delete(item)
         for asset in self.control_service.assets.search(query):
-            self.cc_assets.insert("", "end", values=(asset["title"], asset["license"]["status"],
-                                                       asset["installed_status"]))
+            self.cc_assets.insert("", "end", values=(asset["asset_id"], asset["version"], asset["title"],
+                                                       asset["license"]["status"], asset["installed_status"]))
 
     def _build_project_tab(self) -> None:
         tab = self.project_tab
