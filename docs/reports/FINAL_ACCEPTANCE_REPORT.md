@@ -165,3 +165,12 @@ Semua workstream dijalankan hanya pada branch `main`, dengan integrasi serial da
 ### Stop conditions
 
 Do not mark a lane DONE because its code exists. A lane passes only with tests + artifacts + human decisions where applicable. No deployment, no new branches, no database/cloud additions, and no Kota Numeria pilot before product acceptance.
+
+
+## Implementation follow-up — 2026-12-25 (not a release acceptance)
+
+The repository now includes a durable approved-production orchestrator (`run-production`) and a project-oriented Tkinter workspace. The GUI supports project create/open, source import with SHA-256 provenance, manual Kilo Code prompt preparation, response import and human decisions, Production JSON editing/validation, orchestrated render, job inspection through CLI, retry of failed/interrupted jobs, cancellation, Gemini TTS generation and opening WAV output for human listening review.
+
+Orchestrator contract tests cover persisted success/provenance, retry in a fresh attempt, interrupted-process recovery, source-change rejection, orphaned attempt-directory avoidance and UUID path traversal. GUI command construction uses separate argv values and subprocesses use `shell=False`.
+
+This is implementation evidence only. The full desktop app still requires manual Windows interaction and review; no GUI automation, live Gemini API call, audio listening approval, all-style visual review, production Cycles benchmark or clean-machine packaging acceptance is claimed. The storyboard/scene timeline canvas and waveform editor are not implemented. Product/release acceptance remains OPEN.
