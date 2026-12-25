@@ -4,6 +4,23 @@ Updated: 2026-12-25
 Repository: https://github.com/koenbroto25/cinematic-json-blender-studio
 Authoritative branch: `main`
 
+## W0–W7 execution status — 2026-12-25
+
+Latest execution is recorded against `main`. Code commit: `8734a348e18ef8fc1f6b9e501190870380d59d3c`; approval tests: `0a559e46d6c8dcc30939f533b13faaf05cbbda68`; CI workflow commit: `9b027f58398bdd4303ba51e11f5eb9db77ae4043`. GitHub Actions run `51729710434` completed SUCCESS: production-contract, windows-contract and svg-ffmpeg-smoke (3/3).
+
+| Wave | Status | Evidence / remaining |
+|---|---|---|
+| W0 Repository audit | PARTIAL | Main tree, latest commits, workflow, schemas, CLI, renderer/profile modules and acceptance reports inspected. Full clean-machine audit remains open. |
+| W1 Production JSON + approval gate | PARTIAL / implemented gate | Final render/export CLI commands require schema-valid Production JSON and explicit facts/storyboard approval; audio-bearing manifests also require audio approval. Five regression tests pass in CI. Production approval lifecycle and renderer manifest-to-scene mapping remain open. |
+| W2 Eight style renderer adapters | NOT COMPLETE | Eight style profiles/configurations exist; they are not evidence of eight distinct, visually accepted render adapters. |
+| W3 Gemini TTS/audio QA | PARTIAL | Gemini Developer API adapter and deterministic audio timeline/mix tests exist. Live account entitlement/quota, Indonesian voice listening review, LUFS/true-peak measurement and human audio approval remain open. |
+| W4 End-to-end pipeline | PARTIAL | Components and feasibility scripts exist; a single automated Production JSON-to-final-video workflow and evidence bundle remain open. |
+| W5 Product UI/workflow | NOT COMPLETE | CLI workflow exists; integrated GUI/project review experience remains open. |
+| W6 Security/regression | PARTIAL | Path/code/secret checks and CI regression exist; adversarial review and stronger executable-script isolation remain open. |
+| W7 Acceptance/release | NOT COMPLETE | Windows user-machine and fresh-machine acceptance, visual review, licensing decisions and final release sign-off remain open. |
+
+No live Gemini generation, physical visual review, clean-machine installation or human approval was performed by this execution. Do not infer these from mocked CI. No deployment or database changes were made.
+
 ## 1. Product purpose
 
 Build a local-first application whose primary job is to turn mature concepts and prepared raw materials into **high-quality cinematic videos**. This is a rendering and visual-production studio—not a curriculum authoring system, lesson planner, assessment platform, academic-content generator, or source of subject-matter concepts.
