@@ -22,6 +22,7 @@ from cinematic_studio.core.schema import ProductionContract  # noqa: E402
 from cinematic_studio.ai.prompts import PromptComposer, ResponseImporter  # noqa: E402
 from cinematic_studio.ai.workflow import AgentRunStore  # noqa: E402
 from cinematic_studio.ai.task_validation import TaskOutputValidator  # noqa: E402
+from cinematic_studio.audio.narration import NarrationRequest, PiperNarrator  # noqa: E402
 from cinematic_studio.ai.standards import get_task_contract, load_task_schema, load_standards  # noqa: E402
 from cinematic_studio.renderers.blender_worker import BlenderWorker, BlenderJob  # noqa: E402
 from cinematic_studio.renderers.svg_renderer import SVGRenderer, SVGFrame  # noqa: E402
@@ -256,6 +257,32 @@ def _project_output_format(project_root: str | None) -> dict[str, object] | None
     return matches[0]
 
 
+def cmd_narrate(args: argparse.Namespace) -> int:
+    text = Path(args.text_file).read_text(encoding="utf-8")
+    narrator = PiperNarrator(args.piper_executable)
+    request = NarrationRequest(
+        text=text,
+        voice_id=args.voice_id,
+        language=args.language,
+        model_path=Path(args.voice_model),
+        output_path=Path(args.output),
+        sample_rate=args.sample_rate,
+    )
+    result = narrator.synthesize(request)
+    if args.manifest:
+        narrator.write_manifest(result, Path(args.manifest))
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+def cmd_mux_audio(args: argparse.Namespace) -> int:
+    pipeline = FFmpegPipeline()
+    pipeline.detect()
+    result = pipeline.mux_audio(Path(args.video), Path(args.audio), Path(args.output))
+    print(json.dumps(result, indent=2))
+    return 0
+
+
 def cmd_render_blender(args: argparse.Namespace) -> int:
     worker = BlenderWorker()
     info = worker.detect()
@@ -401,6 +428,25 @@ def main() -> None:
     p.add_argument("--decision", choices=["APPROVE", "REQUEST_REVISION", "REJECT"], required=True)
     p.add_argument("--note", default="")
     p.set_defaults(func=cmd_agent_decide)
+
+    # local neural narration
+    p = sub.add_parser("narrate", help="Generate narration WAV using a local Piper voice model")
+    p.add_argument("--text-file", required=True, help="Approved narration script in UTF-8 text")
+    p.add_argument("--voice-model", required=True, help="Local Piper .onnx voice model")
+    p.add_argument("--voice-id", required=True)
+    p.add_argument("--language", required=True)
+    p.add_argument("--output", required=True, help="Output WAV path")
+    p.add_argument("--manifest", default=None, help="Optional JSON provenance manifest path")
+    p.add_argument("--piper-executable", default="piper")
+    p.add_argument("--sample-rate", type=int, default=22050)
+    p.set_defaults(func=cmd_narrate)
+
+    # mux approved narration/music into final video
+    p = sub.add_parser("mux-audio", help="Mux a reviewed audio track into a rendered video")
+    p.add_argument("--video", required=True)
+    p.add_argument("--audio", required=True)
+    p.add_argument("--output", required=True)
+    p.set_defaults(func=cmd_mux_audio)
 
     # render-blender
     p = sub.add_parser("render-blender", help="Render with Blender")
