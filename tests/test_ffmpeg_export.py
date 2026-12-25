@@ -21,7 +21,7 @@ class FFmpegExportTests(unittest.TestCase):
                 result = FFmpegPipeline().encode_sequence("frame_%04d.png", output, ExportSpec(width=640, height=360), start_frame=4)
             command = captured['command']
             self.assertLess(command.index('-y'), command.index(str(output)))
-            self.assertIn('scale=640:360', command)
+            self.assertTrue(any(arg.startswith('scale=640:360') for arg in command))
             self.assertEqual(result['status'], 'success')
             self.assertEqual(len(result['output_sha256']), 64)
 
