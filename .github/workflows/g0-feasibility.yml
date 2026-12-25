@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - "schemas/**"
+      - "cinematic_studio/**"
       - "tests/**"
       - "requirements-test.txt"
       - ".github/workflows/g0-feasibility.yml"
@@ -21,7 +22,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m pip install --disable-pip-version-check -r requirements-test.txt
-      - run: python -m unittest tests/test_contract.py tests/style/test_profiles.py -v
+      - run: python -m unittest tests/test_contract.py tests/test_ai_workforce.py tests/style/test_profiles.py -v
 
   svg-ffmpeg-smoke:
     runs-on: ubuntu-latest
