@@ -72,6 +72,24 @@ class ControlCenterTests(unittest.TestCase):
         self.assertEqual("reverted", rolled_back["status"])
         self.assertEqual("original\n", file_path.read_text())
 
+
+    def test_register_local_asset_metadata_uses_safe_catalog_validation(self):
+        metadata = {
+            "asset_id": "local-environment-1", "version": "1.0.0", "category": "environment",
+            "title": "Local Environment", "source_url": "https://example.invalid/local",
+            "license": {"status": "unknown", "identifier": None, "url": None,
+                        "evidence_ref": None, "attribution_text": None},
+            "files": [{"filename": "environment.glb", "format": "glb", "size_bytes": 1,
+                       "sha256": "0" * 64}],
+            "blender_compatibility": {"minimum_version": "4.2", "maximum_version": None, "tested_versions": []},
+            "dependencies": [], "tags": ["environment"], "installed_status": "catalogued",
+        }
+        path = self.root / "asset-metadata.json"
+        path.write_text(json.dumps(metadata), encoding="utf-8")
+        result = self.service.register_asset_metadata(path)
+        self.assertEqual("local-environment-1", result["asset_id"])
+        self.assertEqual("unknown", result["license"]["status"])
+
     def test_patch_proposal_reader_rejects_path_escape(self):
         with self.assertRaises(ControlCenterError):
             self.service.read_patch_proposal("../../project.json")
