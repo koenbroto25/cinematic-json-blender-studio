@@ -87,6 +87,25 @@ class ProductionOrchestratorTests(unittest.TestCase):
                 with self.assertRaisesRegex(OrchestrationError, "Production JSON changed"):
                     runner.run(source, root / "out.mp4", job_id=job_id, resume=True)
 
+    def test_skips_orphaned_attempt_directory_without_reusing_it(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "production.json"
+            source.write_text("{}", encoding="utf-8")
+            job_id = str(uuid.uuid4())
+            job_dir = root / "workspace" / "jobs" / job_id
+            (job_dir / "attempt-001").mkdir(parents=True)
+            def successful_render(production, frames_dir, staged_output, **kwargs):
+                staged_output.write_bytes(b"safe-new-attempt")
+                return {"status": "success"}
+            with patch("cinematic_studio.renderers.orchestrator.compile_production") as compile_plan, patch(
+                "cinematic_studio.renderers.orchestrator.render_approved_production", side_effect=successful_render
+            ):
+                compile_plan.return_value.scenes = []
+                state = ProductionOrchestrator(root / "workspace").run(source, root / "out.mp4", job_id=job_id)
+            self.assertEqual(2, state["attempt"])
+            self.assertTrue((job_dir / "attempt-001").is_dir())
+            self.assertTrue((job_dir / "attempt-002").is_dir())
     def test_job_id_path_traversal_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaisesRegex(OrchestrationError, "canonical UUID"):
