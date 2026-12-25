@@ -119,17 +119,21 @@ Owner-only actions remain protected: credential entry, deletion of user source/a
 
 No unrestricted shell tool is exposed to agents. The application may run fixed, registered executable commands through a process supervisor with explicit argv, working directory, environment allowlist, timeout, resource caps, cancellation and complete logs. Never construct commands by concatenating model text.
 
-### R0 implementation baseline — 2026-12-25 (PARTIAL)
+### R0 implementation baseline — 2026-12-25 (CONTRACTS AND SAFETY FOUNDATION PASS; PHASE IN PROGRESS)
 
-The initial R0 contract layer is now present in the repository:
-- `schemas/agents/agent-contracts.v1.json` defines 16 contracts: agent registry, task envelope, task DAG, ToolGateway request/result, agent run state, scoped patch artifact, evidence report, Nemotron model registry/profile and inference request/response, asset metadata/install result/project asset manifest, and declarative Blender scene data.
-- `schemas/agents/agent-registry.v1.json` registers 14 specialist roles, matching the 14 architecture roles defined above.
-- `cinematic_studio/ai/agent_contracts.py` provides schema meta-validation and semantic checks for DAG integrity, agent operation allowlists, safe relative paths, license evidence, scene references and animation frame ranges. It rejects executable and raw-secret fields in relevant agent/provider payloads.
-- `tests/test_agent_contracts.py` exercises the contract and semantic safeguards.
+The following R0 implementation is present on `main`:
+- `schemas/agents/agent-contracts.v1.json`: 17 contract definitions, including task/ToolGateway/run-state, permission, patch/evidence, model/inference, asset lifecycle and declarative Blender scene data.
+- `schemas/agents/agent-registry.v1.json`: 14 specialist roles.
+- `schemas/agents/permission-policy.v1.json`: complete 14-operation matrix mapping operation to permission tier and permitted role, including owner-grant requirements.
+- `cinematic_studio/ai/agent_contracts.py`: meta-schema and semantic validation; role/policy consistency; operation authorization; explicit owner grant; task-authorized path confinement; DAG and scene/asset validation; executable/raw-secret rejection.
+- `cinematic_studio/ai/run_state.py`: durable run-state transition store and `WorkspaceFileLockManager` with atomic same-path collision prevention.
+- Tests cover invalid transitions, owner approval, same-path concurrent lock contention, independent path locks, safe path boundaries and unchanged legacy Production JSON fixtures.
 
-Evidence: implementation commit [f4e139b](https://github.com/koenbroto25/cinematic-json-blender-studio/commit/f4e139b1923208eb1697bfab7a6ead777c99739b); CI run [51807573377](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51807573377) passed all 3 jobs, including 201 contract tests on Linux and 201 on Windows plus SVG/FFmpeg smoke.
+Evidence: [R0 implementation commit](https://github.com/koenbroto25/cinematic-json-blender-studio/commit/7b91cd38b8af75ba400af0b27a924c7a77986103); [CI run 51808893536](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51808893536) passed 3/3 jobs, with 211 production-contract tests on Linux, 211 on Windows, and SVG/FFmpeg smoke PASS.
 
-This is a **contract baseline, not a running multi-agent architecture**. The current repository still has no Nemotron API provider, live inference, scheduler, scoped patch executor, full authorization/permission-tier runtime, state-transition engine, patch review/rollback service, concurrent-write lock service, Asset Studio, asset installer, or asset-driven Blender scene composer. The state, patch, install and evidence contracts define boundaries for those implementations; they do not implement the services. Explicit ToolGateway permission tiers, compatibility/version registration tests, and a concurrent-write conflict fixture remain open R0 work.
+The R0 contract/safety baseline passes. The phase remains **IN_PROGRESS** pending additive schema-evolution fixtures, final architecture/security review and owner sign-off, and any final scene/action/preset contract refinements.
+
+This is not a completed multi-agent product runtime. Nemotron API invocation, provider capability probing, agent scheduling, ToolGateway action execution, scoped patch apply/review/rollback UI, Asset Studio/download/install, and asset-driven native Blender scene composition are still not implemented by these contract/store primitives. No live model call, asset import or Blender production render is claimed.
 
 ### G. Asset Studio architecture
 Asset Studio is a first-class native application service and UI, not a folder of downloadable models.
@@ -198,6 +202,7 @@ The target workstation has constrained CPU/RAM and integrated graphics; implemen
 ### K. Mapping to current repository modules
 Retain and extend the following existing modules/services:
 - cinematic_studio/ai/workflow.py and prompts.py: retain manual Kilo Code workflow, add Nemotron-backed provider and agent orchestration through new modules rather than overloading the legacy workflow.
+- cinematic_studio/ai/agent_contracts.py and run_state.py: versioned R0 contract validation, permission policy enforcement, durable agent-run transitions and scoped workspace path locks; integrate these foundations into the later agent runtime without conflating agent runs and render jobs.
 - cinematic_studio/core/project.py: extend project manifests and add project asset references without changing immutable source provenance.
 - cinematic_studio/core/schema.py and semantic validation: add versioned validation for agent, asset and Blender scene contracts.
 - cinematic_studio/renderers/compiler.py: compile approved Production JSON into an extended renderer-neutral RenderPlan.

@@ -75,21 +75,19 @@ R0 tests:
 - Task DAG rejects cycles, missing dependencies and invalid state transitions.
 - Concurrent-write conflict fixture proves two tasks cannot apply to the same path simultaneously.
 
-R0 implementation evidence — 2026-12-25 (PARTIAL):
-- Added 16 versioned JSON Schema contract definitions and a 14-role specialist registry.
-- Added `AgentContractValidator` checks for contract meta-schema validity, unknown-contract rejection, task DAG duplicate/missing/cycle rejection, agent-operation allowlists, safe relative paths, verified-license evidence, Blender scene references and animation frame ranges, and executable/raw-secret field rejection.
-- Added regression tests and wired them into both Linux and Windows contract jobs.
-- [CI run 51807573377](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51807573377): **3/3 jobs PASS**. Production contract: 201 tests on Linux; Windows contract: 201 tests; SVG/FFmpeg smoke: PASS.
-- Implementation commit: [f4e139b](https://github.com/koenbroto25/cinematic-json-blender-studio/commit/f4e139b1923208eb1697bfab7a6ead777c99739b).
+R0 implementation evidence — 2026-12-25 (CONTRACTS AND SAFETY FOUNDATION PASS; PHASE IN_PROGRESS):
+- 17 JSON Schema contract definitions and a 14-role specialist registry.
+- A complete 14-operation permission policy with role/tier checks, owner-grant enforcement for asset staging, and task-authorized path confinement.
+- `AgentContractValidator` checks schema validity, policy/registry consistency, unknown contract rejection, DAG duplicate/missing/cycle rejection, safe paths, license evidence, scene references, timeline bounds, and prohibited executable/raw-secret fields.
+- `AgentRunStateStore` tests valid/invalid transitions, terminal states, durable event history and owner-only approval-gated success.
+- `WorkspaceFileLockManager` tests same-path collision across threads, release/reacquisition, path traversal rejection and independent locks for different paths.
+- Existing `production-valid.json`, `production-valid-minimal.json` and `production-valid-complex.json` fixtures remain valid under the unchanged canonical ProductionContract.
+- [CI run 51808893536](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51808893536): **3/3 jobs PASS**. Linux production-contract: 211 tests; Windows contract: 211 tests; SVG/FFmpeg smoke: PASS.
+- Implementation: [commit 7b91cd3](https://github.com/koenbroto25/cinematic-json-blender-studio/commit/7b91cd38b8af75ba400af0b27a924c7a77986103).
 
-R0 is **PARTIAL / IN_PROGRESS**, not phase-complete. Still required before R0 exit:
-- Explicit permission-tier matrix and runtime authorization enforcement for every ToolGateway operation.
-- Run-state transition engine and tests for permitted/forbidden transitions, approvals, cancellation and stale dependencies.
-- Unique contract/version registration and additive backward-compatibility tests; preserve and test legacy Production JSON fixtures.
-- Scoped patch review/rollback implementation and a concurrent-write/file-lock conflict fixture.
-- Cross-document architecture/security review and decision record.
+R0 implementation baseline: **PASS**. R0 phase: **IN_PROGRESS**. Remaining R0 exit items are additive schema-evolution/version-migration fixtures, final cross-document architecture/security review and owner sign-off, and any required refinement of separate character-action/camera/light-preset contracts.
 
-Scope of this CI evidence: schemas, contract validation and the existing SVG/FFmpeg smoke path only. It does not test a live Nemotron endpoint, real model tool calling, agent orchestration/patch execution, asset download/install, Blender scene import/render, or human visual acceptance. Do not treat mocked/schema tests as proof of those features.
+The CI run validates contract and safety foundations plus the existing SVG/FFmpeg smoke workflow. It does not exercise live Nemotron inference, a production agent scheduler, actual ToolGateway patch execution, Asset Studio downloads/installation, asset import into Blender, real Blender scene rendering, or visual/human production acceptance. Do not mark those product capabilities as delivered.
 
 R0 exit: architecture decisions, schemas, examples, compatibility rules, and security boundaries are reviewed and committed; no runtime feature is marked complete merely because a schema exists.
 
