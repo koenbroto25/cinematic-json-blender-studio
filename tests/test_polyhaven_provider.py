@@ -12,14 +12,18 @@ from cinematic_studio.assets.polyhaven import PolyHavenError, PolyHavenProvider
 
 class FakeResponse:
     def __init__(self, value):
-        self.value = value
+        self.raw = value if isinstance(value, bytes) else json.dumps(value).encode()
+        self.offset = 0
     def __enter__(self): return self
     def __exit__(self, *args): return False
     def read(self, size=-1):
-        if isinstance(self.value, bytes):
-            return self.value[:size] if size >= 0 else self.value
-        raw = json.dumps(self.value).encode()
-        return raw[:size] if size >= 0 else raw
+        if size < 0:
+            chunk = self.raw[self.offset:]
+            self.offset = len(self.raw)
+            return chunk
+        chunk = self.raw[self.offset:self.offset + size]
+        self.offset += len(chunk)
+        return chunk
 
 
 class PolyHavenProviderTests(unittest.TestCase):
