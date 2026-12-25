@@ -127,6 +127,8 @@ Before that pilot, use small **technical renderer fixtures** only: neutral shape
 - [x] Added deterministic layered prompt composition and hashing; manual Kilo Code invocation remains explicit and no model API is called by the app.
 - [x] Added style × format prompt composition coverage (8 styles × 3 formats = 24 combinations), plus compatible/incompatible production-type checks.
 - [x] Added CLI revision creation and parent/child lineage metadata.
+- [x] Exposed layered prompt composition through `compose-layered-prompt`, including optional approved-context/source-reference inputs and an auditable JSON packet output.
+- [x] Added CLI integration coverage for generated prompt text, source references, and packet output.
 - [x] Hardened run history: a response can only be imported once into a READY/RUNNING run; subsequent changes require a new revision run. Revision notes are preserved exactly, and revision prompts carry the original raw parent response plus validated output and decision.
 - [x] Added tests for immutable response history and exact revision lineage.
 - [x] Extended GitHub Actions contract jobs to run the production standards matrix on Linux and Windows.
