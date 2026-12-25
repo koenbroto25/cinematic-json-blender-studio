@@ -49,6 +49,94 @@ Not performed in this session: live Gemini TTS API call (no local API key), huma
 
 No live Gemini generation, physical visual review, clean-machine installation or human approval was performed by this execution. Do not infer these from mocked CI. No deployment or database changes were made.
 
+## Uji Produksi O1 — G04-M01 "Kode yang Salah Rak" — 2026-12-25
+
+Sesi uji produksi end-to-end untuk materi `saintmi/cadas-video-production`
+`production/chapters/mathematics/sd/g04-m01/outputs/sessions/M01-C1-O1/`.
+
+### Tahap A — Audit aplikasi
+- Branch: `main`, working tree bersih, HEAD `7b4a993`
+- CLI tersedia: `new-project`, `open-project`, `validate`, `compile-production`,
+  `render-production`, `run-production` (orchestrator durable), `export`, audio,
+  AI workforce
+- Tools: Blender 5.3.1, Inkscape 1.4.4, FFmpeg 9.0.1, ffprobe 9.0.1,
+  Python 3.15.2
+- New Project directory structure = inisialisasi normal (bukan bug)
+
+### Tahap B — Sumber O1 diimpor (8 file, SHA-256 terverifikasi)
+Semua file diunduh dari `raw.githubusercontent.com/saintmi/cadas-video-production/.../M01-C1-O1/`:
+- narration-script.md (sha256: 25984f19...e0)
+- narration-tts.txt (sha256: 85047a3c...00)
+- storyboard.md (sha256: 2f2057f3...1a)
+- slide-plan-canva.md (sha256: 1ec8ee1d...32)
+- hyperframes-scene-plan.json (sha256: 12b23c77...ae)
+- candidate-v4c.manifest.json (sha256: 436a48b1...dd)
+- video-checkpoints-v4c.json (sha256: 4da3e5e9...9e)
+- narration-charon.asset.json (sha256: 4d489b57...9c)
+
+File usang teridentifikasi: kandidat v4b (hyperframes-scene-plan-candidate-v4b.json,
+g04-pilot-preflight-v4b.summary.json) tidak digunakan; v4c adalah kanonik.
+`candidate-v4c.manifest.json` status CANDIDATE_HOLD, audio PENDING kredensial.
+
+### Tahap C — Project dan import
+- Project `G04-M01-O1-Numeria` dibuat di `D:/projects/G04-M01-O1-Numeria/`
+  via `create_project()` + `set_production_direction()`
+  (type=hybrid_2d_3d, style=hybrid_data_storytelling, format=landscape_1080p_24)
+- 8 sumber diimpor via `Project.add_source()` dengan SHA-256 tercatat
+- File sumber tidak dimodifikasi; tidak ada duplikasi import
+- Repository URL: https://github.com/saintmi/cadas-video-production
+
+### Tahap D — Production JSON
+- Lokasi: `D:/projects/G04-M01-O1-Numeria/blueprint/approved/production-o1.json`
+- 11 scene, 25 fakta, 8 sumber, 8 aset
+- 8640 frames (0-8639) @ 24 fps = 360 detik target
+- visual_layers: ["svg_2d"] untuk semua shot
+- approval: facts_approved=true, storyboard_approved=true, audio_approved=false
+  (tidak ada audio aktual; kredensi Gemini TTS tidak tersedia lokal)
+- 3.286 dan 7.003 sebagai worked example kanonis O1
+- 6.080 dan 8.006 (tugas mandiri/transfer) TIDAK dimasukkan ke video
+
+### Tahap E — Validasi berlapis (semua lulus)
+1. JSON syntax: valid
+2. Production schema: valid (schema=[], semantic=[])
+3. Required fields: terpenuhi
+4. Referential integrity: semua source_id valid
+5. Asset availability: semua aset memiliki source_id yang terdaftar
+6. Audio availability: audio_approved=false (tidak ada audio aktual)
+7. Scene timing: tidak overlap, frame_end <= output frame_end (8639)
+8. Total duration: 8640 frames / 24 fps = 360.0 detik
+9. Subtitle timing: tidak ada audio, tidak ada subtitle
+10. Academic consistency: semua fakta dari sumber yang dikunci
+11. Security validation: tidak ada path traversal, executable code
+12. Renderer compatibility: ["svg_2d"] didukung
+
+### Tahap F — Render
+- **Test 24-frame**: BERHASIL → MP4 valid (h264, 1920×1080, yuv420p, 24/1 fps,
+  24 frames, 1.0 detik) di
+  `D:/projects/G04-M01-O1-Numeria/renders/final/G04-M01-O1-test24.mp4`
+  (sha256: d8a13388af40cb9351adc6b210c977137dc7b5f4d8cd6442797b01d12ccdb511)
+- **Full 8640-frame**: render berjalan di background (PID 15552,
+  1505/8640 frame tercapai, ~17%); melebihi timeout sesi 30 menit.
+  Output target: `D:/projects/G04-M01-O1-Numeria/renders/final/G04-M01-O1.mp4`
+
+### Tahap G — QA test24 MP4
+FFprobe: h264, 1920×1080, yuv420p, 24/1 fps, 24 frames, duration 1.000000s.
+Semua stream valid, tidak ada audio (audio_approved=false).
+
+### Tahap H — Regression test
+- `python -m unittest discover -s tests -p "test_*.py"` → **201 tests, OK
+  (skipped=1)**
+- E2E dan feasibility tests sebelumnya: lulus
+
+### Tahap I — Status akhir
+- Hasil uji adalah **kandidat**, belum RELEASED/APPROVED
+- Human visual review: PENDING
+- Human audio approval: NOT_APPLICABLE (tidak ada audio aktual)
+- Release approval: NOT_APPROVED
+- Live Gemini TTS: tidak dilakukan (tidak ada API key lokal)
+- Clean-machine acceptance: belum dilakukan
+
+
 ## 1. Product purpose
 
 Build a local-first application whose primary job is to turn mature concepts and prepared raw materials into **high-quality cinematic videos**. This is a rendering and visual-production studio—not a curriculum authoring system, lesson planner, assessment platform, academic-content generator, or source of subject-matter concepts.

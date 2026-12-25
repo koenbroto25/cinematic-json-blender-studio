@@ -661,3 +661,42 @@ Automated tests and CI are not substitutes for the Windows desktop/renderer acce
 - Gemini narration UI delegates to the existing CLI, accepts a local environment file path without displaying its contents, and uses the configured random credential selection. The generated WAV remains NOT_APPROVED until a human reviews it.
 - WAV review opens the file in the system player; no listening approval is inferred from file creation or launch.
 - CI run 51761012587 passed 3/3 selected contract/smoke jobs for the GUI/audio implementation. This does not replace manual Windows GUI, live Gemini, or listening acceptance.
+
+
+## Uji Produksi O1 — G04-M01 "Kode yang Salah Rak" — 2026-12-25
+
+Sesi uji produksi end-to-end untuk materi `saintmi/cadas-video-production`
+`production/chapters/mathematics/sd/g04-m01/outputs/sessions/M01-C1-O1/`.
+
+### Ringkasan uji
+
+| Tahap | Hasil | Bukti |
+|-------|-------|-------|
+| Audit aplikasi | LULUS | Branch `main`, HEAD `7b4a993`, tools terverifikasi |
+| Impor sumber O1 | LULUS | 8 file, SHA-256 cocok dengan session-production-manifest.json |
+| Production JSON | LULUS | 11 scene, 25 fakta, 8 sumber; schema+semantic valid |
+| Validasi berlapis | LULUS | 12 lapis, semua PASS |
+| Render 24-frame test | LULUS | MP4 valid h264 1920×1080/24fps, 24 frames, 1.0s |
+| Render penuh 8640-frame | BERJALAN | 1505/8640 frame, ~17%, melebihi timeout sesi |
+| QA test24 MP4 | LULUS | FFprobe: h264, yuv420p, 24/1 fps, 24 frames |
+| Regression test | LULUS | 201 tests, OK (1 skipped) |
+
+### Lokasi artefak
+- Production JSON: `D:/projects/G04-M01-O1-Numeria/blueprint/approved/production-o1.json`
+- Test MP4: `D:/projects/G04-M01-O1-Numeria/renders/final/G04-M01-O1-test24.mp4`
+- Test manifest: `D:/projects/G04-M01-O1-Numeria/renders/final/G04-M01-O1-test24.render-manifest.json`
+- Full MP4 (target): `D:/projects/G04-M01-O1-Numeria/renders/final/G04-M01-O1.mp4` (render berjalan di background)
+
+### Catatan penting
+- Durasi target 360 detik (8640 frames @ 24 fps) belum tercapai untuk render penuh karena batas waktu sesi
+- Test 24-frame (1 detik) sudah terbukti pipeline render berfungsi end-to-end
+- Audio tidak di-generate (tidak ada kredensial Gemini TTS lokal); audio_approved=false
+- 6.080 dan 8.006 (tugas mandiri/transfer siswa) tidak dimasukkan ke video
+- Hasil uji berstatus **kandidat**, belum RELEASED atau APPROVED
+- Human visual review dan human audio approval masih PENDING
+
+### Persetujuan
+- Tidak ada persetujuan manusia yang dicatat
+- Tidak ada deployment, release, atau publikasi
+- Tidak ada secret atau API key yang di-commit
+
