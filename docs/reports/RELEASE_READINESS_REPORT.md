@@ -161,3 +161,18 @@ No release, deployment, external account access or Kota Numeria pilot is authori
 Wave 1 remains PARTIAL (project/source intake hardening and contract foundations implemented; real Gemini/operator acceptance remains open). Wave 2 remains PARTIAL (deterministic Production JSON compiler and hardened SVG ingestion implemented; production renderer adapters consuming RenderPlan and full eight-style rendered gallery remain open). Wave 3 NOT COMPLETE (no single integrated source-to-final-video orchestrator). Wave 4 PARTIAL (CI green on Linux and Windows for configured contracts and SVG/FFmpeg smoke; full E2E, real Blender, live TTS, visual/audio and physical-device acceptance remain open). Wave 5 NOT COMPLETE (clean-machine acceptance, license decisions, packaging and owner sign-off remain open).
 
 The successful CI result is not a release approval. Do not claim 100% completion or release readiness.
+
+
+## W1–W5 status update — 2026-12-25
+
+The repository now includes a unified approved Production JSON render command,
+a trusted procedural Blender adapter, SVG base/overlay rendering, FFmpeg
+three-layer composition, optional muxing of an already-reviewed WAV, streamed
+project source import, editable install metadata and third-party notices.
+
+Release status remains **NOT READY**. The unified adapter is a procedural
+baseline and still needs real Blender EEVEE/Cycles validation, eight-style
+visual acceptance, human visual/audio review, real narration/TTS validation,
+clean-machine installation, project licence selection, SBOM/dependency
+verification, standalone packaging and owner signoff. No third-party binaries
+are bundled. No deployment or release has been performed.

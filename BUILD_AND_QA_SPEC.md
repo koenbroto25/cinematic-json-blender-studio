@@ -516,3 +516,36 @@ This is an implementation update, not a release sign-off.
 - Wave 5: NOT COMPLETE — clean-machine, dependency/license decisions, packaging and owner sign-off remain open.
 
 No release, deployment, external account access or Kota Numeria pilot is authorized or implied.
+
+
+## W1–W5 acceptance additions — 2026-12-25
+
+### Blender adapter contract tests
+- A production shot with a Blender layer produces exactly one verified PNG
+  per frame in its declared inclusive range.
+- Hybrid shots may request Blender and SVG layers; unsupported reference-image
+  layers are rejected.
+- The Blender scene script is fixed trusted source. Project title and exact
+  fact labels are encoded as JSON data, not interpolated as executable source.
+- Output directories must be fresh; partial frames from failed attempts are
+  removed before retry; stale frames cannot satisfy a later render.
+- Real Blender EEVEE/Cycles rendering remains a separate physical acceptance
+  test and must not be inferred from mocked worker tests.
+
+### Hybrid compositor contract
+- SVG base, Blender image sequence and SVG overlay all use the same output
+  dimensions, start frame, frame count and frame rate.
+- Timeline gaps, overlaps, unsupported layers, missing frames and invalid
+  PNG signatures are fatal.
+- FFmpeg must produce a nonempty output; audio mux must verify both video and
+  audio streams in the final file.
+- If audio metadata is present, audio_approved=true and an explicit reviewed
+  WAV input are required. Human listening approval remains external.
+
+### Installation/release QA
+- CI installs the project in editable source-checkout mode and invokes the
+  console entry point.
+- Editable installation is not evidence of a distributable wheel or installer.
+- No external Blender, Inkscape or FFmpeg binaries are bundled.
+- Project licence, SBOM/lock, clean-machine install, signing and owner approval
+  remain release blockers.

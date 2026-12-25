@@ -181,6 +181,8 @@ def render_blender_shots(
     engine = profile.blender_engine
     output_dir = Path(output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
+    if any(output_dir.glob("frame_*.png")):
+        raise BlenderAdapterError("Blender frame output directory already contains frames; choose a fresh directory")
     worker = worker or BlenderWorker()
     occupied: set[int] = set()
     rendered_shots: list[dict[str, Any]] = []

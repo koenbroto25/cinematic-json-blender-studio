@@ -527,3 +527,45 @@ This is an implementation update, not a release sign-off.
 - Wave 5: NOT COMPLETE — clean-machine, dependency/license decisions, packaging and owner sign-off remain open.
 
 No release, deployment, external account access or Kota Numeria pilot is authorized or implied.
+
+
+## Trusted Production Render Adapter — 2026-12-25
+
+The production compiler emits a renderer-neutral RenderPlan. The unified
+production runner consumes that plan through three explicit visual layers:
+
+1. SVG base sequence: complete 2D shots; transparent frames for Blender shots.
+2. Blender sequence: trusted procedural scene output for 3D-bearing shots;
+   transparent placeholders for frames without a 3D layer.
+3. SVG overlay sequence: transparent exact-text graphics for hybrid shots.
+
+FFmpeg composites all three numbered sequences at the same frame rate and
+start frame. The final manifest records source hash, frame counts, render
+results, audio state and pending human review states.
+
+### Trust boundary
+
+- Blender script source is fixed application-owned code.
+- RenderPlan fields are validated and serialized as JSON, then base64-encoded
+  into the fixed script as inert data.
+- Imported prompts, source files, LLM responses and text labels are never
+  interpreted as Python code.
+- Only allowlisted Blender engines, validated palette colors, dimensions and
+  frame ranges are accepted.
+- Blender output folders must be fresh; PNG signatures and expected frame
+  counts are checked to prevent stale/partial frame sequences from being
+  accepted as successful output.
+- Reference-image compositing remains explicitly unsupported by this adapter
+  and fails closed.
+
+### Unified command
+
+The render-production CLI compiles an approved Production JSON, builds the
+SVG base/overlay sequences, renders Blender shots, composites the layers,
+encodes MP4, optionally muxes an already-reviewed WAV when the manifest
+contains an approved audio section, and writes a provenance manifest.
+
+This remains a first production backend, not a finished art-direction engine:
+scene geometry, motion grammar, camera grammar and materials are currently
+procedural baseline primitives. Full style-specific scene generation and
+real target-workstation visual acceptance remain separate work.

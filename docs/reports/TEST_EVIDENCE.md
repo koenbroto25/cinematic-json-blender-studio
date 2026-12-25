@@ -301,3 +301,18 @@ No release, deployment, external account access or Kota Numeria pilot is authori
 Wave 1 remains PARTIAL (project/source intake hardening and contract foundations implemented; real Gemini/operator acceptance remains open). Wave 2 remains PARTIAL (deterministic Production JSON compiler and hardened SVG ingestion implemented; production renderer adapters consuming RenderPlan and full eight-style rendered gallery remain open). Wave 3 NOT COMPLETE (no single integrated source-to-final-video orchestrator). Wave 4 PARTIAL (CI green on Linux and Windows for configured contracts and SVG/FFmpeg smoke; full E2E, real Blender, live TTS, visual/audio and physical-device acceptance remain open). Wave 5 NOT COMPLETE (clean-machine acceptance, license decisions, packaging and owner sign-off remain open).
 
 The successful CI result is not a release approval. Do not claim 100% completion or release readiness.
+
+
+## W1–W5 adapter and integration tests — 2026-12-25
+
+- Added unit tests for trusted Blender script payload encoding, allowlisted
+  engine/palette validation, frame stitching, mixed-shot Blender layer use,
+  SVG overlay generation and the mocked unified production runner.
+- Added Blender worker tests for clean output directories, PNG signatures,
+  exact frame count and cleanup of partial output before retry.
+- Added install metadata test for Python version, runtime dependencies and
+  console entry point.
+- Added CI steps to install the editable source checkout and invoke
+  cinematic-studio --help on Linux and Windows.
+- Mocked renderer tests are contract evidence only; no real Blender scene
+  render or human visual review is claimed by these tests.

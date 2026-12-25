@@ -42,3 +42,6 @@ Thumbs.db
 
 # Large local downloads and installers (do not commit binaries)
 downloads/
+
+# Editable Python package metadata
+*.egg-info/

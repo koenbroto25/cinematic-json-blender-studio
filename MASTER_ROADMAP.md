@@ -614,3 +614,55 @@ The successful CI result is not a release approval. Do not claim 100% completion
 - Mixed/Blender shots fail closed; the Blender production adapter and cross-backend orchestration remain open.
 - CLI: `render-production-svg` (see README).
 - CI run for current implementation: [51736220623](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51736220623) — pending at time of this update.
+ 
+
+## W1–W5 implementation checkpoint — 2026-12-25 (supersedes earlier checkpoints)
+
+This checkpoint records the current implementation direction on main. The
+latest source commit at the time of writing is expected to be confirmed by the
+CI run linked from the final session report; a commit is not accepted until
+that run completes.
+
+### New implementation in this batch
+
+- W1: project source import now streams in 1 MiB chunks, hashes while copying,
+  fsyncs a temporary file, checks the source did not change during intake,
+  and atomically promotes the copy before writing provenance metadata.
+- W2: added a trusted declarative Blender adapter. The Blender Python template
+  is application-owned; validated plan values are passed as base64-encoded JSON
+  data, never executed as AI-generated code. Blender frames are signature-
+  checked and exact frame counts are required.
+- W2/W3: added SVG base + Blender RGBA + SVG overlay composition. The unified
+  render runner checks timeline coverage and refuses unsupported reference
+  image layers rather than silently dropping them.
+- W3: added the unified CLI command render-production for approved SVG-only,
+  Blender-only, and hybrid shots, plus optional muxing of an already-reviewed
+  WAV when the manifest carries audio_approved=true.
+- W4: added cross-platform contract tests for the Blender adapter, hybrid
+  orchestration, Blender output freshness/frame integrity, CLI and install
+  metadata. CI still does not execute Blender itself on hosted runners.
+- W5: added pyproject metadata and an editable source-checkout install command,
+  a third-party NOTICE, and a refreshed installation guide. This is not a
+  standalone wheel, installer, signed binary or release package.
+
+### Current W1–W5 status
+
+| Wave | Status | Evidence now available | Remaining exit gates |
+|---|---|---|---|
+| W1 Foundations | PARTIAL | Atomic project persistence, streaming source import, provenance, schema/semantic validation, human approval gate, audio contracts | Full project copy/reopen/recovery; real Gemini/local voice workflow; operator acceptance |
+| W2 Rendering | PARTIAL | Deterministic compiler, SVG renderer, trusted Blender scene adapter, three-layer compositor, frame coverage checks | Actual Blender EEVEE/Cycles renders from production manifests; full style-specific scene grammar; eight-style visual gallery |
+| W3 Integration | PARTIAL | Unified render-production CLI from approved manifest to MP4; optional approved WAV mux; provenance manifest | Complete source import → prompt → response review → Production JSON lifecycle; audio generation/mix/QA automation; cancel/resume |
+| W4 Acceptance | PARTIAL | Linux/Windows contract tests and Linux SVG/FFmpeg smoke; mock integration tests distinguish themselves from real rendering | Full Blender render on target Windows; physical visual/audio review; real TTS; clean-machine and adversarial acceptance |
+| W5 Release | PARTIAL | Editable install metadata, console entry point, installation guide, third-party notice, no-binary-bundling policy | Project licence selection, dependency lock/SBOM, standalone packaging, clean-machine install, owner release signoff |
+
+### Strict limitations
+
+- Mock Blender worker tests prove adapter contracts only. They do not prove a
+  real Blender executable rendered the new generated scene template.
+- CI's Inkscape/FFmpeg smoke is a renderer feasibility check, not eight-style
+  visual acceptance.
+- A supplied WAV is muxed only after explicit audio approval. The application
+  does not claim it generated or human-reviewed that WAV.
+- The project licence remains unselected. Third-party tools are not bundled.
+- No deployment, release, Kota Numeria pilot, external provider call, or
+  human acceptance is implied by this implementation checkpoint.

@@ -226,7 +226,7 @@ class Project:
             raise ProjectError(f"Project not found at {self.root}")
         if not isinstance(source_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}", source_id):
             raise ProjectError("source_id must be 1-80 safe ASCII letters, digits, dot, underscore or hyphen")
-        if kind not in {"prompt", "image", "csv", "json", "spreadsheet", "pdf", "other"}:
+        if not isinstance(kind, str) or kind not in {"prompt", "image", "csv", "json", "spreadsheet", "pdf", "other"}:
             raise ProjectError(f"Unsupported source kind: {kind}")
         source = Path(path).resolve(strict=True)
         if not source.is_file():

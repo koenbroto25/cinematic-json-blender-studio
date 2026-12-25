@@ -107,6 +107,8 @@ class BlenderWorker:
 
         output_dir = Path(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
+        if any(output_dir.iterdir()):
+            raise BlenderError("Blender output directory must be empty to prevent stale-frame acceptance")
 
         # Inject output directory into the scene script
         script = scene_script.replace("__OUTPUT_DIR__", str(output_dir))
@@ -144,9 +146,26 @@ class BlenderWorker:
                 if result.returncode != 0:
                     last_error = result.stderr
                     self._last_progress["status"] = f"attempt_{attempt + 1}_failed"
+                    for stale_frame in output_dir.glob("*.png"):
+                        stale_frame.unlink(missing_ok=True)
                     continue
 
                 png_files = sorted(output_dir.glob("*.png"))
+                expected_frames = job.frame_end - job.frame_start + 1
+                invalid_frames = [
+                    path for path in png_files
+                    if not path.is_file() or not path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+                ]
+                if len(png_files) != expected_frames or invalid_frames:
+                    last_error = (
+                        f"Frame verification failed: expected {expected_frames}, "
+                        f"found {len(png_files)}, invalid={len(invalid_frames)}"
+                    )
+                    self._last_progress["status"] = f"attempt_{attempt + 1}_frame_validation_failed"
+                    for stale_frame in png_files:
+                        stale_frame.unlink(missing_ok=True)
+                    continue
+
                 self._last_progress = {
                     "attempt": attempt + 1,
                     "max_attempts": self.max_retries + 1,

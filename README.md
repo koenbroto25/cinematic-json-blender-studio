@@ -8,7 +8,7 @@ This repository is a visual-production and rendering tool. It consumes prepared 
 
 ## Current status
 
-**Not yet release-ready.** The authoritative roadmap is [MASTER_ROADMAP.md](MASTER_ROADMAP.md). Current W0–W7 status is partial/incomplete. The latest configured CI run `51731527614` passed its three jobs on code SHA `ae54ccd792c755a515f8bd508f4d5e14c0a784d5`: selected contract tests on Linux and Windows and an SVG/FFmpeg smoke test. This does not replace full E2E, real Blender, visual/audio, fresh-machine or owner acceptance.
+**Not yet release-ready.** The current supported installation is an editable source checkout (see `pyproject.toml`); no standalone installer or wheel is released. The authoritative roadmap is [MASTER_ROADMAP.md](MASTER_ROADMAP.md). Current W0–W7 status is partial/incomplete. The latest configured CI run `51731527614` passed its three jobs on code SHA `ae54ccd792c755a515f8bd508f4d5e14c0a784d5`: selected contract tests on Linux and Windows and an SVG/FFmpeg smoke test. This does not replace full E2E, real Blender, visual/audio, fresh-machine or owner acceptance.
 
 ## Requirements
 
@@ -142,3 +142,16 @@ approval (and audio approval when audio is present). It fails closed if any
 shot requires Blender or mixed 2D/3D layers. It does not synthesize or mux
 audio, approve the visual result, or declare release acceptance. Review the
 generated `*.render-manifest.json` and complete the remaining human/device QA.
+
+
+## Integrated production render
+
+For approved 2D, 3D, or hybrid Production JSON, use the unified command:
+
+    cinematic-studio render-production --file production.json --frames-dir build/frames --output build/final.mp4
+
+The command builds SVG base/overlay layers, renders Blender shots through a fixed trusted scene template, composites all layers on one frame timebase, and writes a provenance manifest. If the Production JSON contains an audio section, it additionally requires audio_approved=true and a reviewed WAV passed with --audio. It does not generate or approve narration.
+
+Specialized commands remain available: render-production-svg for SVG-only and render-production-blender for Blender-only manifests. The unified command is the preferred route for mixed 2D/3D projects.
+
+See [Installation Guide](docs/guides/installation.md), [NOTICE](NOTICE.md), and [Master Roadmap](MASTER_ROADMAP.md). Blender, Inkscape and FFmpeg are operator-installed tools; no third-party binaries are bundled.
