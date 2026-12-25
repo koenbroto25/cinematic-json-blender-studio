@@ -21,6 +21,7 @@ def load_local_environment(path: Path | str = ".env", *, override: bool = False)
     if not source.is_file():
         raise EnvironmentLoadError(f"Environment path is not a file: {source}")
     parsed: dict[str, str] = {}
+    resolved_source = source.resolve()
     for line_number, raw in enumerate(source.read_text(encoding="utf-8-sig").splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
@@ -41,8 +42,10 @@ def load_local_environment(path: Path | str = ".env", *, override: bool = False)
             value = value[1:-1]
         else:
             value = value.split(" #", 1)[0].strip()
+        if name == "GOOGLE_API_KEY_0" or (name.startswith("GOOGLE_API_KEY_") and name[len("GOOGLE_API_KEY_"):].isdigit() and not 1 <= int(name[len("GOOGLE_API_KEY_"):]) <= 152):
+            raise EnvironmentLoadError(f"Unsupported Gemini credential slot at line {line_number}")
         parsed[name] = value
     for name, value in parsed.items():
         if override or name not in os.environ:
             os.environ[name] = value
-    return {"loaded": str(source.resolve()), "variable_count": len(parsed), "secret_values_exposed": False}
+    return {"loaded": str(resolved_source), "variable_count": len(parsed), "secret_values_exposed": False}
