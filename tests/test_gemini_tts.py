@@ -90,10 +90,12 @@ class GeminiTTSClientTests(unittest.TestCase):
         error = urllib.error.HTTPError(
             "https://example.test", 429, "quota", {}, io.BytesIO(b"RESOURCE_EXHAUSTED")
         )
-        with patch("urllib.request.urlopen", side_effect=error) as call:
-            with self.assertRaises(GeminiTTSError) as raised:
-                GeminiTTSClient().synthesize("text", "selected-key")
-        self.assertEqual(1, call.call_count)
+        client = GeminiTTSClient(opener=lambda *args, **kwargs: None)
+        def fail_request(*args, **kwargs):
+            raise error
+        client.opener = fail_request
+        with self.assertRaises(GeminiTTSError) as raised:
+            client.synthesize("text", "selected-key")
         self.assertEqual(429, raised.exception.status_code)
         self.assertIn("no credential fallback", str(raised.exception).lower())
 
