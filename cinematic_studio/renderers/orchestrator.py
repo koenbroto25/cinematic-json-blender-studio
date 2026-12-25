@@ -17,6 +17,9 @@ from pathlib import Path
 from typing import Any, Callable
 
 from cinematic_studio.renderers.production_runner import render_approved_production
+from cinematic_studio.renderers.compiler import compile_production
+from cinematic_studio.renderers.blender_worker import BlenderWorker
+from cinematic_studio.renderers.svg_renderer import SVGRenderer
 
 
 class OrchestrationError(RuntimeError):
@@ -148,7 +151,6 @@ class ProductionOrchestrator:
             production = json.loads(source.read_text(encoding="utf-8"))
             # Compile first so schema, semantic and human-approval failures occur
             # before any renderer or external executable is started.
-            from cinematic_studio.renderers.compiler import compile_production
             plan = compile_production(production, require_approval=True)
             emit("VALIDATED", source_hash=plan.source_hash, scenes=len(plan.scenes),
                  shots=sum(len(scene.shots) for scene in plan.scenes))
@@ -159,6 +161,8 @@ class ProductionOrchestrator:
             emit("RENDERING", attempt=attempt)
             report = render_approved_production(
                 production, attempt_dir / "frames", staged_output,
+                blender_worker=BlenderWorker(blender_path) if blender_path else BlenderWorker(),
+                svg_renderer=SVGRenderer(inkscape_path) if inkscape_path else SVGRenderer(),
                 audio_path=Path(audio_path) if audio_path else None,
             )
             if not staged_output.is_file() or staged_output.stat().st_size == 0:
