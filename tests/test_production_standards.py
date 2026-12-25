@@ -1,0 +1,89 @@
+from __future__ import annotations
+
+import unittest
+
+from cinematic_studio.ai.standards import (
+    StandardsError,
+    compose_standard_layers,
+    load_standards,
+    render_standard_layers,
+)
+
+
+TASK = {"id": "VISUAL_TREATMENT", "version": "1.0.0", "schema_id": "visual-treatment-v1"}
+
+
+class ProductionStandardsTests(unittest.TestCase):
+    def test_registry_has_eight_unique_styles(self):
+        styles = load_standards()["styles"]["profiles"]
+        self.assertEqual(len(styles), 8)
+        self.assertEqual(len({item["id"] for item in styles}), 8)
+
+    def test_all_styles_have_required_prompt_fields(self):
+        for style in load_standards()["styles"]["profiles"]:
+            self.assertTrue(style["visual_direction"])
+            self.assertTrue(style["required_checks"])
+            self.assertTrue(style["negative_constraints"])
+
+    def test_all_output_formats_have_valid_dimensions_and_timebase(self):
+        for item in load_standards()["formats"]["formats"]:
+            self.assertGreater(item["width"], 0)
+            self.assertGreater(item["height"], 0)
+            self.assertGreater(item["fps_num"], 0)
+            self.assertGreater(item["fps_den"], 0)
+
+    def test_all_declared_compatible_style_type_pairs_compose(self):
+        standards = load_standards()
+        for ptype in standards["production_types"]["types"]:
+            for style in standards["styles"]["profiles"]:
+                if style["kind"] in ptype["compatible_style_kinds"]:
+                    packet = compose_standard_layers(
+                        production_type=ptype["id"], style_id=style["id"],
+                        format_id="landscape_1080p_24", task_contract=TASK,
+                    )
+                    self.assertEqual(len(packet["layers"]), 8)
+
+    def test_incompatible_pair_fails_closed(self):
+        with self.assertRaises(StandardsError):
+            compose_standard_layers(
+                production_type="cinematic_3d",
+                style_id="illustrated_learning_motion_2d",
+                format_id="landscape_1080p_24",
+                task_contract=TASK,
+            )
+
+    def test_missing_task_contract_fails_closed(self):
+        with self.assertRaises(StandardsError):
+            compose_standard_layers(
+                production_type="cinematic_3d",
+                style_id="cinematic_learning_world_3d",
+                format_id="landscape_1080p_24",
+                task_contract={},
+            )
+
+    def test_hash_covers_context_and_revision_rubric(self):
+        base = dict(
+            production_type="cinematic_3d",
+            style_id="cinematic_learning_world_3d",
+            format_id="landscape_1080p_24",
+            task_contract=TASK,
+        )
+        first = compose_standard_layers(**base, approved_context={"brief": "A"})
+        second = compose_standard_layers(**base, approved_context={"brief": "B"})
+        self.assertNotEqual(first["prompt_layers_sha256"], second["prompt_layers_sha256"])
+
+    def test_prompt_render_discloses_layers_and_approval(self):
+        packet = compose_standard_layers(
+            production_type="cinematic_3d",
+            style_id="cinematic_learning_world_3d",
+            format_id="landscape_1080p_24",
+            task_contract=TASK,
+        )
+        rendered = render_standard_layers(packet)
+        self.assertIn("universal_constitution", rendered)
+        self.assertIn("Kilo Code in VS Code", rendered)
+        self.assertIn("explicit human review", rendered)
+
+
+if __name__ == "__main__":
+    unittest.main()
