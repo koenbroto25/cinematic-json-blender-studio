@@ -35,6 +35,7 @@ from cinematic_studio.timeline import Timeline, Scene, Shot  # noqa: E402
 from cinematic_studio.timeline.composer import Composer  # noqa: E402
 from cinematic_studio.ffmpeg import FFmpegPipeline, ExportSpec  # noqa: E402
 from cinematic_studio.qa.security import validate_path_safe, validate_no_executable_code  # noqa: E402
+from cinematic_studio.style.integration import build_style_preview_frame  # noqa: E402
 
 
 def cmd_new_project(args: argparse.Namespace) -> int:
@@ -416,6 +417,16 @@ def cmd_mux_audio(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_style_preview(args: argparse.Namespace) -> int:
+    """Render a deterministic profile-specific SVG preview, not a final production scene."""
+    frame = build_style_preview_frame(
+        args.style, title=args.title, subtitle=args.subtitle,
+        width=args.width, height=args.height,
+    )
+    result = SVGRenderer(args.inkscape) if args.inkscape else SVGRenderer().render_sequence([frame], Path(args.output))
+    print(json.dumps({**result, 'style_id': args.style, 'preview_only': True}, indent=2))
+    return 0
+
 def cmd_render_blender(args: argparse.Namespace) -> int:
     _require_approved_production(args.production_json)
     worker = BlenderWorker()
@@ -625,6 +636,17 @@ def main() -> None:
     p.add_argument("--audio", required=True)
     p.add_argument("--output", required=True)
     p.set_defaults(func=cmd_mux_audio)
+
+    # deterministic style preview gallery
+    p = sub.add_parser("style-preview", help="Render a profile-specific SVG style preview; not a final production render")
+    p.add_argument("--style", required=True)
+    p.add_argument("--title", default="Cinematic preview")
+    p.add_argument("--subtitle", default="Style direction preview")
+    p.add_argument("--width", type=int, default=1920)
+    p.add_argument("--height", type=int, default=1080)
+    p.add_argument("--inkscape", default=None)
+    p.add_argument("--output", required=True)
+    p.set_defaults(func=cmd_style_preview)
 
     # render-blender
     p = sub.add_parser("render-blender", help="Render with Blender")
