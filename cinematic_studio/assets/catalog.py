@@ -187,6 +187,10 @@ class AssetCatalog:
             else:
                 raise AssetCatalogError("Multi-file asset requires a directory or ZIP archive")
 
+            expected_names = {self._safe_member(item["filename"]).as_posix() for item in metadata["files"]}
+            actual_names = {item.relative_to(temp).as_posix() for item in temp.rglob("*") if item.is_file()}
+            if actual_names != expected_names:
+                raise AssetCatalogError("Staged package contains missing or unexpected files")
             for expected in metadata["files"]:
                 member = self._safe_member(expected["filename"])
                 candidate = temp.joinpath(*member.parts)
@@ -218,7 +222,6 @@ class AssetCatalog:
         target.parent.mkdir(parents=True, exist_ok=True)
         if target.exists():
             raise AssetCatalogError("Asset version is already installed")
-        os.replace(source, target)
         manifest = {"manifest_version": "1.0.0", "project_id": self.project_id,
                     "created_at": _now(), "assets": []}
         if self.manifest_path.exists():
@@ -235,7 +238,17 @@ class AssetCatalog:
         validation = self.contracts.validate("project_asset_manifest", manifest)
         if not validation["valid"]:
             raise AssetCatalogError("Project asset manifest validation failed: " + "; ".join(validation["errors"]))
+        os.replace(source, target)
         self.manifest_path.parent.mkdir(parents=True, exist_ok=True)
-        self.manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+        fd, temporary = tempfile.mkstemp(prefix=".asset-manifest-", suffix=".tmp", dir=self.manifest_path.parent)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                json.dump(manifest, handle, ensure_ascii=False, indent=2)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary, self.manifest_path)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
         return {"asset_id": asset_id, "version": version, "status": "installed",
                 "relative_path": entry["relative_path"], "approval_id": approval_id}
