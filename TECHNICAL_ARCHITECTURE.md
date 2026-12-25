@@ -312,3 +312,10 @@ No generated Python/JavaScript/shell/Blender scripts; no agent shell or arbitrar
 7. Expand tasks sequentially; only then design UI or consider orchestration frameworks.
 
 Pydantic AI, LangGraph, OpenBot and smolagents are not mandatory for v1. Prefer the smallest Python implementation that fits the existing app; reconsider a framework only when tests demonstrate a need.
+
+
+## AI Workforce implementation note — 2026-12-25
+
+The initial runtime implementation is intentionally one human-stepped Brief Analyzer, not a multi-agent runtime. `PromptComposer` hashes the full task/context/schema payload and labels model invocation as user-operated Kilo Code in VS Code. `ResponseImporter` accepts one bounded JSON object, rejects malformed fences/truncation/scalars/trailing prose, validates task schema, and never approves. `AgentRunStore` requires an existing local project, uses atomic local persistence, stores raw response plus SHA-256, requires explicit APPROVE/REQUEST_REVISION/REJECT, and propagates STALE state to dependent runs. CLI exposes prepare/import/decision. Automated tests and Windows/Linux contract jobs validate these boundaries. No Kilo Code extension API is assumed and no model call is made by the application.
+
+The next real-world acceptance step is manual Nemotron invocation through Kilo Code after the repository is synchronized to the target laptop. UI and multi-agent expansion remain deferred.
