@@ -144,6 +144,7 @@ class ProductionOrchestrator:
                     if not Path(state.get("output", "")).is_file():
                         raise OrchestrationError("Job says SUCCEEDED but its final output is missing")
                     return state
+                overwrite = bool(state.get("overwrite", overwrite))
                 if state.get("status") not in {"FAILED", "CANCELLED", "RUNNING"}:
                     raise OrchestrationError(f"Cannot resume job from state {state.get('status')!r}")
                 if state.get("status") == "RUNNING" and state.get("attempts"):
@@ -160,7 +161,8 @@ class ProductionOrchestrator:
                 state = {
                     "schema_version": 1, "job_id": identifier, "status": "PENDING",
                     "created_at": _now(), "source": str(source), "source_sha256": source_hash,
-                    "output": str(target), "attempt": 0, "attempts": [],
+                    "output": str(target), "overwrite": bool(overwrite),
+                    "attempt": 0, "attempts": [],
                 }
 
             attempt_dir = job_dir / f"attempt-{attempt:03d}"
