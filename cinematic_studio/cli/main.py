@@ -40,6 +40,7 @@ from cinematic_studio.timeline import Timeline, Scene, Shot  # noqa: E402
 from cinematic_studio.timeline.composer import Composer  # noqa: E402
 from cinematic_studio.ffmpeg import FFmpegPipeline, ExportSpec  # noqa: E402
 from cinematic_studio.qa.security import validate_path_safe, validate_no_executable_code  # noqa: E402
+from cinematic_studio.qa.acceptance import ProductAcceptance  # noqa: E402
 from cinematic_studio.style.integration import build_style_preview_frame  # noqa: E402
 
 
@@ -601,12 +602,30 @@ def cmd_export(args: argparse.Namespace) -> int:
     return 0
 
 
+
+def cmd_acceptance_report(args: argparse.Namespace) -> int:
+    """Write a fail-closed evidence report; this command never approves release."""
+    try:
+        report = ProductAcceptance(Path(args.project)).write_report(Path(args.output))
+    except (OSError, ValueError) as exc:
+        print(json.dumps({"status": "failed", "error": str(exc)}, ensure_ascii=False, indent=2))
+        return 2
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0 if report["status"] == "READY_FOR_OWNER_REVIEW" else 1
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         prog="cinematic-studio",
         description="Cinematic JSON Blender Studio — CLI",
     )
     sub = parser.add_subparsers(dest="command", required=True)
+
+    # evidence-based product acceptance report
+    p = sub.add_parser("acceptance-report", help="Write a fail-closed product acceptance evidence report")
+    p.add_argument("--project", required=True, help="Project root")
+    p.add_argument("--output", required=True, help="Acceptance report JSON path")
+    p.set_defaults(func=cmd_acceptance_report)
 
     # new-project
     p = sub.add_parser("new-project", help="Create a new project")
