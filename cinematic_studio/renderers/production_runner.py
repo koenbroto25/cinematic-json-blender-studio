@@ -187,6 +187,13 @@ def render_approved_production(
     from cinematic_studio.renderers.blender_adapter import BlenderAdapterError
 
     plan = compile_production(production, require_approval=True)
+    if production.get("audio") is not None:
+        if audio_path is None:
+            raise ProductionRenderError("Production JSON contains approved audio metadata; provide --audio to mux the reviewed WAV")
+        if not Path(audio_path).is_file():
+            raise ProductionRenderError(f"Audio input file not found: {audio_path}")
+    elif audio_path is not None:
+        raise ProductionRenderError("--audio was supplied but Production JSON contains no audio section")
     base_frames, overlay_frames = build_svg_composite_layers(plan)
     width, height = int(plan.output["width"]), int(plan.output["height"])
     first, last = int(plan.output["frame_start"]), int(plan.output["frame_end"])
@@ -222,16 +229,10 @@ def render_approved_production(
     )
     audio_result = {"status": "not_requested"}
     if production.get("audio") is not None:
-        if audio_path is None:
-            raise ProductionRenderError("Production JSON contains approved audio metadata; provide --audio to mux the reviewed WAV")
         if production.get("approval", {}).get("audio_approved") is not True:
             raise ProductionRenderError("Audio mux blocked: audio_approved must be true")
-        if not Path(audio_path).is_file():
-            raise ProductionRenderError(f"Audio input file not found: {audio_path}")
         audio_result = pipeline.mux_audio(intermediate_video, Path(audio_path), output_video)
     else:
-        if audio_path is not None:
-            raise ProductionRenderError("--audio was supplied but Production JSON contains no audio section")
         intermediate_video.replace(output_video)
     report = {
         "status": "success", "backend": "blender-svg-composite",

@@ -30,7 +30,7 @@ class ProductionIntegrationTests(unittest.TestCase):
         self.assertEqual(24, len(overlay))
         self.assertNotIn("<rect", base[0].svg_content)
         self.assertIn("Rp1.250.000", overlay[0].svg_content)
-        self.assertIn("Rp1.250.000", base[0].svg_content) is False
+        self.assertNotIn("Rp1.250.000", base[0].svg_content)
 
     def test_integrates_mocked_renderers_and_writes_pending_acceptance_manifest(self):
         data = self.mixed_fixture()
