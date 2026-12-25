@@ -145,6 +145,24 @@ class ProductionStandardsTests(unittest.TestCase):
             self.assertEqual("source-1", packet["layers"][6]["content"][0])
             self.assertTrue(packet["approval_required"])
 
+    def test_cli_uses_registered_task_contract_without_custom_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "registered-prompt.txt"
+            result = cmd_compose_layered_prompt(Namespace(
+                production_type="cinematic_3d",
+                style="cinematic_learning_world_3d",
+                format="landscape_1080p_24",
+                task_contract=None,
+                task_id="SCENE_SPECIFICATION",
+                task_version="1.0.0",
+                context=None,
+                references=None,
+                output=str(output),
+                packet_output=None,
+            ))
+            self.assertEqual(0, result)
+            self.assertIn("scene-specification.v1", output.read_text(encoding="utf-8"))
+
     def test_prompt_render_discloses_layers_and_approval(self):
         packet = compose_standard_layers(
             production_type="cinematic_3d",
