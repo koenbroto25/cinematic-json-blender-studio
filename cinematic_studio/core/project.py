@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import re
+import tempfile
 import shutil
 import uuid
 from datetime import datetime, timezone
@@ -115,16 +118,30 @@ class Project:
     def save(self, data: dict[str, Any]) -> None:
         if not self.exists():
             raise ProjectError(f"Project not found at {self.root}")
+        if not isinstance(data, dict):
+            raise ProjectError("Project data must be a JSON object")
         data["modified_at"] = datetime.now(timezone.utc).isoformat()
-        self.project_json_path.write_text(
-            json.dumps(data, indent=2), encoding="utf-8"
-        )
+        self._atomic_json_write(self.project_json_path, data)
         self.modified_at = data["modified_at"]
 
+    @staticmethod
+    def _atomic_json_write(path: Path, data: dict[str, Any]) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                json.dump(data, handle, ensure_ascii=False, indent=2)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary, path)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
+
     def _write_manifest(self, name: str, data: dict[str, Any]) -> None:
-        (self.manifests_dir / name).write_text(
-            json.dumps(data, indent=2), encoding="utf-8"
-        )
+        if Path(name).name != name:
+            raise ProjectError("Manifest name must be a plain filename")
+        self._atomic_json_write(self.manifests_dir / name, data)
 
     def set_production_direction(
         self, *, production_type: str, style_id: str, format_id: str
@@ -204,25 +221,37 @@ class Project:
         self._write_manifest("render_jobs.json", manifest)
 
     def add_source(self, source_id: str, kind: str, path: Path) -> str:
-        """Register a source file and return its SHA256."""
-        if not path.exists():
-            raise ProjectError(f"Source file not found: {path}")
-        sha = hashlib.sha256(path.read_bytes()).hexdigest()
-        dest = self.sources_dir / path.name
-        if not dest.exists():
-            shutil.copy2(path, dest)
-        manifest = json.loads(
-            (self.manifests_dir / "sources.json").read_text(encoding="utf-8")
-        )
-        manifest["sources"].append(
-            {
-                "id": source_id,
-                "kind": kind,
-                "sha256": sha,
-                "path": str(dest),
-                "added_at": datetime.now(timezone.utc).isoformat(),
-            }
-        )
+        """Copy a source into the project with unique identity and content provenance."""
+        if not self.exists():
+            raise ProjectError(f"Project not found at {self.root}")
+        if not isinstance(source_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}", source_id):
+            raise ProjectError("source_id must be 1-80 safe ASCII letters, digits, dot, underscore or hyphen")
+        if kind not in {"prompt", "image", "csv", "json", "spreadsheet", "pdf", "other"}:
+            raise ProjectError(f"Unsupported source kind: {kind}")
+        source = Path(path).resolve(strict=True)
+        if not source.is_file():
+            raise ProjectError(f"Source must be a regular file: {source}")
+        if source.stat().st_size > 1024 * 1024 * 1024:
+            raise ProjectError("Source exceeds the 1 GiB import limit")
+        manifest_path = self.manifests_dir / "sources.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        records = manifest.setdefault("sources", [])
+        if any(item.get("id") == source_id for item in records):
+            raise ProjectError(f"Source ID already exists: {source_id}")
+        sha = hashlib.sha256(source.read_bytes()).hexdigest()
+        safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", source.name)[:120] or "source"
+        dest = self.sources_dir / f"{source_id}-{safe_name}"
+        if dest.exists():
+            raise ProjectError(f"Source destination already exists: {dest.name}")
+        shutil.copy2(source, dest)
+        records.append({
+            "id": source_id,
+            "kind": kind,
+            "sha256": sha,
+            "path": dest.relative_to(self.root).as_posix(),
+            "original_name": source.name,
+            "added_at": datetime.now(timezone.utc).isoformat(),
+        })
         self._write_manifest("sources.json", manifest)
         return sha
 
