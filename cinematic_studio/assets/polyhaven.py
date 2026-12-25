@@ -80,6 +80,8 @@ class PolyHavenProvider:
         query = " ".join(query.split())[:100]
         if not query:
             raise PolyHavenError("Enter an asset search term")
+        if self._is_restricted(query):
+            raise PolyHavenError("This asset category is not available in the asset browser")
         if asset_type not in {"models", "textures", "hdris", "all"}:
             raise PolyHavenError("Unsupported Poly Haven asset type")
         limit = max(1, min(int(limit), 30))
