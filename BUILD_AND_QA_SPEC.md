@@ -390,3 +390,15 @@ Not covered by these automated checks: actual Nemotron output quality, visual ac
 - [ ] Real Piper executable + Indonesian and other required language voice models: NOT RUN in CI; verify voice quality, pronunciation and model licence on the target Windows machine.
 - [ ] Multi-track mixing, side-chain ducking, loudness normalization and true-peak measurement: NOT IMPLEMENTED.
 - [ ] Human listening/synchronization review of a real narration/video pair: NOT RUN.
+## Gemini TTS / CADAS Voice Studio integration QA — 2026-12-25
+
+- [x] Ported model/voice registry (2 listed models, 30 listed voice profiles) and 152-slot numbered key parser with duplicate detection.
+- [x] Added server-side Gemini Interactions TTS client, exact text submission, WAV/PCM response handling, bounded timeout and quota failure behavior.
+- [x] Added explicit `--credential-slot` to Gemini generation commands; quota failure never changes to another slot.
+- [x] Added SRT parsing/grouping and absolute timeline WAV composition.
+- [x] Added `list-tts-options`, `gemini-narrate` and `gemini-voiceover` CLI commands plus safe `.env.example` placeholders.
+- [x] Added synthetic credential and mocked HTTP adapter regression tests; no real API key is used by CI.
+- [ ] Real `.env` loading on user's Windows laptop: NOT RUN; environment file remains on the user's machine and must not be uploaded.
+- [ ] Real TTS synthesis for the selected Indonesian voice(s): NOT RUN.
+- [ ] Actual account project/key validity, quota, model availability, pronunciation and voice evaluation: NOT RUN.
+- [ ] Full integrated multi-track soundtrack, music ducking and loudness QA: separate follow-up; mocked audio mixer tests do not prove perceived quality.
