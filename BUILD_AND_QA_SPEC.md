@@ -432,3 +432,11 @@ Not covered by these automated checks: actual Nemotron output quality, visual ac
 - [x] Added credential slot bounds validation before runtime key selection.
 - [ ] Load the user's actual local 152-key environment file on their own Windows workstation and verify slot counts/duplicates: NOT RUN in this remote repository session. Do not upload the file.
 ,## Gemini TTS endpoint verification,,- [x] Corrected the TTS client from the source project's Interactions API format to Google's documented Gemini 3.8 `generateContent` REST API structure.,- [x] Corrected WAV extraction to `candidates[].content.parts[].inlineData.data` and PCM fallback.,- [x] Updated synthetic request/response tests to assert the GenerateContent payload, voice selection, exact script text and PCM/WAV extraction.,- [ ] Verify the target Google projects have access to Gemini 3.8 TTS models: NOT RUN.,- [ ] Confirm user's `.env` key slots are enabled for Gemini Developer API `generateContent` on the selected TTS model, and verify model-level quota per project: NOT RUN. CI uses synthetic keys only; it cannot confirm the user's project access or quota.,- [ ] Real Indonesian TTS synthesis, pronunciation review, audio listening and picture synchronization: NOT RUN.,
+
+## W1–W7 hardening follow-up — 2026-12-25
+
+Regression coverage now includes all eight distinct style preview SVG signatures, hybrid dual-layer reporting, project path confinement including symlink escapes, and FFmpeg export command/output verification. The Windows contract job includes the same added tests as Linux.
+
+FFmpeg sequence export now validates output dimensions and frame rate, applies deterministic scale/pad, puts `-y` before the output target, and fails if the output is missing or empty. These changes do not close full production rendering or end-to-end acceptance.
+
+Do not mark W2 closed based on style previews: eight complete production render adapters and human visual approval remain required. Do not mark W3 closed until a live Gemini request, actual WAV inspection, loudness/true-peak analysis and human listening review pass. W4–W7 still require full pipeline, GUI, adversarial review, clean-machine and human acceptance evidence.
