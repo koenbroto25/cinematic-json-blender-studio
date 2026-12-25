@@ -156,7 +156,7 @@ Required Asset Studio capabilities:
 
 Initial source candidates (each individual asset and package must be checked at acquisition time):
 - Quaternius — stylized characters, animation and modular environments: https://quaternius.com/
-- Poly Haven — CC0 models, materials, textures and HDRIs: https://polyhaven.com/
+
 - Mixamo — humanoid characters and animation clips, subject to Adobe terms: https://www.mixamo.com/
 - Sketchfab — broad model catalog; each selected model's licence must be verified: https://sketchfab.com/features/free-3d-models
 - Blender's native Asset Browser and local Asset Libraries — browse and reuse installed assets inside Blender.
