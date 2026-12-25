@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "output-formats-v1.0.0",
+  "version": "1.0.0",
+  "formats": [
+    {
+      "id": "landscape_1080p_24",
+      "name": "Landscape Full HD 24fps",
+      "aspect_ratio": "16:9",
+      "width": 1920,
+      "height": 1080,
+      "fps_num": 24,
+      "fps_den": 1,
+      "safe_area_percent": 5,
+      "container": "mp4",
+      "video_codec": "h264",
+      "pixel_format": "yuv420p"
+    },
+    {
+      "id": "portrait_1080x1920_30",
+      "name": "Portrait Full HD 30fps",
+      "aspect_ratio": "9:16",
+      "width": 1080,
+      "height": 1920,
+      "fps_num": 30,
+      "fps_den": 1,
+      "safe_area_percent": 8,
+      "container": "mp4",
+      "video_codec": "h264",
+      "pixel_format": "yuv420p"
+    },
+    {
+      "id": "square_1080_30",
+      "name": "Square 1080 30fps",
+      "aspect_ratio": "1:1",
+      "width": 1080,
+      "height": 1080,
+      "fps_num": 30,
+      "fps_den": 1,
+      "safe_area_percent": 6,
+      "container": "mp4",
+      "video_codec": "h264",
+      "pixel_format": "yuv420p"
+    }
+  ]
+}
