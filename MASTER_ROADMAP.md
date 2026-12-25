@@ -1,6 +1,6 @@
 # MASTER_ROADMAP.md
 # Cinematic JSON Blender Studio — Master Product Roadmap
-Updated: 2026-12-24
+Updated: 2026-12-25
 Repository: https://github.com/koenbroto25/cinematic-json-blender-studio
 Authoritative branch: `main`
 
@@ -228,3 +228,61 @@ Parallelize independent analysis and implementation only after interfaces are de
 - 2026-12-24: Initial governance and feasibility documentation.
 - 2026-12-24: Product boundary reset to rendering-only; CADAS source ownership, eight visual profiles, manual prompt workflow, post-finalization Kota Numeria pilot, and Git documentation safety policy clarified. Existing G0 evidence retained; no application implementation or G0 pass is claimed.
 - 2026-12-24: Windows G0 validation marathon completed on target machine (Mybook Pro L3, Windows 11 Pro build 26300, i3-1215U, 12 GB RAM, Intel UHD Graphics). Blender 5.2.5 LTS installed from official source. Inkscape 1.4.4 installed via winget. FFmpeg 9.0.1 verified. EEVEE, Cycles, 2D renderer, FFmpeg, and 2D+3D integration all PASS. JSON schema + semantic validator (35 tests) PASS. CLI application (cinematic_studio/) implemented with W1–W7 workstreams. G0 acceptance gate: ALL criteria PASS including Criterion 14 (Claude Multi-Account/Multi-Model) confirmed by user. .gitignore created to match remote. Local is 5 commits behind origin/main.
+
+
+## AI Workforce v1 — Kilo Code mediated single-agent implementation (2026-12-25)
+
+### Binding operating decision
+- Nemotron is invoked only through the user's existing Kilo Code extension in VS Code. The application must not call Nemotron/NVIDIA/model APIs directly in v1.
+- Kilo Code is the user-operated model interface and can access the local workspace subject to its configured permissions. Do not assume undocumented Kilo Code APIs or extension internals.
+- No Docker Desktop, local large-model server, cloud GPU, database, login, mandatory paid API, background agent, parallel model calls, or automatic rendering.
+- Initial workflow is human-stepped: app prepares task packet; user runs it through Kilo Code/Nemotron; user imports response; app validates; human reviews and approves; only then can the next stage proceed.
+- Evaluate direct Nemotron baseline, agent-guided Nemotron, and human review using identical neutral fixtures and rubrics.
+
+### AIW0 — Audit and simulation
+- [x] Inspected prompt composer, importer, CLI, production schema, semantic validator, security helpers, fixtures and authoritative product documents on main.
+- [x] Identified task/schema mismatch, schema-only prompt hashing, importer edge cases, validator dependency on tests, empty/hard-coded CLI context, and missing approval/stale-state lifecycle.
+- [x] Designed mock workflow scenarios. These are simulations, not real Nemotron runs or application test results.
+- [ ] Run actual repository tests in a reproducible environment and record exact evidence.
+
+### AIW1 — Contract and workflow foundation
+- [ ] Define task-specific JSON contracts for Brief Analysis, Visual Treatment, Storyboard/Shot Plan, Production JSON Build and Production Review. Intermediate tasks must not all return canonical Production JSON.
+- [ ] Define common envelope: task_id, task_version, input_references, output, uncertainties, validation_notes, status, correlation_id and provenance.
+- [ ] Hash full prompt template, task contract, schema/version, constraints and agent version.
+- [ ] Harden importer for malformed/unclosed fences, non-object JSON, truncation, invalid types and oversized responses; errors must never crash workflow.
+- [ ] Move SemanticValidator into runtime package; tests must import runtime code, not vice versa.
+- [ ] Add local run history, raw response retention, validation, approval decision and stale dependency tracking with atomic writes. No database.
+- [ ] Valid output remains REVIEW_REQUIRED until explicit human approval. Upstream edits mark dependent outputs STALE.
+
+### AIW2 — Kilo Code/Nemotron manual integration
+- [ ] Generate Kilo Code-ready prompts with task instructions, approved context, output contract, no-code policy and correlation ID.
+- [ ] Add response paste/import path with raw response preservation and local validation.
+- [ ] Document VS Code workspace procedure; do not rely on undocumented extension APIs.
+- [ ] Run one real Brief Analyzer prompt through Kilo Code/Nemotron using a neutral fixture; inspect user-provided response.
+- [ ] Compare direct Nemotron and agent-guided Nemotron on same fixture; record quality, validation, corrections and timing where available.
+
+### AIW3 — First in-app agent
+- [ ] Implement exactly one Production Assistant, initially Brief Analyzer only.
+- [ ] Agent may prepare prompts and process imported responses; no shell, arbitrary tools, generated code execution, renderer operations or autonomous file mutation.
+- [ ] Add deterministic checks, manual review, approve/revise/reject, and repeatable fixtures.
+- [ ] Expand to Visual Treatment, Storyboard, Production JSON Builder and advisory Reviewer only after prior task acceptance.
+
+### AIW4 — Deferred expansion
+- [ ] UI only after CLI/headless workflow and manual evaluations pass.
+- [ ] Multi-agent orchestration, LangGraph/OpenBot, concurrency and autonomous scheduling deferred until measured need.
+- [ ] Avoid concurrent model and heavy rendering work on target laptop; Docker Desktop is not a dependency.
+
+### Acceptance gates
+1. Kilo Code is the only model invocation path in v1.
+2. Each task has its own output contract and complete prompt hash.
+3. Invalid/incomplete/unsafe responses fail closed without traceback.
+4. AI content is declarative data only; no generated code execution.
+5. No downstream task or renderer runs before explicit approval.
+6. Upstream edits mark dependent outputs stale.
+7. Runs and decisions survive restart using local storage.
+8. Direct-vs-agent comparison uses identical neutral fixtures.
+9. Existing renderer and Production JSON regression remains green.
+10. No Docker, cloud GPU, database, login, mandatory paid API, deployment or premature UI expansion.
+
+## Changelog
+- 2026-12-25: Revised AI plan per owner. Nemotron is used only through Kilo Code in VS Code. Begin with one human-stepped Production Assistant and Brief Analyzer; contract, importer, runtime validator, approval/stale-state and local history are prerequisites. UI, Docker, multi-agent concurrency and autonomous execution deferred.
