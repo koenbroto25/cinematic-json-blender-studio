@@ -234,6 +234,7 @@ def render_approved_production(
         audio_result = pipeline.mux_audio(intermediate_video, Path(audio_path), output_video)
     else:
         intermediate_video.replace(output_video)
+        compose_result["output"] = str(output_video)
     report = {
         "status": "success", "backend": "blender-svg-composite",
         "project_id": plan.project_id, "source_hash": plan.source_hash,

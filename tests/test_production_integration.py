@@ -74,6 +74,7 @@ class ProductionIntegrationTests(unittest.TestCase):
             self.assertEqual("PENDING", report["human_visual_review"])
             self.assertEqual("NOT_APPROVED", report["release_approval"])
             self.assertTrue((root / "final.mp4").is_file())
+            self.assertEqual(str(root / "final.mp4"), report["composite"]["output"])
             self.assertTrue(Path(report["manifest"]).is_file())
 
 

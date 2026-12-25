@@ -136,7 +136,8 @@ def build_blender_scene_script(config: dict[str, Any]) -> str:
     required = {
         "output_dir", "width", "height", "fps_num", "fps_den",
         "frame_start", "frame_end", "engine", "samples", "palette",
-        "title", "facts",
+        "title", "facts", "style_id", "materials", "lighting",
+        "camera_grammar", "motion_principles",
     }
     if set(config) != required:
         raise BlenderAdapterError("Blender adapter config fields are incomplete or unexpected")
@@ -226,6 +227,11 @@ def render_blender_shots(
                 "palette": list(plan.palette),
                 "title": plan.project_title,
                 "facts": list(shot.fact_labels),
+                "style_id": profile.id,
+                "materials": list(profile.materials),
+                "lighting": profile.lighting,
+                "camera_grammar": profile.camera_grammar,
+                "motion_principles": list(profile.motion_principles),
             }
             script = build_blender_scene_script(config)
             job = BlenderJob(
