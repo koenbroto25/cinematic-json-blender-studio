@@ -70,6 +70,7 @@ class PromptAndImporterTests(unittest.TestCase):
 class AgentRunStoreTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
+        (Path(self.temp.name) / "project.json").write_text("{}", encoding="utf-8")
         self.store = AgentRunStore(Path(self.temp.name))
         self.packet = {"prompt_template_hash": "a" * 64, "correlation_id": "run-a"}
 
