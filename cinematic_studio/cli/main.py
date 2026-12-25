@@ -166,8 +166,9 @@ def cmd_run_production(args: argparse.Namespace) -> int:
                 audio_path=Path(args.audio) if args.audio else None,
                 on_event=report_event,
             )
-    except (OSError, json.JSONDecodeError, ValueError, OrchestrationError) as exc:
-        print(json.dumps({"status": "failed", "error": str(exc)}, ensure_ascii=False, indent=2))
+    except Exception as exc:
+        # Keep the command boundary resilient to renderer and provider failures.
+        print(json.dumps({"status": "failed", "error_type": type(exc).__name__, "error": str(exc)}, ensure_ascii=False, indent=2))
         return 2
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result.get("status") == "SUCCEEDED" else 1
