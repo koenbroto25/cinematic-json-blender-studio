@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "$id": "visual-qa-advisory.v1",
+  "title": "Visual QA Advisory",
+  "required": [
+    "findings",
+    "overall_observation",
+    "human_review_required"
+  ],
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "finding_id",
+          "frame_locator",
+          "severity",
+          "observation",
+          "hypothesis",
+          "suggested_check"
+        ],
+        "properties": {
+          "finding_id": {
+            "type": "string"
+          },
+          "frame_locator": {
+            "type": "string",
+            "minLength": 1
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "observation": {
+            "type": "string",
+            "minLength": 1
+          },
+          "hypothesis": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "suggested_check": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "overall_observation": {
+      "type": "string"
+    },
+    "human_review_required": {
+      "const": true
+    }
+  }
+}
