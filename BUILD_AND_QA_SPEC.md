@@ -586,3 +586,34 @@ FFmpeg 9.0.1, ffprobe 9.0.1, Python 3.15.2):
 - Style gallery (`style-preview` × 8 profiles) → each produces a distinct valid PNG.
 
 Not performed: live Gemini TTS API call (no local API key), human visual/audio review, clean-machine installation, production-resolution Blender Cycles render, Kota Numeria pilot. These remain manual acceptance gates and are NOT marked PASS.
+
+## Handoff verification and acceptance reconciliation — 2026-12-25
+
+### Verified GitHub state
+- Branch: main; HEAD: ca79c111cab289c1e40c32791ebc8649a4a55586.
+- GitHub Actions run 51757524398: SUCCESS, 3/3 jobs: production contract, Windows contract and SVG/FFmpeg smoke.
+- The two contract jobs run explicit selected unittest modules. They are not equivalent to full python -m unittest discover -s tests -p test_*.py.
+
+### Operator-reported local evidence (not rerun by this GitHub audit)
+- Full unittest discovery: 194 tests, 1 skipped because symlink creation was unavailable on the runner.
+- E2E: 9 tests PASS, including Blender EEVEE, SVG/Inkscape, FFmpeg, approval gate and security checks.
+- Feasibility scripts: FFmpeg validation, 2D renderer and SVG/FFmpeg smoke PASS.
+- Hybrid output reported as valid H.264, 1920×1080, yuv420p, 24fps, 24 frames; AAC mux and ffprobe validation reported PASS.
+- Eight style-preview profiles produced distinct PNG hashes. This proves distinct preview artifacts, not full visual acceptance of eight production styles.
+
+### Required acceptance still open
+1. Live Gemini TTS using local credentials only; no key values in logs, chat or Git.
+2. Human listening review and explicit audio approval.
+3. Human visual review of the eight style previews and hybrid MP4.
+4. Production-resolution Cycles benchmark/acceptance.
+5. A complete source-to-final-video orchestration workflow, distinct from the existing render-production visual render command.
+6. Full desktop workflow: project management, source import, Production JSON editor, storyboard/scene review, preview, audio controls, retry and resume.
+7. Adversarial security review and clean-machine installation/packaging acceptance.
+
+### Evidence classification
+- PASS may be assigned only to the exact command/test and environment that produced evidence.
+- Mocked Gemini tests do not prove live API access or audio quality.
+- Preview PNGs do not prove human visual acceptance or complete style-specific production rendering.
+- GitHub contract CI does not prove a full local test discovery run or actual Blender rendering.
+- Operator-reported workstation results are useful evidence but must remain attributed as local results until independently reproduced.
+- Overall product status remains NOT COMPLETE; no deployment, release or pilot is authorized by this QA record.
