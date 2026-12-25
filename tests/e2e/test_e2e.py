@@ -95,6 +95,10 @@ class EndToEndTests(unittest.TestCase):
         )
         self.assertEqual(packet["task_id"], "BRIEF_ANALYSIS")
         self.assertEqual(packet["schema_version"], "1.0.0")
+        self.assertEqual(
+            packet["schema_id"],
+            "https://cinematic-json-blender-studio.local/schema/production-1.0.0.json",
+        )
         self.assertIsNotNone(packet["prompt_template_hash"])
 
         # Validate a production JSON against schema + semantics
