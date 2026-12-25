@@ -114,7 +114,7 @@ class ProductionStandardsTests(unittest.TestCase):
                 )
                 self.assertEqual(style["id"], packet["style_id"])
                 self.assertEqual(output_format["id"], packet["format_id"])
-                self.assertEqual(8, len(packet["layers"]))
+                self.assertEqual(9, len(packet["layers"]))
 
     def test_incompatible_pair_fails_closed(self):
         with self.assertRaises(StandardsError):
@@ -173,7 +173,7 @@ class ProductionStandardsTests(unittest.TestCase):
             packet = json.loads(packet_output.read_text(encoding="utf-8"))
             self.assertIn("universal_constitution", prompt_text)
             self.assertIn("source-approved", prompt_text)
-            self.assertEqual("source-1", packet["layers"][6]["content"][0])
+            self.assertEqual("source-1", packet["layers"][7]["content"][0])
             self.assertTrue(packet["approval_required"])
 
     def test_cli_uses_registered_task_contract_without_custom_file(self):
