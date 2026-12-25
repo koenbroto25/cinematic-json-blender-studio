@@ -139,7 +139,7 @@ class MissionOrchestrator:
                       context_text: str, external_context_approved: bool, run_id: str) -> dict[str, Any]:
         if self.provider is None:
             raise MissionError("Nemotron provider is not configured")
-        envelope = task["envelope"]
+        envelope = task
         task_id = envelope["task_id"]
         self.runs.create_run(run_id, mission_id, task_id, approval_required=True)
         self.runs.transition(run_id, "ready", actor_id="studio-orchestrator")
