@@ -74,6 +74,89 @@ class StudioWindow:
             self.sources.heading(col, text=title)
             self.sources.column(col, width=width, anchor="w")
         self.sources.pack(fill="both", expand=True)
+        workflow = ttk.LabelFrame(tab, text="Manual LLM handoff — Kilo Code / VS Code", padding=8)
+        workflow.pack(fill="x", pady=(10, 0))
+        ttk.Label(workflow, text="Brief / task context").grid(row=0, column=0, sticky="nw")
+        self.brief = tk.Text(workflow, height=3, wrap="word")
+        self.brief.grid(row=0, column=1, sticky="ew", padx=8)
+        ttk.Button(workflow, text="Prepare Prompt", command=self.prepare_prompt).grid(row=0, column=2, padx=3)
+        self.run_id = tk.StringVar(value="")
+        ttk.Label(workflow, text="LLM run UUID").grid(row=1, column=0, sticky="w", pady=5)
+        ttk.Entry(workflow, textvariable=self.run_id).grid(row=1, column=1, sticky="ew", padx=8)
+        ttk.Button(workflow, text="Import Response", command=self.import_response).grid(row=1, column=2, padx=3)
+        decisions = ttk.Frame(workflow)
+        decisions.grid(row=2, column=1, sticky="w", pady=5)
+        for decision in ("APPROVE", "REQUEST_REVISION", "REJECT"):
+            ttk.Button(decisions, text=decision.replace("_", " ").title(),
+                       command=lambda value=decision: self.decide_run(value)).pack(side="left", padx=3)
+        workflow.columnconfigure(1, weight=1)
+
+    def prepare_prompt(self) -> None:
+        if not self.project:
+            self.status.set("Create or open a project before preparing an LLM prompt.")
+            return
+        brief = self.brief.get("1.0", "end-1c").strip()
+        if not brief:
+            self.status.set("Enter a brief/task context first.")
+            return
+        output = self.project.root / "sources" / "prompts" / "brief-analysis-prompt.txt"
+        command = [sys.executable, "-m", "cinematic_studio", "agent-prepare",
+                   "--project", str(self.project.root), "--brief", brief, "--output", str(output)]
+        try:
+            result = subprocess.run(command, capture_output=True, text=True, timeout=30, shell=False)
+            if result.returncode != 0:
+                raise RuntimeError(result.stderr or result.stdout)
+            payload = json.loads(result.stdout)
+            self.run_id.set(payload["run_id"])
+            messagebox.showinfo("Prompt ready", f"Prompt saved to:\\n{output}\\n\\nOpen this file in Kilo Code/VS Code and run the prompt manually.")
+            self.status.set(f"Manual LLM run prepared: {payload['run_id']}")
+        except (OSError, subprocess.SubprocessError, RuntimeError, json.JSONDecodeError, KeyError) as exc:
+            messagebox.showerror("Prompt preparation failed", str(exc))
+
+    def import_response(self) -> None:
+        if not self.project or not self.run_id.get().strip():
+            self.status.set("Open a project and provide the LLM run UUID first.")
+            return
+        response = filedialog.askopenfilename(title="Select saved LLM response", filetypes=[("JSON response", "*.json"), ("Text", "*.txt"), ("All files", "*.*")])
+        if not response:
+            return
+        command = [sys.executable, "-m", "cinematic_studio", "agent-import",
+                   "--project", str(self.project.root), "--run-id", self.run_id.get().strip(),
+                   "--response", response]
+        try:
+            result = subprocess.run(command, capture_output=True, text=True, timeout=30, shell=False)
+            if result.stdout:
+                self.log.insert("end", result.stdout + "\\n")
+            if result.returncode not in (0, 1):
+                raise RuntimeError(result.stderr or result.stdout)
+            self.status.set("LLM response imported. Review validation results before deciding.")
+        except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
+            messagebox.showerror("Response import failed", str(exc))
+
+    def decide_run(self, decision: str) -> None:
+        if not self.project or not self.run_id.get().strip():
+            self.status.set("Open a project and provide the LLM run UUID first.")
+            return
+        note = ""
+        if decision != "APPROVE":
+            note = simpledialog.askstring("Human decision note", "Enter the revision/rejection reason:") or ""
+            if not note.strip():
+                self.status.set("A reason is required for revision or rejection.")
+                return
+        if decision == "APPROVE" and not messagebox.askyesno("Confirm human approval", "Approve this imported LLM task response? This does not approve a final Production JSON render."):
+            return
+        command = [sys.executable, "-m", "cinematic_studio", "agent-decide",
+                   "--project", str(self.project.root), "--run-id", self.run_id.get().strip(),
+                   "--decision", decision, "--note", note]
+        try:
+            result = subprocess.run(command, capture_output=True, text=True, timeout=30, shell=False)
+            if result.returncode != 0:
+                raise RuntimeError(result.stderr or result.stdout)
+            self.status.set(f"LLM run decision recorded: {decision}")
+            self.log.insert("end", result.stdout + "\\n")
+        except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
+            messagebox.showerror("Decision failed", str(exc))
+
 
     def _build_production_tab(self) -> None:
         tab = self.production_tab
