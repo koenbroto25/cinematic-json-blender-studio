@@ -19,6 +19,7 @@ from cinematic_studio.core.project import create_project, open_project  # noqa: 
 from cinematic_studio.core.schema import ProductionContract  # noqa: E402
 from cinematic_studio.ai.prompts import PromptComposer, ResponseImporter  # noqa: E402
 from cinematic_studio.ai.workflow import AgentRunStore  # noqa: E402
+from cinematic_studio.ai.standards import get_task_contract  # noqa: E402
 from cinematic_studio.renderers.blender_worker import BlenderWorker, BlenderJob  # noqa: E402
 from cinematic_studio.renderers.svg_renderer import SVGRenderer, SVGFrame  # noqa: E402
 from cinematic_studio.timeline import Timeline, Scene, Shot  # noqa: E402
@@ -73,7 +74,12 @@ def cmd_compose_layered_prompt(args: argparse.Namespace) -> int:
     """Compose a versioned standards-layered prompt for manual Kilo Code use."""
     schema_path = REPO_ROOT / "schemas" / "tasks" / "brief-analysis.schema.json"
     composer = PromptComposer(schema_path)
-    task_contract = json.loads(Path(args.task_contract).read_text(encoding="utf-8"))
+    if args.task_id:
+        task_contract = get_task_contract(args.task_id, args.task_version)
+    elif args.task_contract:
+        task_contract = json.loads(Path(args.task_contract).read_text(encoding="utf-8"))
+    else:
+        raise ValueError("Provide either --task-id or --task-contract")
     approved_context = (
         json.loads(Path(args.context).read_text(encoding="utf-8"))
         if args.context else {}
@@ -285,7 +291,9 @@ def main() -> None:
     p.add_argument("--production-type", required=True)
     p.add_argument("--style", required=True)
     p.add_argument("--format", required=True)
-    p.add_argument("--task-contract", required=True)
+    p.add_argument("--task-contract", default=None, help="Path to a custom versioned task contract JSON")
+    p.add_argument("--task-id", default=None, help="Use a registered visual-production task contract")
+    p.add_argument("--task-version", default=None, help="Exact registered task contract version")
     p.add_argument("--context", default=None, help="Optional JSON object of approved project context")
     p.add_argument("--references", default=None, help="Optional JSON array of source reference IDs")
     p.add_argument("--output", required=True, help="Output plain-text prompt for manual Kilo Code use")
