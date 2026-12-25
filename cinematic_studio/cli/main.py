@@ -262,11 +262,8 @@ def _project_output_format(project_root: str | None) -> dict[str, object] | None
 
 
 def _gemini_key_by_slot(slot: int):
-    keys, duplicates = inspect_api_keys()
-    selected = next((item for item in keys if item.slot == slot), None)
-    if selected is None:
-        raise ValueError(f"GOOGLE_API_KEY_{slot} is not configured or is a duplicate slot")
-    return selected
+    from cinematic_studio.audio.gemini_config import get_api_key_by_slot
+    return get_api_key_by_slot(slot)
 
 
 def cmd_list_tts_options(args: argparse.Namespace) -> int:
