@@ -28,9 +28,19 @@ class ToolGateway:
     TEST_PROFILES = {
         "contracts": ["tests/test_agent_contracts.py", "tests/test_agent_runtime_safety.py"],
         "ai": ["tests/test_nemotron_provider.py", "tests/test_mission_orchestrator.py"],
-        "blender": ["tests/test_blender_adapter.py", "tests/test_blender_worker.py"],
+        "assets": ["tests/test_asset_catalog.py", "tests/test_polyhaven_provider.py",
+                   "tests/test_asset_scene_composer.py"],
+        "qa": ["tests/test_render_quality.py", "tests/test_product_acceptance.py"],
+        "control_center": ["tests/test_control_center.py"],
+        "blender": ["tests/test_blender_adapter.py", "tests/test_blender_worker.py",
+                    "tests/test_asset_scene_composer.py"],
         "full": ["tests/test_contract.py", "tests/test_ai_workforce.py",
-                 "tests/test_agent_contracts.py", "tests/test_agent_runtime_safety.py"],
+                 "tests/test_agent_contracts.py", "tests/test_agent_runtime_safety.py",
+                 "tests/test_nemotron_provider.py", "tests/test_mission_orchestrator.py",
+                 "tests/test_tool_gateway.py", "tests/test_asset_catalog.py",
+                 "tests/test_polyhaven_provider.py", "tests/test_asset_scene_composer.py",
+                 "tests/test_render_quality.py", "tests/test_control_center.py",
+                 "tests/test_product_acceptance.py"],
     }
     SECRET_PATTERNS = (
         re.compile(r"(?i)(api[_-]?key|secret|password|token)\s*[:=]\s*['\"][^'\"]{8,}"),
