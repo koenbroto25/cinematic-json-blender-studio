@@ -293,3 +293,32 @@ Parallelize independent analysis and implementation only after interfaces are de
 Implemented in `main`: runtime semantic validator moved to `cinematic_studio/core/semantic.py` (legacy test shim retained); Kilo Code-only Brief Analyzer prompt; task contract `schemas/tasks/brief-analysis.schema.json`; robust JSON response importer; local atomic run store with response SHA-256, validation state, explicit human decisions and dependency stale propagation; CLI commands `agent-prepare`, `agent-import`, `agent-decide`; operator guide `docs/AI_WORKFORCE_KILOCODE.md`; AI Workforce regression tests. No model API, Docker, database, cloud GPU, UI or renderer automation added.
 
 CI run `51702141479` on code/workflow SHA `5300ccded3b94d17c5b0be4c0c2426a7534f2035`: all three jobs PASS (`production-contract`, `windows-contract`, `svg-ffmpeg-smoke`). Production and Windows jobs each ran 66 tests, including `tests/test_ai_workforce.py`; SVG/FFmpeg smoke passed 24 frames at 1920×1080/24fps and H.264/yuv420p output. Earlier run `51702014641` exposed one prompt-wording assertion failure; fixed in `bad3b22` and the superseding full run is green. Real Kilo Code/Nemotron evaluation remains NOT RUN until laptop sync and user-run model invocation. AI Workforce v1 repo implementation and CI gates are complete; local model/operator acceptance remains pending.
+
+
+## 16. Layered Production Standards and Prompt System — 2026-12-25
+
+This workstream is now an explicit prerequisite for expanding the AI Workforce beyond the current Brief Analyzer. The standards are normative; Nemotron/Kilo Code implements and tests them but must not invent or redefine product rules.
+
+### Standards architecture
+- [x] Define precedence: Universal Production Constitution → production-type standard → style profile → task contract → approved project context → evaluation rubric.
+- [x] Define the universal source-integrity, product-boundary, safety, declarative-output and human-approval rules in the Technical Architecture.
+- [x] Define production-type standards for 3D, 2D, hybrid, data/diagram, typography and multi-format outputs.
+- [x] Define the required contract fields and IDs for all eight core style profiles.
+- [x] Define revision lineage requirements and immutable parent/child behavior.
+- [x] Define universal, adversarial, style, format, revision and CI acceptance criteria.
+- [ ] Review this standards specification against the complete current implementation and resolve any conflicts before coding.
+
+### Implementation sequence
+- [ ] **PS1 — Standards registry:** create machine-readable, versioned Constitution, production-type standards, eight style profiles, compatibility matrix and evaluation rubrics. Preserve existing style IDs/names and renderer behavior.
+- [ ] **PS2 — Task contract registry:** add independently versioned task contracts and schemas; retain Brief Analyzer compatibility and keep canonical Production JSON reserved for its builder.
+- [ ] **PS3 — Layered Prompt Composer:** compose ordered layers, enforce precedence/compatibility, display layer versions and hash the complete payload.
+- [ ] **PS4 — Revision lineage:** add immutable parent/child runs, revision number, parent response hash and exact human note; revise/import/approve only the child. Preserve existing run-history readability.
+- [ ] **PS5 — Automated prompt QA:** universal compliance, adversarial fixtures, style/production-type matrix, hash sensitivity and lifecycle tests.
+- [ ] **PS6 — Real Nemotron acceptance:** run all supported style/format prompt fixtures manually through Kilo Code on the target laptop; record raw hashes, validation, reviewer notes and decisions. Do not claim mock tests as real model acceptance.
+- [ ] **PS7 — Regression and release gate:** full Linux/Windows/renderer CI, CLI checks, local workflow acceptance and owner review.
+
+### Status and evidence discipline
+- Documentation standards defined in this commit; implementation status remains NOT STARTED until code and tests exist.
+- The previous Brief Analyzer's valid model response was imported and placed in REVIEW_REQUIRED with zero schema errors. A subsequent human REQUEST_REVISION was recorded. Nemotron produced a revised response, but its field structure differed from the current strict Brief Analyzer contract; therefore the revised output is NOT ACCEPTED and must be re-prompted/reformatted against the active task schema.
+- Current implementation limitation remains: revision decisions are recorded, but the CLI/store do not yet create a linked revision child run or automatically carry forward the parent prompt, response and human note. Do not treat a manual second Kilo Code response as a completed revision lifecycle.
+- The laptop has previously been observed at commit `945122a25d242087e4062202e5040a533b90dbc7`; after these commits, synchronize from `main` before any further local implementation/model testing.
