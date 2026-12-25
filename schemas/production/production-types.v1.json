@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "production-types-v1.0.0",
+  "version": "1.0.0",
+  "types": [
+    {
+      "id": "cinematic_3d",
+      "name": "3D cinematic",
+      "compatible_style_kinds": [
+        "3d",
+        "hybrid"
+      ],
+      "requirements": [
+        "scene_purpose",
+        "spatial_hierarchy",
+        "camera_intent",
+        "lighting",
+        "materials",
+        "animation",
+        "continuity",
+        "render_constraints"
+      ]
+    },
+    {
+      "id": "illustrated_2d",
+      "name": "2D illustrated motion",
+      "compatible_style_kinds": [
+        "2d",
+        "hybrid"
+      ],
+      "requirements": [
+        "illustration_grammar",
+        "layer_order",
+        "exact_labels",
+        "motion_path",
+        "safe_areas",
+        "legibility"
+      ]
+    },
+    {
+      "id": "hybrid_2d_3d",
+      "name": "Hybrid 2D/3D",
+      "compatible_style_kinds": [
+        "hybrid"
+      ],
+      "requirements": [
+        "layer_ownership",
+        "shared_frame_clock",
+        "coordinate_conventions",
+        "alpha_color_contract",
+        "occlusion",
+        "compositing_order"
+      ]
+    },
+    {
+      "id": "data_diagram",
+      "name": "Data and diagram visualization",
+      "compatible_style_kinds": [
+        "2d",
+        "hybrid"
+      ],
+      "requirements": [
+        "source_bound_values",
+        "units",
+        "scales",
+        "legend_semantics",
+        "exact_labels",
+        "no_invented_data"
+      ]
+    },
+    {
+      "id": "typography_editorial",
+      "name": "Typography and editorial",
+      "compatible_style_kinds": [
+        "2d",
+        "hybrid"
+      ],
+      "requirements": [
+        "exact_text",
+        "hierarchy",
+        "reading_order",
+        "font_provenance",
+        "safe_areas",
+        "contrast",
+        "text_timing"
+      ]
+    },
+    {
+      "id": "multi_format",
+      "name": "Multi-format output variant",
+      "compatible_style_kinds": [
+        "2d",
+        "3d",
+        "hybrid"
+      ],
+      "requirements": [
+        "canonical_content_parity",
+        "crop_safe_regions",
+        "reflow_rules",
+        "per_format_technical_profile"
+      ]
+    }
+  ]
+}
