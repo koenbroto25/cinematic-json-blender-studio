@@ -163,6 +163,11 @@ class StyleProfileIntegrationTests(unittest.TestCase):
         self.assertEqual(ids, set(EXPECTED_PROFILE_IDS))
 
 
+class HybridLayerRegressionTests(unittest.TestCase):
+    def test_hybrid_profile_reports_both_layers(self):
+        info = get_profile_integration("hybrid_data_storytelling")
+        self.assertEqual(info["visual_layers"], ["blender_3d", "svg_2d"])
+
 class StyleProfileFixtureTests(unittest.TestCase):
     """Tests style profile fixture files."""
 
