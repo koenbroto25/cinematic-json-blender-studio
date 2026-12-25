@@ -136,12 +136,11 @@ class MissionOrchestrator:
         return ready
 
     def _dispatch_one(self, mission_id: str, task: dict[str, Any],
-                      context_text: str, external_context_approved: bool) -> dict[str, Any]:
+                      context_text: str, external_context_approved: bool, run_id: str) -> dict[str, Any]:
         if self.provider is None:
             raise MissionError("Nemotron provider is not configured")
         envelope = task["envelope"]
         task_id = envelope["task_id"]
-        run_id = envelope["correlation_id"]
         self.runs.create_run(run_id, mission_id, task_id, approval_required=True)
         self.runs.transition(run_id, "ready", actor_id="studio-orchestrator")
         self.runs.transition(run_id, "running", actor_id=envelope["assigned_agent_id"])
@@ -193,8 +192,11 @@ class MissionOrchestrator:
         if not selected:
             return record
         context_by_task = context_by_task or {}
+        if any(context_by_task.get(task_id) for task_id in selected) and not external_context_approved:
+            raise MissionError("Non-empty project context requires explicit approval before hosted inference")
         for task_id in selected:
             task = record["tasks"][task_id]
+            task["attempt"] = int(task.get("attempt", 0)) + 1
             task["state"] = "running"
             task["review"] = "pending"
         record["updated_at"] = _now()
@@ -203,7 +205,9 @@ class MissionOrchestrator:
         with ThreadPoolExecutor(max_workers=capacity) as pool:
             futures = {
                 pool.submit(self._dispatch_one, mission_id, record["tasks"][task_id]["envelope"],
-                            context_by_task.get(task_id, ""), external_context_approved): task_id
+                            context_by_task.get(task_id, ""), external_context_approved,
+                            (record["tasks"][task_id]["envelope"]["correlation_id"] if record["tasks"][task_id]["attempt"] == 1
+                             else record["tasks"][task_id]["envelope"]["correlation_id"] + "-rev-" + str(record["tasks"][task_id]["attempt"]))): task_id
                 for task_id in selected
             }
             for future in as_completed(futures):
