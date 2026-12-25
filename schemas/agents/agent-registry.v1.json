@@ -1,0 +1,17 @@
+{
+ "registry_version":"1.0.0",
+ "agents":[
+  {"agent_id":"studio_orchestrator","display_name":"Studio Orchestrator","capabilities":["mission.plan","dag.validate","run.monitor"],"allowed_operations":["mission.read","task.dispatch","task.cancel","run.inspect"],"workspace_access":"mission_control","max_parallel_tasks":4},
+  {"agent_id":"technical_planner","display_name":"Technical Planner","capabilities":["mission.plan","dag.validate"],"allowed_operations":["repository.read","mission.read","run.inspect"],"workspace_access":"read_only","max_parallel_tasks":2},
+  {"agent_id":"python_engineer","display_name":"Python Platform Engineer","capabilities":["python.implement","tests.design"],"allowed_operations":["repository.read","patch.propose","tests.run"],"workspace_access":"scoped_patch","max_parallel_tasks":2},
+  {"agent_id":"blender_engineer","display_name":"Blender Python Engineer","capabilities":["blender.implement","scene.compose"],"allowed_operations":["repository.read","patch.propose","tests.run","blender.scene.validate"],"workspace_access":"scoped_patch","max_parallel_tasks":2},
+  {"agent_id":"asset_lifecycle","display_name":"Asset Library & Licensing","capabilities":["asset.curate","asset.license.review"],"allowed_operations":["asset.catalog.search","asset.metadata.read","asset.install.stage"],"workspace_access":"asset_staging","max_parallel_tasks":2},
+  {"agent_id":"scene_composer","display_name":"3D Scene Composer","capabilities":["scene.compose","visual.direct"],"allowed_operations":["repository.read","blender.scene.validate","asset.metadata.read"],"workspace_access":"read_only","max_parallel_tasks":2},
+  {"agent_id":"animation_camera_director","display_name":"Animation & Camera Director","capabilities":["animation.direct","visual.direct"],"allowed_operations":["repository.read","blender.scene.validate"],"workspace_access":"read_only","max_parallel_tasks":2},
+  {"agent_id":"test_qa","display_name":"Test & Render QA","capabilities":["tests.design","qa.evaluate"],"allowed_operations":["repository.read","tests.run","blender.scene.validate","qa.report"],"workspace_access":"test_execution","max_parallel_tasks":2},
+  {"agent_id":"security_reviewer","display_name":"Security & Code Review","capabilities":["security.review"],"allowed_operations":["repository.read","security.scan","qa.report"],"workspace_access":"read_only","max_parallel_tasks":2},
+  {"agent_id":"documentation_roadmap","display_name":"Documentation & Roadmap","capabilities":["docs.maintain"],"allowed_operations":["repository.read","docs.propose"],"workspace_access":"documentation_patch","max_parallel_tasks":1},
+  {"agent_id":"visual_art_director","display_name":"Visual Art Director","capabilities":["visual.direct"],"allowed_operations":["repository.read","blender.scene.validate"],"workspace_access":"read_only","max_parallel_tasks":2},
+  {"agent_id":"storyboard_editorial","display_name":"Storyboard & Editorial","capabilities":["storyboard.plan"],"allowed_operations":["repository.read","mission.read"],"workspace_access":"read_only","max_parallel_tasks":2}
+ ]
+}
