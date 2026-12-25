@@ -53,6 +53,7 @@ class ToolGatewayTests(unittest.TestCase):
         self.gateway._run_tests = lambda profile: {"status": "passed", "returncode": 0, "command_profile": profile}
         result = self.gateway.execute(request("tests.run", ["tests"], {"profile": "contracts"}))
         self.assertEqual("passed", result["status"])
+        strict_gateway = ToolGateway(self.root)
         with self.assertRaises(ToolGatewayError):
-            self.gateway._run_tests("arbitrary-command")
+            strict_gateway.execute(request("tests.run", ["tests"], {"profile": "arbitrary-command"}))
 
