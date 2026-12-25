@@ -196,6 +196,8 @@ class StudioWindow:
         self.resume_button.pack(side="left", padx=3)
         self.cancel_button = ttk.Button(controls, text="Cancel", command=self.cancel, state="disabled")
         self.cancel_button.pack(side="left", padx=3)
+        ttk.Button(controls, text="Generate Gemini Narration", command=self.generate_gemini_narration).pack(side="left", padx=3)
+        ttk.Button(controls, text="Open Reviewed WAV", command=self.open_reviewed_audio).pack(side="left", padx=3)
         self.job_id = tk.StringVar(value="")
         ttk.Label(tab, text="Job UUID (optional; required to retry a specific failed job):").grid(row=len(rows)+1, column=0, sticky="w", pady=5)
         ttk.Entry(tab, textvariable=self.job_id).grid(row=len(rows)+1, column=1, sticky="ew", padx=8)
@@ -413,6 +415,36 @@ class StudioWindow:
             self.process.terminate()
             self.status.set("Cancellation requested. The job will be marked failed if interrupted; retry uses a fresh isolated attempt.")
 
+    def generate_gemini_narration(self) -> None:
+        transcript = filedialog.askopenfilename(title="Select approved narration transcript", filetypes=[("Text", "*.txt"), ("All files", "*.*")])
+        if not transcript:
+            return
+        output = filedialog.asksaveasfilename(title="Save generated WAV", defaultextension=".wav", filetypes=[("WAV audio", "*.wav")])
+        if not output:
+            return
+        env_file = filedialog.askopenfilename(title="Select local .env file (optional)", filetypes=[("Environment file", ".env"), ("All files", "*.*")])
+        command = [sys.executable, "-m", "cinematic_studio", "gemini-narrate", "--text-file", transcript, "--output", output, "--manifest", str(Path(output).with_suffix(".tts-manifest.json"))]
+        if env_file:
+            command.extend(["--env-file", env_file])
+        self.status.set("Gemini TTS generation started. A random configured credential is selected for this generation; keys are never shown.")
+        self.cancel_button.configure(state="normal")
+        threading.Thread(target=self._run, args=(command,), daemon=True).start()
+
+    def open_reviewed_audio(self) -> None:
+        path = self.fields["audio"].get().strip()
+        if not path or not Path(path).is_file():
+            path = filedialog.askopenfilename(title="Select WAV to review", filetypes=[("WAV audio", "*.wav")])
+        if not path:
+            return
+        try:
+            if sys.platform == "win32":
+                import os
+                os.startfile(path)
+            else:
+                subprocess.Popen(["xdg-open", path], shell=False)
+            self.status.set("Opened audio in the system player. Human listening approval remains your decision.")
+        except OSError as exc:
+            messagebox.showerror("Could not open audio", str(exc))
     def close(self) -> None:
         if self.process is not None and self.process.poll() is None:
             if not messagebox.askyesno("Render is running", "Terminate the active render and close?"):
