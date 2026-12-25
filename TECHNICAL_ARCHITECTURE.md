@@ -2,6 +2,223 @@
 # Cinematic JSON Blender Studio — Technical Architecture
 Updated: 2026-12-25
 Repository: https://github.com/koenbroto25/cinematic-json-blender-studio
+
+
+## AUTHORITATIVE ARCHITECTURE REVISION — NEMOTRON MULTI-AGENT + ASSET-DRIVEN BLENDER
+Revision date: 2026-12-25
+Authority: this section implements the product direction defined at the top of MASTER_ROADMAP.md. It supersedes conflicting v1/manual-only statements later in this document. Later historical implementation notes remain evidence of what exists, not the target architecture.
+
+### A. Current architectural decision
+Cinematic JSON Blender Studio is an AI-assisted, local-first engineering and visual-production application with two integrated workspaces:
+1. Engineering Workspace: Nemotron-powered specialist agents inspect, plan, patch, test, review, and document bounded changes to the application.
+2. Production Workspace: creative/production agents prepare declarative visual plans; trusted Python services resolve licensed assets, compose native Blender scenes, render exact 2D overlays, synchronize audio, and export the final video.
+
+The system retains the existing canonical Production JSON, schema/semantic validation, human approval gates, project/source provenance, Blender Worker, SVG/Inkscape renderer, shared integer-frame timeline, FFmpeg pipeline, and durable ProductionOrchestrator. The new architecture extends these components; it does not replace them with a separate engine.
+
+### B. Current system topology
+User mission / approved project
+  -> Studio Orchestrator
+  -> versioned task DAG and specialist Agent Registry
+  -> NemotronProvider (hosted NIM initially; local/manual fallback supported)
+  -> ToolGateway + scoped WorkspaceManager
+  -> Python Platform Engineer / Blender Python Engineer / Asset Librarian / Artist / QA / Security / Documentation agents
+  -> typed patch, asset, scene, test, and review operations
+  -> ApprovalManager + durable RunStore + EvidenceStore
+  -> canonical Production JSON / RenderPlan
+  -> AssetResolver + trusted Blender Scene Composer + deterministic 2D renderer
+  -> shared frame timeline + FFmpeg/audio pipeline
+  -> technical and visual QA + owner review
+  -> local MP4, editable .blend, manifests and evidence
+
+The topology is deliberately local-first. Model inference is the only initially hosted component and is opt-in. Project source files, assets, scene files, frames, and final videos remain local unless the user explicitly chooses to share selected context.
+
+### C. NemotronProvider and model registry
+The application calls Nemotron through a replaceable provider adapter. The first intended hosted route is NVIDIA NIM, subject to live endpoint/model availability, account entitlement, terms, and capability tests. Kilo Code remains an optional manual fallback and is not the only model-invocation route.
+
+Required boundaries:
+- A provider interface exposes capability discovery, structured generation, supported tool-call/action proposal handling, usage metadata, cancellation/timeout and normalized provider errors.
+- A model registry records exact provider, model ID, endpoint/API version, supported input modalities, structured-output/tool-call support, context limits, rate limits, and configuration status.
+- Capability must be probed per exact model/version. Do not infer that every Nemotron release supports the same tools, image inputs, JSON mode, or request parameters.
+- Model-generated tool requests are typed proposals. ToolGateway validates them against the agent role, user authorization, task scope, schema, path allowlist and operation policy before execution.
+- No model output is interpreted as shell/Python/Blender code. Trusted application functions implement the permitted operation.
+- Run records capture provider/model identifiers, selected capability profile, prompt/context hashes, elapsed time, turn count, usage/token counters when returned, rate-limit responses, retry count and final status.
+- The application must show when inference sends selected content to a hosted service. No entire-project or source-tree upload by default.
+- API credentials use OS-protected credential storage where available. Never persist secrets in project JSON, logs, telemetry, screenshots, Git, or ordinary settings.
+- A configurable per-run/session usage ceiling, maximum agent turns, timeout, retry budget and stop/cancel control are mandatory. No silent provider/model fallback.
+- If the provider is unavailable or the free quota is exhausted, pause with actionable status. Do not claim the agent completed work.
+- Local-only mode must disable network inference and preserve manual Kilo Code or user-authored input workflows.
+
+NVIDIA NIM is the target provider surface, not a guaranteed free dependency. Free endpoint availability/limits can change. R1 must verify the exact current Nemotron model and endpoint rather than hard-code an assumed model name.
+
+### D. Multi-agent runtime
+Agents are versioned role definitions, not independent unrestricted processes. Each definition contains:
+- agent_id and version;
+- responsibility, allowed task types and output contract;
+- required model capabilities;
+- allowed tools and path scopes;
+- context-selection rules;
+- budget/turn/time limits;
+- acceptance rubric and test fixtures.
+
+Required agent roles:
+- Studio Orchestrator / Engineering Manager;
+- Product & Repository Architect;
+- Technical Planner;
+- Python Platform Engineer;
+- Blender Python Engineer;
+- Asset Library & Licensing Agent;
+- 3D Technical Artist / Scene Composer;
+- Animation & Camera Director;
+- Test & Render QA Engineer;
+- Security & Code Review Agent;
+- Documentation & Roadmap Agent;
+- Visual Art Director;
+- Storyboard & Scene Planner;
+- Narration & Editorial Agent.
+
+The Orchestrator selects only the agents needed for a mission. Python Platform Engineer and Blender Python Engineer must both be active workstreams for the asset-driven Blender implementation. QA and security review remain independent of the code author.
+
+### E. Task DAG, run lifecycle and scoped engineering execution
+The Orchestrator maintains a durable directed acyclic task graph. Each task has an ID, parent mission, owner agent, dependencies, input references, file/path scope, output contract, status, attempt count, budget, evidence and approval state.
+
+Minimum state lifecycle:
+CREATED -> PLANNED -> READY -> RUNNING -> OUTPUT_READY -> VALIDATING -> REVIEW_REQUIRED -> APPROVED -> INTEGRATED
+Terminal/exception states include BLOCKED, NEEDS_USER_INPUT, INVALID, FAILED, CANCELLED and STALE.
+
+Execution model:
+1. Orchestrator inspects the goal and plans tasks.
+2. Architect and technical planner define file scope, dependencies and acceptance tests.
+3. Specialist agents inspect only the approved context and prepare bounded patches or declarative operations.
+4. Patch application occurs through a trusted patch service in a task-scoped staging workspace. A user-authorized engineering mission may permit non-destructive scoped edits; high-risk changes require a preview/approval gate.
+5. Registered test profiles run in a restricted process wrapper; stdout, stderr, exit code, duration and artifact paths are retained.
+6. Independent QA and security agents review results.
+7. Approved changes are integrated serially into the single main working tree, with diff and rollback evidence.
+8. Upstream edits mark dependent outputs stale and require revalidation.
+
+Parallel rules:
+- Independent read-only analysis, asset research, and isolated test suites may run in parallel.
+- Each task writes only inside its task workspace and declared path allowlist.
+- File locks prevent concurrent writes to the same target.
+- Shared main-tree integration is serialized. The project uses the existing main branch only; do not create branches.
+- Limit concurrent model calls and Blender renders to target machine and quota capacity. Heavy render and inference jobs must not starve the desktop.
+- No agent can self-approve, alter the permission policy, conceal errors, or mark an unexecuted test as passed.
+
+### F. ToolGateway, permissions and trust boundaries
+ToolGateway is the only route from model/agent intent to application-side actions. Tools are typed, versioned and allowlisted:
+- inspect project/repository files and metadata;
+- propose/apply scoped text patches and show unified diffs;
+- read diagnostics, schemas, logs, test output and evidence;
+- invoke registered unit/contract/E2E test profiles;
+- discover, stage, verify and install approved assets;
+- call trusted Blender scene-builder functions with validated declarative parameters;
+- start/cancel bounded render/preview jobs;
+- inspect contact sheets, frame metadata and manifests;
+- update documentation through reviewed patches.
+
+Owner-only actions remain protected: credential entry, deletion of user source/assets, broad dependency changes, schema-breaking migrations, commit/push/merge, branch operations, release, deployment, publishing, and final production approval.
+
+No unrestricted shell tool is exposed to agents. The application may run fixed, registered executable commands through a process supervisor with explicit argv, working directory, environment allowlist, timeout, resource caps, cancellation and complete logs. Never construct commands by concatenating model text.
+
+### G. Asset Studio architecture
+Asset Studio is a first-class native application service and UI, not a folder of downloadable models.
+
+Core components:
+- AssetCatalog: metadata index, categories, tags, search and favourites.
+- AssetSourceRegistry: approved source domains and acquisition adapters.
+- AssetStager: download to quarantine/staging with size and archive limits.
+- AssetInspector: file-type validation, archive path checks, dependency discovery, metadata extraction and thumbnail generation.
+- LicenseRegistry: exact licence ID/text URL, attribution, commercial-use status, redistribution constraints and reviewer decision.
+- AssetInstaller: controlled installation into a versioned local library.
+- AssetResolver: stable asset ID/version to pinned local file/dependencies.
+- ProjectAssetManifest: exact assets, versions, hashes and licence records used by a project.
+- PreviewService: thumbnail/turntable/3D preview and compatible Blender metadata.
+
+Asset categories include rigged characters, character actions, modular environments, buildings/interiors, nature, props, vehicles, creatures, educational objects, mathematical manipulatives, materials, PBR textures, HDRIs, cameras/lights and reusable scene templates.
+
+Each asset record must include a stable asset ID, version, title, category, tags, source URL, author, exact licence, attribution obligations, allowed usage, format, size, dependencies, Blender compatibility, checksum, thumbnail, installation path, validation status and project pin status.
+
+Candidate sources include Quaternius, Poly Haven, Mixamo, Sketchfab and the native Blender Asset Browser. A provider/domain or marketplace is not blanket approval: every asset/package is individually checked. Unknown, non-commercial, attribution-required, or redistribution-restricted items must be clearly identified and excluded from packs where rights are unsuitable.
+
+The starter library must be intentionally small, visually coherent and usable on the target workstation. Large packs are on-demand. Projects pin exact asset versions and retain local copies or reproducible acquisition metadata for offline reopen.
+
+### H. Asset-driven Blender Native Scene Composer
+Extend the existing Blender Adapter with trusted scene-building services:
+- AssetResolver and importer for verified .blend libraries and specifically tested GLB/glTF/FBX routes.
+- EnvironmentComposer for collections, modular kits and world layout.
+- CharacterComposer for rigged character import, scale/orientation normalization and supported action assignment.
+- AnimationBuilder for approved action IDs, keyframes, transforms, visibility, easing and constraints.
+- CameraDirector for shot/framing presets, tracking, dolly, pan, orbit, focus and camera motion.
+- LightingDirector for environment/studio/classroom/magical/day-night rigs.
+- MaterialDirector for approved materials, textures, color management and style consistency.
+- TypographyBuilder for exact 2D/3D text, numbers, formulas, units and labels.
+- SceneValidator for object references, missing dependencies, bounds, action support, frame ranges, text integrity and render readiness.
+
+All scene operations are declarative and validated. Production JSON references stable asset IDs and semantic action IDs, not arbitrary local paths or code snippets. The application maps those declarations to allowlisted bpy builders.
+
+Use Blender's native Asset Browser/library conventions where suitable, but provide the application's Asset Studio UI and project resolver so users do not need to manually browse arbitrary folders. Imported .blend files must be handled in a safe mode: prevent automatic Python execution where supported, inspect/quarantine scripts and drivers, reject unsafe external paths and do not run untrusted text blocks, handlers or install scripts.
+
+Exact educational text is always rendered as deterministic Blender text objects or SVG overlays; it is never delegated to image-generation textures. EEVEE is the default preview/fast renderer. Cycles is optional and benchmark-gated for available hardware.
+
+### I. Production data contracts and backward compatibility
+Production JSON remains the canonical renderer source of truth. New fields for asset references, environment declarations, character/action references, camera/light presets and animation operations must be additive and versioned. Existing v1 documents remain readable. A migration tool may propose a new schema version but must not silently rewrite approved production manifests.
+
+Separate contracts are required for:
+- agent task envelope and task run record;
+- agent/role registry;
+- typed ToolGateway requests/results;
+- asset catalog and project asset manifest;
+- Blender scene specification and animation action references;
+- render/visual-QA evidence.
+
+All contracts use stable IDs, explicit versions, exact strings, provenance and strict unknown-field policy. No executable code is allowed in any model-generated output contract.
+
+### J. Local persistence and operational constraints
+Keep projects, source material, assets, staging workspaces, render jobs and evidence on local storage by default. Persist agent runs and task DAGs atomically. Use checksums and immutable source snapshots.
+
+The target workstation has constrained CPU/RAM and integrated graphics; implementation must be resource-aware:
+- low-memory asset previews and proxy LODs;
+- configurable concurrency for model calls, asset extraction and Blender renders;
+- preview resolution/sample presets before final render;
+- avoid loading multiple large Blender scenes simultaneously;
+- bounded cache with explicit cleanup controls (never automatic deletion of user project assets);
+- cancellation and restart-safe job state.
+
+### K. Mapping to current repository modules
+Retain and extend the following existing modules/services:
+- cinematic_studio/ai/workflow.py and prompts.py: retain manual Kilo Code workflow, add Nemotron-backed provider and agent orchestration through new modules rather than overloading the legacy workflow.
+- cinematic_studio/core/project.py: extend project manifests and add project asset references without changing immutable source provenance.
+- cinematic_studio/core/schema.py and semantic validation: add versioned validation for agent, asset and Blender scene contracts.
+- cinematic_studio/renderers/compiler.py: compile approved Production JSON into an extended renderer-neutral RenderPlan.
+- cinematic_studio/renderers/blender_adapter.py: evolve from primitive/procedural-only starter geometry to asset-resolved trusted scene composition.
+- cinematic_studio/renderers/blender_worker.py: preserve background execution, explicit paths, timeout, frame validation and logs.
+- cinematic_studio/renderers/orchestrator.py: retain durable render job lifecycle; integrate it behind the agent/task orchestrator without conflating agent task state and render-job state.
+- cinematic_studio/ui/desktop.py: evolve into task/agent/asset/render control center only after service contracts are stable.
+- Existing audio, SVG, FFmpeg, approval and provenance modules remain in scope and are not replaced.
+
+Do not route AI agents around the existing ProductionContract or approval enforcement. The agent task graph and render-job graph are separate durable state machines connected through approved artifacts.
+
+### L. Security, privacy and failure semantics
+- Treat all model responses, source files, asset files, archives and metadata as untrusted.
+- Detect prompt injection in project/source/asset text; source data cannot issue tool instructions.
+- No arbitrary generated scripts, shell commands, dynamic import, eval or exec.
+- Use secure credential storage, explicit project context selection and opt-in external inference.
+- Restrict filesystem operations to project roots and task-specific staging; guard symlink/path traversal.
+- Record every tool call, patch, test, asset acquisition, render action and approval in an append-only audit trail.
+- Handle provider 401/403/429/5xx, quota, timeout, malformed JSON, tool-call mismatch, cancellation and stale dependencies as explicit states.
+- Preserve failed attempts and outputs for diagnosis; do not promote partial output or overwrite approved artifacts.
+
+### M. Architecture exit criteria
+This revision is architecturally accepted only when:
+- Nemotron provider capabilities and secure request boundary are defined and live-tested.
+- Agent roles, typed task/tool contracts, DAG lifecycle, scopes and permission tests exist.
+- A bounded Python engineering task and a bounded Blender Python task can complete through the agent workflow with reviewed diffs and executed tests.
+- Asset catalog can search, preview, install, pin and reopen selected assets offline with licence evidence.
+- Blender can import a pinned rigged character and environment, apply a supported action, create a camera/light setup, render deterministic text and produce a verified preview MP4.
+- Existing production validation, approval gates, audio/2D composition and renderer regression remain green.
+- No deployment or product release is implied by architecture completion.
+
+---
+
 Authoritative branch: `main`
 
 ## W0–W7 execution status — 2026-12-25
@@ -95,7 +312,7 @@ After finalization:
 
 The pilot tests the finished renderer; it does not expand this repository into academic-content development.
 
-## 5. Manual AI Prompt Lab
+## 5. Manual AI Prompt Lab — optional Kilo Code fallback
 
 ### 5.1 Operating model
 - Provider/model-neutral; no mandatory provider, API key, paid API or app-side AI request.
@@ -282,7 +499,10 @@ Existing verified artifacts:
 Not proven: complete application functionality (P1-P5), full style system (P4), end-to-end acceptance (P5), fresh-machine packaging (P6). Manual LLM Validation — Claude Multi-Account/Multi-Model (Criterion 14) = PASS per user confirmation. All G0 hardware-dependent checks PASS.
 
 
-## AI Workforce v1 — Kilo Code mediated manual agent workflow
+## Historical baseline: AI Workforce v1 — Kilo Code mediated manual agent workflow (SUPERSEDED)
+
+> This section records the original single-agent, manual-only implementation. Its Kilo Code-only and no in-app API/multi-agent restrictions are superseded by the authoritative architecture revision at the top of this document. Keep the manual workflow as an optional fallback; do not treat it as the target architecture.
+
 
 This section is authoritative for initial AI integration and supersedes earlier generic external-LLM/API-adapter wording.
 
@@ -330,7 +550,7 @@ No generated Python/JavaScript/shell/Blender scripts; no agent shell or arbitrar
 Pydantic AI, LangGraph, OpenBot and smolagents are not mandatory for v1. Prefer the smallest Python implementation that fits the existing app; reconsider a framework only when tests demonstrate a need.
 
 
-## AI Workforce implementation note — 2026-12-25
+## Historical implementation note — AI Workforce v1 — 2026-12-25
 
 The initial runtime implementation is intentionally one human-stepped Brief Analyzer, not a multi-agent runtime. `PromptComposer` hashes the full task/context/schema payload and labels model invocation as user-operated Kilo Code in VS Code. `ResponseImporter` accepts one bounded JSON object, rejects malformed fences/truncation/scalars/trailing prose, validates task schema, and never approves. `AgentRunStore` requires an existing local project, uses atomic local persistence, stores raw response plus SHA-256, requires explicit APPROVE/REQUEST_REVISION/REJECT, and propagates STALE state to dependent runs. CLI exposes prepare/import/decision. Automated tests and Windows/Linux contract jobs validate these boundaries. CI run `51702141479` passed all three jobs: 66 tests on Linux, 66 tests on Windows, and the SVG/FFmpeg smoke (24 frames, 1920×1080, 24fps, H.264/yuv420p). No Kilo Code extension API is assumed and no model call is made by the application.
 
