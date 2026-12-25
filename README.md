@@ -157,9 +157,13 @@ Specialized commands remain available: render-production-svg for SVG-only and re
 See [Installation Guide](docs/guides/installation.md), [NOTICE](NOTICE.md), and [Master Roadmap](MASTER_ROADMAP.md). Blender, Inkscape and FFmpeg are operator-installed tools; no third-party binaries are bundled.
 
 
-## Desktop operator shell
+## Desktop workspace
 
-A minimal local Tkinter desktop shell is available after editable installation with `cinematic-studio-gui`. It validates Production JSON, checks human approval flags, launches the unified render command without shell interpolation, displays process output, and allows process cancellation. It does not change approval flags or provide a resume checkpoint. Use a fresh frame directory for a clean rerun.
+A project-oriented local Tkinter desktop workspace is available after editable installation with `cinematic-studio-gui`. It supports project create/open, source import with SHA-256 provenance, Production JSON editing and validation, and launching the durable production orchestrator. The render workspace records job state, attempt directories and output provenance; a failed or interrupted job can be retried with the same job UUID in a fresh isolated attempt. Process cancellation is available. Human approvals remain explicit and read-only in the UI.
+
+## Durable production orchestration
+
+Use `cinematic-studio run-production --file production.json --workspace .studio-jobs --output build/final.mp4`. The command validates the schema/semantics and human approvals before starting external render tools, persists a job record, renders in a unique attempt directory, verifies a non-empty MP4, atomically promotes the final output, and records SHA-256 provenance. Supply `--job-id UUID` to name a job; use `--resume --job-id UUID` only for a failed or interrupted job with the same unchanged Production JSON and output destination. Each retry starts in a fresh attempt directory rather than trusting partial frames. Use `--inspect-job UUID --workspace .studio-jobs` to inspect state. The manual Kilo Code LLM handoff remains explicit; this command begins after a human-approved Production JSON exists.
 
 
 The procedural Blender adapter also selects a registered base geometry, material
