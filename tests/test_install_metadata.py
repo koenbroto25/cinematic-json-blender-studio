@@ -12,6 +12,7 @@ class InstallMetadataTests(unittest.TestCase):
         self.assertEqual("cinematic-json-blender-studio", metadata["project"]["name"])
         self.assertGreaterEqual(metadata["project"]["requires-python"], ">=3.13")
         self.assertIn("cinematic-studio", metadata["project"]["scripts"])
+        self.assertIn("cinematic-studio-gui", metadata["project"]["scripts"])
         self.assertIn("jsonschema==4.26.0", metadata["project"]["dependencies"])
         self.assertIn("Pillow==12.3.0", metadata["project"]["dependencies"])
 

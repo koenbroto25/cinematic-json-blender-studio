@@ -11,6 +11,8 @@ dependencies = ["jsonschema==4.26.0", "Pillow==12.3.0"]
 
 [project.scripts]
 cinematic-studio = "cinematic_studio.cli.main:main"
+cinematic-studio-gui = "cinematic_studio.ui.desktop:main"
 
 [tool.setuptools.packages.find]
 include = ["cinematic_studio*"]
+

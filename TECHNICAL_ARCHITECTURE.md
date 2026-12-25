@@ -569,3 +569,13 @@ This remains a first production backend, not a finished art-direction engine:
 scene geometry, motion grammar, camera grammar and materials are currently
 procedural baseline primitives. Full style-specific scene generation and
 real target-workstation visual acceptance remain separate work.
+
+
+## Desktop operator shell
+
+The optional Tkinter shell is a local operator interface over the same CLI
+pipeline. It validates schema/semantics and required approval flags, then
+constructs a subprocess argv list with shell=False. It does not mutate the
+manifest, make approval decisions, or interpret user/AI-provided scripts.
+Cancellation terminates the render process; the current implementation does
+not persist a resumable job checkpoint.

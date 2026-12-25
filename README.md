@@ -155,3 +155,8 @@ The command builds SVG base/overlay layers, renders Blender shots through a fixe
 Specialized commands remain available: render-production-svg for SVG-only and render-production-blender for Blender-only manifests. The unified command is the preferred route for mixed 2D/3D projects.
 
 See [Installation Guide](docs/guides/installation.md), [NOTICE](NOTICE.md), and [Master Roadmap](MASTER_ROADMAP.md). Blender, Inkscape and FFmpeg are operator-installed tools; no third-party binaries are bundled.
+
+
+## Desktop operator shell
+
+A minimal local Tkinter desktop shell is available after editable installation with `cinematic-studio-gui`. It validates Production JSON, checks human approval flags, launches the unified render command without shell interpolation, displays process output, and allows process cancellation. It does not change approval flags or provide a resume checkpoint. Use a fresh frame directory for a clean rerun.

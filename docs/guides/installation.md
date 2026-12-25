@@ -42,6 +42,7 @@ the application still resolves authoritative schemas from the repository.
     ffmpeg -version
     ffprobe -version
     cinematic-studio --help
+    cinematic-studio-gui
 
 If Blender or Inkscape is not on PATH, pass its executable path to the
 production CLI with --blender or --inkscape.
@@ -72,3 +73,7 @@ RAM. Start with low-resolution preview fixtures before long 1080p Cycles renders
 See NOTICE.md and docs/evidence/dependency-license-audit.md. No third-party
 binaries are bundled. The project licence, standalone installer, signed
 binaries, and redistribution approval remain open release gates.
+
+## Optional desktop operator shell
+
+Run `cinematic-studio-gui` on a Windows desktop with Tkinter available. It only validates the supplied manifest and launches the existing CLI; it cannot approve facts/storyboards/audio or resume a cancelled render. A cancelled run may leave partial frames, so select a fresh frames directory before rerunning.

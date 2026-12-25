@@ -549,3 +549,14 @@ No release, deployment, external account access or Kota Numeria pilot is authori
 - No external Blender, Inkscape or FFmpeg binaries are bundled.
 - Project licence, SBOM/lock, clean-machine install, signing and owner approval
   remain release blockers.
+
+
+## Desktop UI checks
+
+- Verify Tkinter UI source syntax on CI without opening a graphical display.
+- Test argv construction independently; all paths remain separate arguments
+  and subprocess shell execution is disabled.
+- On the target Windows machine, manually verify file dialogs, validation
+  states, render launch, output logs and cancellation.
+- A UI cancellation is not resumable. Use a fresh frames directory for a
+  clean subsequent render.

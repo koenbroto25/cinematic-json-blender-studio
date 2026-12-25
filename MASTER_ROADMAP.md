@@ -666,3 +666,18 @@ that run completes.
 - The project licence remains unselected. Third-party tools are not bundled.
 - No deployment, release, Kota Numeria pilot, external provider call, or
   human acceptance is implied by this implementation checkpoint.
+
+
+## W5 desktop operator shell — 2026-12-25
+
+- Added an optional Tkinter desktop shell with Production JSON validation,
+  read-only approval-gate inspection, path selection, render launch, output
+  log display and process cancellation.
+- The shell invokes the existing CLI with a distinct argv list and shell=False;
+  it never evaluates imported code or edits approval flags.
+- Cancellation is process termination only; resumable checkpoints and
+  percentage-level render progress are not implemented.
+- The GUI entry point is registered as cinematic-studio-gui. CI compiles the
+  UI module and tests argv construction without requiring a graphical display.
+- W5 remains PARTIAL: GUI workflow is a thin operator shell, not a full
+  storyboard editor, preview/review workspace or packaged desktop installer.
