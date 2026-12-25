@@ -437,7 +437,7 @@ Use a hybrid, low-footprint strategy:
 - Before import: inspect licence, attribution, file type, size, texture dependencies, compatibility, provenance and checksum.
 - No bulk downloads or assumed free AI generation. Unknown rights mean do not bundle/use in distributable output.
 
-Potential sources (not pre-approved dependencies): Poly Haven, Kenney, ambientCG, SVG Repo and Openverse. Audit each asset and licence individually.
+No external asset-source integrations are enabled. Keep asset intake local-only and require owner approval, licence evidence, checksum validation and safe-category validation.
 
 ## 9. Local project and job orchestration
 
