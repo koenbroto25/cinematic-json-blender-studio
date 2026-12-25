@@ -7,6 +7,8 @@ charts, tables, diagrams, and labels to RGBA PNG frames.
 from __future__ import annotations
 
 import hashlib
+import re
+import html
 import subprocess
 import tempfile
 from dataclasses import dataclass, field
@@ -69,6 +71,9 @@ class SVGRenderer:
 
         rendered = []
         for frame in frames:
+            if frame.width < 16 or frame.height < 16 or frame.width > 16384 or frame.height > 16384:
+                raise SVGError("SVG frame dimensions must be between 16 and 16384 pixels")
+            _validate_svg_document(frame.svg_content)
             svg_path = output_dir / f"frame_{frame.index:04d}.svg"
             png_path = output_dir / f"frame_{frame.index:04d}.png"
             svg_path.write_text(frame.svg_content, encoding="utf-8")
@@ -140,3 +145,23 @@ class SVGRenderer:
 {lines_svg}
 </svg>'''
         return SVGFrame(index=index, svg_content=svg, width=width, height=height)
+
+
+_FORBIDDEN_SVG = re.compile(
+    r"<\\s*(?:script|foreignObject|iframe|object|embed)\\b|"
+    r"<!\\s*(?:DOCTYPE|ENTITY)\\b|"
+    r"(?:href|xlink:href)\\s*=\\s*['\\\"]\\s*(?:https?:|file:|javascript:|//)",
+    re.IGNORECASE,
+)
+
+
+def _validate_svg_document(content: str) -> None:
+    """Reject active content and external resource references before Inkscape."""
+    if not isinstance(content, str) or not content.strip():
+        raise SVGError("SVG document must be a non-empty string")
+    if len(content.encode("utf-8")) > 10 * 1024 * 1024:
+        raise SVGError("SVG document exceeds the 10 MiB safety limit")
+    if _FORBIDDEN_SVG.search(content):
+        raise SVGError("SVG contains active content or an external resource reference")
+    if not re.search(r"<svg(?:\\s|>)", content, re.IGNORECASE):
+        raise SVGError("Input is not an SVG document")
