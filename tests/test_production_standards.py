@@ -72,6 +72,22 @@ class ProductionStandardsTests(unittest.TestCase):
         self.assertEqual(30, len(layer["content"]["voices"]))
         self.assertIn("NO_AUTOMATIC_CREDENTIAL_FALLBACK", layer["content"]["quota_policy"])
 
+    def test_audio_standards_define_timeline_and_secret_handling_policy(self):
+        from cinematic_studio.ai.standards import load_audio_standards
+        audio = load_audio_standards()
+        self.assertEqual(2, len(audio["model_ids"]))
+        self.assertEqual(30, audio["voice_count"])
+        self.assertTrue(audio["voiceover"]["preserve_long_silences"])
+        self.assertTrue(audio["voiceover"]["never_truncate_source_words"])
+        self.assertFalse(audio["credentials"]["values_may_be_logged"])
+        self.assertFalse(audio["credentials"]["values_may_be_committed"])
+        packet = compose_standard_layers(
+            production_type="cinematic_3d", style_id="cinematic_learning_world_3d",
+            format_id="landscape_1080p_24", task_contract=TASK,
+        )
+        layer = next(item for item in packet["layers"] if item["layer"] == "audio_standards")
+        self.assertTrue(layer["content"]["mix"]["human_listening_approval_required"])
+
     def test_registry_has_eight_unique_styles(self):
         styles = load_standards()["styles"]["profiles"]
         self.assertEqual(len(styles), 8)
