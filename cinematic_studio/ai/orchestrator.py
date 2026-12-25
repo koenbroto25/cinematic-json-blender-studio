@@ -124,6 +124,20 @@ class MissionOrchestrator:
 
     def ready_tasks(self, mission_id: str) -> list[str]:
         record = self._read(mission_id)
+        changed = False
+        for task_id, task in record["tasks"].items():
+            if task["state"] != "queued":
+                continue
+            dependencies = task["envelope"]["depends_on"]
+            if any(record["tasks"][dep]["state"] in {"failed", "cancelled", "blocked", "stale"}
+                   for dep in dependencies):
+                task["state"] = "blocked"
+                task["review"] = "blocked_by_dependency"
+                record["events"].append({"event": "task_blocked", "task_id": task_id, "at": _now()})
+                changed = True
+        if changed:
+            record["updated_at"] = _now()
+            self._write(self._path(mission_id), record)
         if record["fail_fast"] and any(t["state"] == "failed" for t in record["tasks"].values()):
             return []
         ready = []
@@ -134,6 +148,41 @@ class MissionOrchestrator:
             if all(record["tasks"][dep]["state"] == "approved" for dep in dependencies):
                 ready.append(task_id)
         return ready
+
+    def cancel_task(self, mission_id: str, task_id: str, *, reviewer_id: str, note: str) -> dict[str, Any]:
+        if not reviewer_id.strip() or not note.strip():
+            raise MissionError("Owner identity and cancellation note are required")
+        record = self._read(mission_id)
+        task = record["tasks"].get(task_id)
+        if not task or task["state"] not in {"queued", "review"}:
+            raise MissionError("Only queued or review-held tasks can be cancelled safely")
+        if task["state"] == "review" and task.get("run_id"):
+            self.runs.transition(task["run_id"], "cancelled", actor_id=reviewer_id,
+                                 actor_role="owner", owner_approved=True, note=note)
+        task["state"] = "cancelled"
+        task["review"] = "cancelled"
+        task["review_note"] = note
+        record["events"].append({"event": "task_cancelled", "task_id": task_id,
+                                 "reviewer_id": reviewer_id, "at": _now()})
+        record["updated_at"] = _now()
+        self._write(self._path(mission_id), record)
+        return record
+
+    def mark_task_stale(self, mission_id: str, task_id: str, *, reviewer_id: str, reason: str) -> dict[str, Any]:
+        if not reviewer_id.strip() or not reason.strip():
+            raise MissionError("Owner identity and stale reason are required")
+        record = self._read(mission_id)
+        task = record["tasks"].get(task_id)
+        if not task or task["state"] != "approved":
+            raise MissionError("Only an approved task can be invalidated as stale")
+        task["state"] = "stale"
+        task["review"] = "stale"
+        task["review_note"] = reason
+        record["events"].append({"event": "task_marked_stale", "task_id": task_id,
+                                 "reviewer_id": reviewer_id, "at": _now()})
+        record["updated_at"] = _now()
+        self._write(self._path(mission_id), record)
+        return record
 
     def _dispatch_one(self, mission_id: str, task: dict[str, Any],
                       context_text: str, external_context_approved: bool, run_id: str) -> dict[str, Any]:
