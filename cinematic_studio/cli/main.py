@@ -32,6 +32,7 @@ from cinematic_studio.ai.standards import get_task_contract, load_task_schema, l
 from cinematic_studio.renderers.blender_worker import BlenderWorker, BlenderJob  # noqa: E402
 from cinematic_studio.renderers.compiler import compile_production  # noqa: E402
 from cinematic_studio.renderers.production_runner import render_approved_svg_production  # noqa: E402
+from cinematic_studio.renderers.blender_adapter import render_approved_blender_production  # noqa: E402
 from cinematic_studio.renderers.svg_renderer import SVGRenderer, SVGFrame  # noqa: E402
 from cinematic_studio.timeline import Timeline, Scene, Shot  # noqa: E402
 from cinematic_studio.timeline.composer import Composer  # noqa: E402
@@ -112,6 +113,21 @@ def cmd_render_production_svg(args: argparse.Namespace) -> int:
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
 
+
+
+def cmd_render_production_blender(args: argparse.Namespace) -> int:
+    """Render an approved Blender-only Production JSON manifest to MP4."""
+    try:
+        production = json.loads(Path(args.file).read_text(encoding="utf-8"))
+        worker = BlenderWorker(args.blender) if args.blender else BlenderWorker()
+        report = render_approved_blender_production(
+            production, Path(args.frames_dir), Path(args.output), worker=worker,
+        )
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        print(json.dumps({"status": "failed", "error": str(exc)}, ensure_ascii=False, indent=2))
+        return 2
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0
 
 def cmd_validate_task_output(args: argparse.Namespace) -> int:
     try:
@@ -585,6 +601,14 @@ def main() -> None:
     p.add_argument("--output", required=True, help="Output MP4 path")
     p.add_argument("--inkscape", default=None, help="Optional Inkscape executable path")
     p.set_defaults(func=cmd_render_production_svg)
+
+    # Approved Blender-only production render and MP4 export
+    p = sub.add_parser("render-production-blender", help="Render approved Blender-only Production JSON to MP4")
+    p.add_argument("--file", required=True, help="Approved Production JSON input")
+    p.add_argument("--frames-dir", required=True, help="Intermediate Blender frame directory")
+    p.add_argument("--output", required=True, help="Output MP4 path")
+    p.add_argument("--blender", default=None, help="Optional Blender executable path")
+    p.set_defaults(func=cmd_render_production_blender)
 
     # validate intermediate visual-production task output
     p = sub.add_parser("validate-task-output", help="Validate a registered visual-production task result")
