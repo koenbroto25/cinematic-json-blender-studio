@@ -53,7 +53,7 @@ class AgentContractTests(unittest.TestCase):
 
     def test_permission_policy_has_complete_coverage_and_blocks_unapproved_asset_stage(self):
         policy = self.v.load_permission_policy()
-        self.assertEqual(14,len(policy["operations"]))
+        self.assertEqual(16,len(policy["operations"]))
         payload = {
             "request_id":"asset-stage-1","correlation_id":"mission-1","agent_id":"asset_lifecycle",
             "operation":"asset.install.stage",
