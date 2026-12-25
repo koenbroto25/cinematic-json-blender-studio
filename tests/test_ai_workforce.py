@@ -137,6 +137,31 @@ class AgentRunStoreTests(unittest.TestCase):
                 "valid": True, "data": {"summary": "overwrite"}, "errors": []
             })
 
+    def test_revision_chain_is_immutable_and_stales_descendants(self):
+        parent = self.store.create_run("BRIEF_ANALYSIS", self.packet)
+        self.store.import_response(parent["run_id"], '{"v":1}', {
+            "valid": True, "data": {"v": 1}, "errors": []
+        })
+        self.store.decide(parent["run_id"], "REQUEST_REVISION", "first revision")
+        child = self.store.create_revision_run(parent["run_id"], {
+            "task_id": "BRIEF_ANALYSIS", "prompt_template_hash": "b" * 64,
+            "correlation_id": "run-b",
+        }, "first revision")
+        self.store.import_response(child["run_id"], '{"v":2}', {
+            "valid": True, "data": {"v": 2}, "errors": []
+        })
+        self.store.decide(child["run_id"], "REQUEST_REVISION", "second revision")
+        child_before = self.store.get(child["run_id"]).copy()
+        grandchild = self.store.create_revision_run(child["run_id"], {
+            "task_id": "BRIEF_ANALYSIS", "prompt_template_hash": "c" * 64,
+            "correlation_id": "run-c",
+        }, "second revision")
+        self.assertEqual(2, grandchild["revision_number"])
+        self.assertEqual(child_before, self.store.get(child["run_id"]))
+        stale = self.store.mark_dependents_stale(parent["run_id"])
+        self.assertEqual({"run-b", "run-c"}, set(stale))
+        self.assertEqual("STALE", self.store.get(grandchild["run_id"])["status"])
+
     def test_revision_requires_human_request_and_note(self):
         parent = self.store.create_run("BRIEF_ANALYSIS", self.packet)
         with self.assertRaises(WorkflowError):
