@@ -131,6 +131,11 @@ class AgentRunStoreTests(unittest.TestCase):
         self.assertEqual(parent["raw_response_sha256"], child["parent_response_sha256"])
         self.assertEqual(parent_before, self.store.get(parent["run_id"]))
         self.assertEqual("READY", child["status"])
+        self.assertEqual("Add missing visual context", child["revision_note"])
+        with self.assertRaises(WorkflowError):
+            self.store.import_response(parent["run_id"], '{"summary":"overwrite"}', {
+                "valid": True, "data": {"summary": "overwrite"}, "errors": []
+            })
 
     def test_revision_requires_human_request_and_note(self):
         parent = self.store.create_run("BRIEF_ANALYSIS", self.packet)
@@ -148,6 +153,16 @@ class AgentRunStoreTests(unittest.TestCase):
                 "task_id": "BRIEF_ANALYSIS", "prompt_template_hash": "b" * 64,
                 "correlation_id": "run-b",
             }, " ")
+
+    def test_response_cannot_be_reimported_after_first_import(self):
+        run = self.store.create_run("BRIEF_ANALYSIS", self.packet)
+        self.store.import_response(run["run_id"], '{"ok":true}', {
+            "valid": True, "data": {"ok": True}, "errors": []
+        })
+        with self.assertRaises(WorkflowError):
+            self.store.import_response(run["run_id"], '{"ok":false}', {
+                "valid": True, "data": {"ok": False}, "errors": []
+            })
 
     def test_upstream_change_marks_dependents_stale(self):
         upstream = self.store.create_run("UPSTREAM", {**self.packet, "correlation_id": "up"})
