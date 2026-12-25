@@ -12,6 +12,7 @@ from cinematic_studio.renderers.blender_adapter import (
     BlenderAdapterError, build_blender_scene_script, render_blender_shots,
 )
 from cinematic_studio.renderers.compiler import compile_production
+from cinematic_studio.style.profiles import list_profiles
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = json.loads((ROOT / "tests/fixtures/production-valid-minimal.json").read_text(encoding="utf-8"))
@@ -40,6 +41,25 @@ class BlenderAdapterTests(unittest.TestCase):
         self.assertEqual(config, payload)
         self.assertIn("bpy.ops.render.render(animation=True)", script)
         self.assertNotIn("Title; __import__", script)
+
+
+    def test_all_registered_profiles_have_deterministic_blender_scene_mappings(self):
+        for profile in list_profiles():
+            config = {
+                "output_dir": "render-output",
+                "width": 640, "height": 360, "fps_num": 24, "fps_den": 1,
+                "frame_start": 0, "frame_end": 2,
+                "engine": profile["blender_engine"], "samples": profile["blender_samples"],
+                "palette": profile["palette"], "title": profile["name"], "facts": [],
+                "style_id": profile["id"], "materials": profile["materials"],
+                "lighting": profile["lighting"], "camera_grammar": profile["camera_grammar"],
+                "motion_principles": profile["motion_principles"],
+            }
+            script = build_blender_scene_script(config)
+            encoded = script.split('CFG = json.loads(base64.b64decode("', 1)[1].split('"', 1)[0]
+            payload = json.loads(base64.b64decode(encoded).decode("utf-8"))
+            self.assertEqual(profile["id"], payload["style_id"])
+            self.assertIn(profile["id"], script)
 
     def test_rejects_invalid_engine_and_palette(self):
         config = {

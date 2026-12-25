@@ -681,3 +681,16 @@ that run completes.
   UI module and tests argv construction without requiring a graphical display.
 - W5 remains PARTIAL: GUI workflow is a thin operator shell, not a full
   storyboard editor, preview/review workspace or packaged desktop installer.
+
+
+## Style-directed Blender scene baseline — 2026-12-25
+
+- Blender scene generation now reads the registered style profile's ID,
+  materials, lighting, camera grammar and motion principles.
+- The trusted template selects allowlisted procedural hero geometry for
+  voxel, clay, surreal, cinematic explainer and hybrid styles; it also varies
+  camera placement, material roughness/metallic response and basic motion.
+- Regression coverage verifies all registered profile definitions can be
+  encoded into the trusted scene template.
+- This is a style-aware procedural baseline. The eight-style gallery, nuanced
+  animation/material treatment and human visual acceptance remain OPEN.

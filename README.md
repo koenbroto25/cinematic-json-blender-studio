@@ -160,3 +160,9 @@ See [Installation Guide](docs/guides/installation.md), [NOTICE](NOTICE.md), and 
 ## Desktop operator shell
 
 A minimal local Tkinter desktop shell is available after editable installation with `cinematic-studio-gui`. It validates Production JSON, checks human approval flags, launches the unified render command without shell interpolation, displays process output, and allows process cancellation. It does not change approval flags or provide a resume checkpoint. Use a fresh frame directory for a clean rerun.
+
+
+The procedural Blender adapter also selects a registered base geometry, material
+treatment, camera placement and lighting variation from the selected style
+profile. These are deterministic starting treatments, not a claim that all
+eight styles have passed final visual acceptance.

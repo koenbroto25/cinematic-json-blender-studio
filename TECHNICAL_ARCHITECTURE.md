@@ -579,3 +579,14 @@ constructs a subprocess argv list with shell=False. It does not mutate the
 manifest, make approval decisions, or interpret user/AI-provided scripts.
 Cancellation terminates the render process; the current implementation does
 not persist a resumable job checkpoint.
+
+
+## Style profile mapping in Blender
+
+The fixed Blender template consumes only registered profile directives:
+style ID, material labels, lighting preset, camera grammar and motion
+principles. A closed mapping selects procedural geometry and basic material,
+camera, lighting and motion treatments. The profile cannot inject Blender
+Python code or arbitrary operators. These variations provide a common
+renderer foundation; they do not replace the eight-style visual gallery or
+per-style human acceptance.

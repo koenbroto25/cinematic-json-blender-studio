@@ -560,3 +560,13 @@ No release, deployment, external account access or Kota Numeria pilot is authori
   states, render launch, output logs and cancellation.
 - A UI cancellation is not resumable. Use a fresh frames directory for a
   clean subsequent render.
+
+
+### Style adapter coverage
+
+- Contract tests compile each registered style profile into the fixed Blender
+  scene template and verify its profile identity remains data.
+- Geometry and presentation choices are allowlisted in the trusted template.
+- This is configuration/contract coverage only. It does not prove the output
+  of each style looks correct; the real eight-style render gallery remains a
+  human-reviewed acceptance requirement.

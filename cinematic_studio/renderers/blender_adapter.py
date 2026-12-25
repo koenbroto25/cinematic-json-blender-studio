@@ -142,6 +142,19 @@ def build_blender_scene_script(config: dict[str, Any]) -> str:
         raise BlenderAdapterError("Blender adapter config fields are incomplete or unexpected")
     if config["engine"] not in {"BLENDER_EEVEE", "CYCLES"}:
         raise BlenderAdapterError("Unsupported Blender engine")
+    try:
+        registered_profile = get_profile(config["style_id"])
+    except (KeyError, TypeError) as exc:
+        raise BlenderAdapterError("Unknown style profile") from exc
+    if (
+        config["materials"] != registered_profile.materials
+        or config["lighting"] != registered_profile.lighting
+        or config["camera_grammar"] != registered_profile.camera_grammar
+        or config["motion_principles"] != registered_profile.motion_principles
+    ):
+        raise BlenderAdapterError("Blender style directives must match the registered style profile")
+    if not isinstance(config["samples"], int) or config["samples"] < 1:
+        raise BlenderAdapterError("Blender samples must be a positive integer")
     if not (16 <= int(config["width"]) <= 16384 and 16 <= int(config["height"]) <= 16384):
         raise BlenderAdapterError("Invalid Blender render dimensions")
     if int(config["fps_num"]) < 1 or int(config["fps_den"]) < 1:
