@@ -381,3 +381,13 @@ Do not mark PS1–PS7 complete based on this batch. The next work must add task 
 - [ ] Execute local tests and CLI smoke tests after laptop sync: NOT RUN.
 - [ ] CI: no workflow run or commit status was returned for latest commit `9e7b6cac4d133c0fa9488a14c057aebe3d68cc48`; this is NOT RUN/NOT DETECTED, not PASS. No workflow-dispatch capability is available through the connected GitHub actions.
 - [ ] The new revision command and matrix must be tested on the laptop; fix any failures and rerun full regression before advancing.
+
+### Latest verification update — 2026-12-25
+
+- [x] Registered task-contract lookup is integrated into `compose-layered-prompt`; callers can select a registered task ID/version without supplying a custom contract file.
+- [x] CI run `51722269300` on commit `1666d750d4741dda33c7f6864ecd29dc0a6e591c`: **SUCCESS**, all three jobs completed — `production-contract`, `windows-contract`, and `svg-ffmpeg-smoke`.
+- [x] Confirmed authoritative `main` HEAD is `1666d750d4741dda33c7f6864ecd29dc0a6e591c`; no later commits were present at the time of this check.
+- [ ] Real Nemotron/Kilo Code acceptance remains NOT RUN; this CI run does not represent real-model acceptance.
+- [ ] Visual review, dedicated output schemas for all seven task contracts, and integration of selected production type/style/format into the normal project manifest and renderer pipeline remain outstanding.
+- [ ] Laptop sync and local Windows execution remain NOT RUN; do not claim local acceptance.
+- [ ] Product release/final acceptance remains OPEN. Do not start the Kota Numeria pilot before the product is accepted and the user supplies the exact source URL.
