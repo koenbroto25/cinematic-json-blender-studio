@@ -27,6 +27,7 @@ class TaskOutputValidatorTests(unittest.TestCase):
         })
         self.assertTrue(result["valid"])
         self.assertEqual("REVIEW_REQUIRED", result["status"])
+        self.assertEqual("NOT_APPROVED", result["approval_status"])
 
     def test_brief_rejects_undeclared_source_reference(self):
         result = self.validator.validate("VISUAL_PRODUCTION_BRIEF", {
