@@ -71,7 +71,7 @@ class CredentialResolver:
                 raise NemotronError("credential_reference_invalid", "Unsupported credential reference")
             try:
                 import keyring  # optional; never required for local-only use
-                value = keyring.get_password(match.group(1), match.group(2)) or ""
+                value = keyring.get_password(match.group(2), match.group(3)) or ""
             except Exception as exc:
                 raise NemotronError("credential_store_unavailable",
                                     "Protected credential store is unavailable") from exc
@@ -175,7 +175,7 @@ class NemotronProvider:
             normalized.append({"role": item["role"], "content": item["content"]})
         if total > self.config.max_input_chars:
             raise NemotronError("input_too_large", "Approved prompt exceeds the configured input limit")
-        limit = max_output_tokens or self.config.max_output_tokens
+        limit = self.config.max_output_tokens if max_output_tokens is None else max_output_tokens
         if not 1 <= limit <= self.config.max_output_tokens:
             raise ValueError("max_output_tokens exceeds the configured output budget")
         if response_format not in {"json_object", "text"}:
@@ -185,7 +185,7 @@ class NemotronProvider:
                 raise ValueError("At most eight declared tool schemas may be supplied")
             for tool in tools:
                 function = tool.get("function", {}) if isinstance(tool, dict) else {}
-                if (set(tool) != {"type", "function"} or tool.get("type") != "function"
+                if (not isinstance(tool, dict) or set(tool) != {"type", "function"} or tool.get("type") != "function"
                         or not isinstance(function, dict)
                         or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]{0,63}", str(function.get("name", "")))
                         or not isinstance(function.get("parameters"), dict)):
