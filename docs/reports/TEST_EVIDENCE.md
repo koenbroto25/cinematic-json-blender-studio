@@ -331,3 +331,18 @@ The successful CI result is not a release approval. Do not claim 100% completion
 - Blender worker tests use a mock process; no real Blender scene render is included.
 
 Acceptance remains partial pending physical Blender, visual/audio, TTS and clean-machine tests.
+
+
+## Orchestrator and desktop workspace CI — 2026-12-25
+
+- Run: 51761068797
+- Tested code SHA: c83d60f73144e11a26079c91bdefd19a4a50f216
+- Overall result: SUCCESS, 3/3 jobs.
+- Windows contract: 189 tests PASS.
+- Linux contract: 189 tests PASS.
+- Linux SVG/FFmpeg smoke: PASS.
+- Coverage includes durable job persistence, retry in fresh attempts, interrupted-process recovery, source hash immutability, orphaned attempt directory avoidance, job-ID traversal rejection, safe argv construction, manual LLM GUI module syntax, Gemini TTS GUI module syntax, and desktop/orchestrator py_compile.
+- This CI run does not launch the Tkinter window, render a real Blender scene, call Gemini live, listen to audio, or perform human visual acceptance. The Windows runner contract is not the user's physical Windows laptop.
+- A separate run 51761012587 on GUI/audio implementation SHA fccb080 also completed SUCCESS, 3/3 jobs.
+
+Product acceptance remains open for user-workstation GUI operation, actual Blender EEVEE/Cycles render through the orchestrator, live Gemini TTS and listening review, eight-style human visual review, clean-machine packaging, licensing/SBOM and owner release approval.
