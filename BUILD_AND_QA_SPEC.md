@@ -365,7 +365,7 @@ Pilot acceptance does not silently redefine product scope; improvements require 
 
 | Layer | Provisional choice | Acceptance gate |
 |---|---|---|
-| AI | Manual LLM First, provider/model neutral | Prompt copy/export; manual response paste/import; local validation |
+| AI | NemotronProvider via NVIDIA NIM candidate; manual Kilo Code fallback | R1 live endpoint/capability, privacy, quota, structured-output and ToolGateway checks; CI remains mocked |
 | 3D | Blender 5.2 LTS candidate | Target Windows install, background render, EEVEE/Cycles benchmark |
 | 2D | SVG + Inkscape CLI 1.4+ | Linux smoke passed; Windows, font/Unicode and parity tests pending |
 | Deferred 2D candidate | Motion Canvas | Not adopted until clean install/export/alpha/Unicode and maintenance tests pass |
