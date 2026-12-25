@@ -69,6 +69,53 @@ def cmd_compose_prompt(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_compose_layered_prompt(args: argparse.Namespace) -> int:
+    """Compose a versioned standards-layered prompt for manual Kilo Code use."""
+    schema_path = REPO_ROOT / "schemas" / "tasks" / "brief-analysis.schema.json"
+    composer = PromptComposer(schema_path)
+    task_contract = json.loads(Path(args.task_contract).read_text(encoding="utf-8"))
+    approved_context = (
+        json.loads(Path(args.context).read_text(encoding="utf-8"))
+        if args.context else {}
+    )
+    source_references = (
+        json.loads(Path(args.references).read_text(encoding="utf-8"))
+        if args.references else []
+    )
+    if not isinstance(approved_context, dict):
+        raise ValueError("--context must contain a JSON object")
+    if not isinstance(source_references, list) or not all(
+        isinstance(item, str) for item in source_references
+    ):
+        raise ValueError("--references must contain a JSON array of strings")
+    packet = composer.compose_layered_packet(
+        production_type=args.production_type,
+        style_id=args.style,
+        format_id=args.format,
+        task_contract=task_contract,
+        approved_context=approved_context,
+        source_references=source_references,
+    )
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(composer.to_layered_text(packet), encoding="utf-8")
+    if args.packet_output:
+        packet_path = Path(args.packet_output)
+        packet_path.parent.mkdir(parents=True, exist_ok=True)
+        packet_path.write_text(json.dumps(packet, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps({
+        "prompt_file": str(output),
+        "packet_file": args.packet_output,
+        "prompt_layers_sha256": packet["prompt_layers_sha256"],
+        "production_type": packet["production_type"],
+        "style_id": packet["style_id"],
+        "format_id": packet["format_id"],
+        "model_invocation": packet["model_invocation"],
+        "approval_required": packet["approval_required"],
+    }, indent=2))
+    return 0
+
+
 def cmd_agent_prepare(args: argparse.Namespace) -> int:
     project_root = Path(args.project).resolve()
     task_schema = REPO_ROOT / "schemas" / "tasks" / "brief-analysis.schema.json"
@@ -229,6 +276,21 @@ def main() -> None:
     p.add_argument("--task", default="BRIEF_ANALYSIS")
     p.add_argument("--output", required=True)
     p.set_defaults(func=cmd_compose_prompt)
+
+    # Layered standards prompt
+    p = sub.add_parser(
+        "compose-layered-prompt",
+        help="Compose universal, production-type, style, format and task prompt layers",
+    )
+    p.add_argument("--production-type", required=True)
+    p.add_argument("--style", required=True)
+    p.add_argument("--format", required=True)
+    p.add_argument("--task-contract", required=True)
+    p.add_argument("--context", default=None, help="Optional JSON object of approved project context")
+    p.add_argument("--references", default=None, help="Optional JSON array of source reference IDs")
+    p.add_argument("--output", required=True, help="Output plain-text prompt for manual Kilo Code use")
+    p.add_argument("--packet-output", default=None, help="Optional output path for auditable JSON packet")
+    p.set_defaults(func=cmd_compose_layered_prompt)
 
     # AI Workforce — manual Kilo Code workflow
     p = sub.add_parser("agent-prepare", help="Prepare a Brief Analyzer task for Kilo Code")
