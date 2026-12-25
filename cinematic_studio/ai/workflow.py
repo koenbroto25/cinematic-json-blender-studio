@@ -88,6 +88,55 @@ class AgentRunStore:
         self._write(data)
         return run
 
+    def create_revision_run(self, parent_run_id: str, prompt_packet: dict[str, Any],
+                            revision_note: str) -> dict[str, Any]:
+        """Create an immutable child run from a human-requested revision.
+
+        The parent response and decision are never overwritten. The new prompt
+        must be independently composed and receives its own run/correlation ID.
+        """
+        if not isinstance(revision_note, str) or not revision_note.strip():
+            raise WorkflowError("A non-empty human revision note is required")
+        if not isinstance(prompt_packet, dict) or not prompt_packet.get("prompt_template_hash"):
+            raise WorkflowError("A newly composed, versioned revision prompt is required")
+        data = self._read()
+        parent = self._find(data, parent_run_id)
+        if parent.get("status") != "REVISION_REQUESTED":
+            raise WorkflowError("Only a run with REQUEST_REVISION decision can be revised")
+        if parent.get("task_id") != prompt_packet.get("task_id", parent.get("task_id")):
+            raise WorkflowError("Revision task must match the parent task")
+        child_id = prompt_packet.get("correlation_id")
+        if not child_id or child_id == parent_run_id:
+            raise WorkflowError("Revision prompt must have a new correlation_id")
+        if any(item.get("run_id") == child_id for item in data["runs"]):
+            raise WorkflowError(f"Run already exists: {child_id}")
+        revision_number = int(parent.get("revision_number", 0)) + 1
+        now = datetime.now(timezone.utc).isoformat()
+        child = {
+            "run_id": child_id,
+            "task_id": parent["task_id"],
+            "status": "READY",
+            "prompt_hash": prompt_packet["prompt_template_hash"],
+            "prompt_packet": prompt_packet,
+            "dependencies": list(parent.get("dependencies", [])) + [parent_run_id],
+            "parent_run_id": parent_run_id,
+            "revision_of": parent_run_id,
+            "revision_number": revision_number,
+            "parent_response_sha256": parent.get("raw_response_sha256"),
+            "parent_decision": parent.get("decision"),
+            "revision_note": revision_note.strip(),
+            "raw_response": None,
+            "raw_response_sha256": None,
+            "output": None,
+            "validation_errors": [],
+            "decision": None,
+            "created_at": now,
+            "updated_at": now,
+        }
+        data["runs"].append(child)
+        self._write(data)
+        return child
+
     def import_response(self, run_id: str, raw_response: str,
                         import_result: dict[str, Any]) -> dict[str, Any]:
         data = self._read()
