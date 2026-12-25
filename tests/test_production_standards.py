@@ -57,6 +57,21 @@ class ProductionStandardsTests(unittest.TestCase):
         with self.assertRaises(StandardsError):
             load_task_schema("NOT_A_TASK")
 
+    def test_voice_standards_are_an_explicit_versioned_prompt_layer(self):
+        from cinematic_studio.ai.standards import load_voice_standards
+        voice = load_voice_standards()
+        self.assertEqual("gemini", voice["provider"])
+        self.assertEqual(2, len(voice["models"]))
+        self.assertEqual(30, len(voice["voices"]))
+        self.assertEqual(152, voice["credential_slots"]["maximum"])
+        packet = compose_standard_layers(
+            production_type="cinematic_3d", style_id="cinematic_learning_world_3d",
+            format_id="landscape_1080p_24", task_contract=TASK,
+        )
+        layer = next(item for item in packet["layers"] if item["layer"] == "voice_standards")
+        self.assertEqual(30, len(layer["content"]["voices"]))
+        self.assertIn("NO_AUTOMATIC_CREDENTIAL_FALLBACK", layer["content"]["quota_policy"])
+
     def test_registry_has_eight_unique_styles(self):
         styles = load_standards()["styles"]["profiles"]
         self.assertEqual(len(styles), 8)
@@ -84,7 +99,7 @@ class ProductionStandardsTests(unittest.TestCase):
                         production_type=ptype["id"], style_id=style["id"],
                         format_id="landscape_1080p_24", task_contract=TASK,
                     )
-                    self.assertEqual(len(packet["layers"]), 8)
+                    self.assertEqual(len(packet["layers"]), 9)
 
     def test_every_style_is_composed_for_every_output_format(self):
         standards = load_standards()
