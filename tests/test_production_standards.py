@@ -12,6 +12,8 @@ from cinematic_studio.ai.standards import (
     StandardsError,
     compose_standard_layers,
     load_standards,
+    load_task_contracts,
+    get_task_contract,
     render_standard_layers,
 )
 
@@ -20,6 +22,27 @@ TASK = {"id": "VISUAL_TREATMENT", "version": "1.0.0", "schema_id": "visual-treat
 
 
 class ProductionStandardsTests(unittest.TestCase):
+    def test_versioned_visual_task_registry_has_seven_unique_contracts(self):
+        registry = load_task_contracts()
+        self.assertEqual("1.0.0", registry["version"])
+        self.assertEqual(7, len(registry["tasks"]))
+        self.assertEqual(7, len({item["id"] for item in registry["tasks"]}))
+        for task in registry["tasks"]:
+            self.assertTrue(task["allowed_inputs"])
+            self.assertTrue(task["prohibited_outputs"])
+            self.assertTrue(task["schema_id"])
+            self.assertTrue(task["provenance_rules"])
+            self.assertTrue(task["semantic_checks"])
+            self.assertTrue(task["acceptance_rubric"])
+
+    def test_task_contract_lookup_is_versioned_and_fails_closed(self):
+        contract = get_task_contract("SCENE_SPECIFICATION", "1.0.0")
+        self.assertEqual("scene-specification.v1", contract["schema_id"])
+        with self.assertRaises(StandardsError):
+            get_task_contract("SCENE_SPECIFICATION", "9.9.9")
+        with self.assertRaises(StandardsError):
+            get_task_contract("UNKNOWN_TASK")
+
     def test_registry_has_eight_unique_styles(self):
         styles = load_standards()["styles"]["profiles"]
         self.assertEqual(len(styles), 8)
