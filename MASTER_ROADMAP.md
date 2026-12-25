@@ -488,3 +488,15 @@ The selected CADAS Voice Studio source repository was not modified; GitHub acces
 - [ ] Real account/key entitlement, live Gemini call, Indonesian pronunciation and human audio review: NOT RUN. These require the user's local environment and an enabled project with documented Gemini TTS API access.
 
 Google API reference used for compatibility: https://docs.cloud.google.com/gemini/platform/models/text-to-speech .
+
+
+## W1–W7 hardening follow-up — 2026-12-25
+
+Additional implementation on `main`:
+- Added deterministic SVG style-preview adapters for all eight registered style IDs and a `style-preview` CLI command. These are art-direction previews only; they are not complete animated 2D/3D renderer adapters and do not establish visual acceptance.
+- Fixed hybrid style layer reporting so `hybrid_data_storytelling` correctly reports both Blender 3D and SVG 2D layers.
+- Hardened project path validation against absolute paths, NUL bytes, parent traversal and symlink escape.
+- Fixed FFmpeg image-sequence export: output dimensions are normalized with scale/pad, overwrite flag is placed before the output target, invalid dimensions are rejected, and empty/missing output is detected with SHA-256 evidence.
+- Added regression tests for style preview uniqueness, hybrid layers, path confinement and FFmpeg export; Windows and Linux contract suites now include these tests.
+
+Latest implementation is pending final CI at the time this section was written. Remaining non-CI acceptance includes full 3D style scene adapters, actual eight-style render gallery, production manifest-to-scene compiler, end-to-end orchestration, GUI, live Gemini TTS and human audio/visual review, clean-machine installation, and adversarial security review. Do not mark W1–W7 closed until these gates are evidenced.
