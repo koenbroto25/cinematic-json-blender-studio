@@ -121,6 +121,19 @@ Before that pilot, use small **technical renderer fixtures** only: neutral shape
 - Existing verified artifacts: Production JSON Schema v1.0.0, semantic validator (hardened), 35 contract + regression tests, 5 feasibility/integration tests (FFmpeg, 2D renderer, Blender EEVEE, Blender Cycles, 2D+3D integration), CLI application (cinematic_studio/), GitHub Actions run 51594905265 (two jobs passed), Windows G0 evidence (Blender 5.2.5 EEVEE+Cycles, Inkscape 1.4.4, FFmpeg 9.0.1, 2D+3D integration).
 - Those artifacts demonstrate contract, Linux 2D/encoding feasibility, and Windows renderer feasibility. They do not prove complete application functionality (P1-P5), full style system (P4), or product acceptance (P5-P6).
 
+## 7A. Production standards and AI revision hardening — 2026-12-25
+
+- [x] Added versioned universal production constitution, production-type registry, output-format registry, and eight-style prompt registry under `schemas/production/`.
+- [x] Added deterministic layered prompt composition and hashing; manual Kilo Code invocation remains explicit and no model API is called by the app.
+- [x] Added style × format prompt composition coverage (8 styles × 3 formats = 24 combinations), plus compatible/incompatible production-type checks.
+- [x] Added CLI revision creation and parent/child lineage metadata.
+- [x] Hardened run history: a response can only be imported once into a READY/RUNNING run; subsequent changes require a new revision run. Revision notes are preserved exactly, and revision prompts carry the original raw parent response plus validated output and decision.
+- [x] Added tests for immutable response history and exact revision lineage.
+- [x] Extended GitHub Actions contract jobs to run the production standards matrix on Linux and Windows.
+- [ ] GitHub Actions final run after the latest hardening commit: PENDING; previous run exposed a stale in-memory test reference (not a runtime defect); test assertion corrected to compare the persisted parent record.
+- [ ] Laptop sync and local Windows test suite: NOT RUN.
+- [ ] Real Nemotron/Kilo Code acceptance, style visual review, task-specific schema expansion, and renderer/project-config integration: NOT RUN / INCOMPLETE.
+
 ## 8. Roadmap phases
 
 ### G0 — Technical feasibility gate (before product implementation)
