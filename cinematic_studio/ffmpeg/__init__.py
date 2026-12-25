@@ -186,6 +186,63 @@ class FFmpegPipeline:
 
         return {"status": "success", "output": str(output_path)}
 
+    def mix_audio_tracks(
+        self,
+        narration_paths: list[Path],
+        music_paths: list[Path],
+        output_path: Path,
+        sample_rate: int = 48000,
+        narration_gain_db: float = 0.0,
+        music_gain_db: float = -18.0,
+    ) -> dict[str, Any]:
+        """Mix narration and optional music, ducking music under narration."""
+        if not narration_paths:
+            raise FFmpegError("At least one narration track is required")
+        if sample_rate not in {44100, 48000}:
+            raise FFmpegError("Audio mix sample rate must be 44100 or 48000 Hz")
+        all_inputs = [Path(path).resolve() for path in narration_paths + music_paths]
+        missing = [str(path) for path in all_inputs if not path.is_file()]
+        if missing:
+            raise FFmpegError(f"Audio input file(s) not found: {missing}")
+        output_path = Path(output_path)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        command = ["ffmpeg", "-hide_banner", "-loglevel", "error"]
+        for path in all_inputs:
+            command += ["-i", str(path)]
+        filters: list[str] = []
+        narration_labels: list[str] = []
+        music_labels: list[str] = []
+        narration_gain = 10 ** (narration_gain_db / 20)
+        music_gain = 10 ** (music_gain_db / 20)
+        for index in range(len(narration_paths)):
+            label = f"n{index}"
+            filters.append(f"[{index}:a]volume={narration_gain:.6f}[{label}]")
+            narration_labels.append(f"[{label}]")
+        filters.append("".join(narration_labels) + f"amix=inputs={len(narration_labels)}:duration=longest:normalize=0[voice]")
+        if music_paths:
+            for offset in range(len(music_paths)):
+                index = len(narration_paths) + offset
+                label = f"m{offset}"
+                filters.append(f"[{index}:a]volume={music_gain:.6f}[{label}]")
+                music_labels.append(f"[{label}]")
+            filters.append("".join(music_labels) + f"amix=inputs={len(music_labels)}:duration=longest:normalize=0[music]")
+            filters.append("[music][voice]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=300[ducked]")
+            filters.append("[voice][ducked]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95[out]")
+        else:
+            filters.append("[voice]alimiter=limit=0.95[out]")
+        command += ["-filter_complex", ";".join(filters), "-map", "[out]", "-ar", str(sample_rate), "-c:a", "aac", "-b:a", "192k", str(output_path), "-y"]
+        result = subprocess.run(command, capture_output=True, text=True)
+        if result.returncode != 0:
+            raise FFmpegError(f"FFmpeg audio mix failed: {result.stderr}")
+        if not output_path.is_file():
+            raise FFmpegError("FFmpeg reported success but did not create mixed audio")
+        return {
+            "status": "success", "output": str(output_path),
+            "narration_tracks": len(narration_paths), "music_tracks": len(music_paths),
+            "music_ducking": bool(music_paths), "sample_rate": sample_rate,
+            "output_sha256": __import__("hashlib").sha256(output_path.read_bytes()).hexdigest(),
+        }
+
     def probe(self, path: Path) -> dict[str, Any]:
         """Run ffprobe and return stream/format info."""
         out = subprocess.check_output(
