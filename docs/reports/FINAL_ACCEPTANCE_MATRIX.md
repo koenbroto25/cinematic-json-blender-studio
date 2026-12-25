@@ -4,11 +4,17 @@
 **Branch:** main  
 **Local HEAD:** `6109b2755e8dee4669ee3df8f7bba6beab0f18d2`  
 **Remote HEAD:** `91187794c9cdfe638b17b72481b5db9cfe462eee` (5 commits ahead)  
-**Report date:** 2026-12-24  
+**Report date:** 2026-12-25 (reconciled with current main)  
 **Machine:** Windows 11 Pro build 26300, Mybook Pro L3, i3-1215U (6c/8t), 12 GB RAM, Intel UHD Graphics 2 GB  
 **Backup:** `C:\Users\MyBook Pro L\AppData\Local\Temp\kilo\cinematic-backup` (54 files, verified)
 
 ---
+
+## Current status correction — 2026-12-25
+
+This matrix contains historical workstation evidence from 2026-12-24 and is not a statement that the current product is release-accepted. The current authoritative status is the W0–W7 matrix in `MASTER_ROADMAP.md`: W0 partial, W1 partial, W2 incomplete, W3 partial, W4 partial, W5 incomplete, W6 partial, W7 incomplete. The latest code-head CI run `51731527614` on `ae54ccd792c755a515f8bd508f4d5e14c0a784d5` passed 3/3 configured jobs. This proves 142 contract tests on Linux, 142 contract tests on Windows, and the SVG/FFmpeg smoke test; it does not prove all 68 historical workstation tests still pass at current HEAD, nor real live TTS, complete renderer adapters, visual acceptance, clean-machine acceptance, or release sign-off.
+
+The old Local HEAD / Remote HEAD values, “all changes local”, “behind 5”, and “commit/push not done” statements below are historical and superseded by the current remote `main` history. Branch `main` is the only branch returned by the current audit; no open PR or issue was found.
 
 ## Acceptance Matrix
 
@@ -17,25 +23,25 @@
 | Git reconciliation | PASS | `git status --short --branch`, backup verified | `git status`, `git rev-parse HEAD` |
 | Backup integrity | PASS | 54 files backed up to `cinematic-backup/` | `Get-ChildItem -Recurse` |
 | Product scope | PASS | Local-first cinematic rendering studio, CADAS source, Manual LLM First | MASTER_ROADMAP.md Section 1-2 |
-| W1 CLI/Project | PASS | `cinematic_studio/cli/main.py` (7 commands), `core/project.py` | `python -m cinematic_studio new-project/validate/compose-prompt` |
-| W2 Manual LLM | PASS | `cinematic_studio/ai/prompts.py` (PromptComposer, ResponseImporter, RepairPrompt) | E2E test `test_prompt_composition_and_validation` |
-| W3 Blender | PASS | `cinematic_studio/renderers/blender_worker.py` (EEVEE, Cycles, retry, progress) | `tests/feasibility/blender_eevee_test.py`, `blender_cycles_test.py` |
-| W4 SVG | PASS | `cinematic_studio/renderers/svg_renderer.py` (Inkscape CLI, RGBA, exact strings) | `tests/feasibility/renderer_2d_test.py` |
-| W5 Timeline | PASS | `cinematic_studio/timeline/timebase.py`, `composer.py` | Unit tests, E2E `test_full_pipeline_frame_consistency` |
-| W6 FFmpeg | PASS | `cinematic_studio/ffmpeg/__init__.py` (preview/final, encode, compose, mux, probe) | `tests/feasibility/ffmpeg_validation.py`, E2E |
-| W7 QA/Security | PASS | `cinematic_studio/qa/security.py` (path traversal, code detection, secret scan) | E2E `test_security_e2e`, security_verify.py |
-| P4 Style System | PASS | `cinematic_studio/style/profiles.py` (8 profiles, all validated) | `tests/style/test_profiles.py` (19 tests) |
-| P5 E2E | PASS | `tests/e2e/test_e2e.py` (9 tests, full pipeline) | All 9 E2E tests PASS |
+| W1 CLI/Project | PARTIAL | CLI and project primitives exist; full source lifecycle, job cancellation/resume, and current local acceptance remain open | Current W0–W7 roadmap |
+| W2 Manual LLM | PARTIAL | Layered contracts, run history and approval exist; real Kilo Code/Nemotron review and workflow acceptance remain open | Current W0–W7 roadmap |
+| W3 Blender | PARTIAL | Worker and historical feasibility evidence exist; renderer-manifest mapping and current target-machine acceptance remain open | Current W0–W7 roadmap |
+| W4 SVG | PARTIAL | Deterministic SVG renderer and CI smoke exist; full Production JSON workflow and visual acceptance remain open | Current W0–W7 roadmap |
+| W5 Timeline | PARTIAL | Shared timeline/composer components exist; single automated end-to-end product workflow remains open | Current W0–W7 roadmap |
+| W6 FFmpeg | PARTIAL | Export, mux and loudness analysis exist; current full pipeline and human audio approval remain open | Current W0–W7 roadmap |
+| W7 QA/Security | PARTIAL | Path and approval checks are tested; full adversarial review and release evidence remain open | Current W0–W7 roadmap |
+| P4 Style System | PARTIAL | Eight profiles and preview signatures exist; full rendered 2D/3D style adapters and human gallery review remain open | Current W0–W7 roadmap |
+| P5 E2E | PARTIAL | Historical 9 tests are recorded, but current CI does not execute `tests/e2e`; current-head E2E is NOT RUN | CI run 51731527614 |
 | P6 Release Readiness | PARTIAL | `docs/guides/installation.md`, `docs/reports/RELEASE_READINESS_REPORT.md` | Fresh machine not tested on clean hardware |
 | Criterion 14 Claude | PASS | Two Claude accounts, two Claude models, Provider 1 VALID, Provider 2 INVALID | User confirmation + `tests/semantic_validator.py` |
-| Regression tests | PASS | 63 unit tests all passing | `python -m unittest discover -s tests -p "test_*.py"` |
-| Windows feasibility | PASS | Blender 5.2.5, Inkscape 1.4.4, FFmpeg 9.0.1 all verified | `tests/feasibility/*.py` (5 tests) |
+| Regression tests | PASS (CI scope only) | 142 selected tests passed in each contract job on Linux and Windows | CI run 51731527614 |
+| Windows feasibility | HISTORICAL / PARTIAL | Old evidence records tool use on workstation, while later environment inventory is contradictory; re-verify current machine | docs/evidence/windows-environment.md requires reconciliation |
 | Ubuntu CI | PASS | GitHub Actions run 51594905265 | `.github/workflows/g0-feasibility.yml` |
-| Windows CI | WAITING_FOR_REMOTE_EXECUTION | Job defined, not triggered for local changes (cannot push without approval) | `.github/workflows/g0-feasibility.yml` |
+| Windows CI | PASS (contract CI) | Latest Windows contract job passed 142 selected tests | CI run 51731527614 |
 | License readiness | PENDING | FFmpeg GPL-enabled (not bundling), project license undecided | `docs/evidence/dependency-license-audit.md` |
 | Fresh-machine verification | PARTIAL | Installation guide created (`docs/guides/installation.md`), not tested on clean machine | Installation guide |
 | Documentation consistency | PASS | All 3 main docs + 8 evidence/report files updated, Criterion 14 = PASS throughout | All docs checked |
-| Commit/push | NOT DONE | Awaiting explicit user approval | Not permitted without approval |
+| Repository updates | DONE | Roadmap audit updated on main in commit `277cf869ae421a6245870f6fc04b06a57f5720fc` | GitHub main |
 | Deployment | NOT DONE | Not permitted | — |
 
 ---
@@ -63,7 +69,7 @@ Command: `python -m unittest discover -s tests -p "test_*.py"`
 | Blender Cycles | `python tests/feasibility/blender_cycles_test.py` | PASS — smoke test 320×180/8 samples CPU |
 | 2D+3D integration | `python tests/feasibility/integration_2d_3d_test.py` | PASS — no frame drift, ffprobe valid |
 
-**Grand total: 68 tests, all PASS**
+**Historical total: 68 tests, all PASS at the time recorded (2026-12-24); not a current-head rerun.**
 
 ---
 
@@ -224,14 +230,8 @@ Installation guide created at `docs/guides/installation.md` covering:
 
 ---
 
-## Conclusion
+## Conclusion — current audited status (2026-12-25)
 
-**Product is functionally complete for P1-P5 rendering pipeline.** All 63 unit tests pass, all 5 feasibility tests pass, Windows toolchain verified, G0 acceptance gate ALL criteria PASS including Criterion 14 (Claude Multi-Account/Multi-Model confirmed by user).
+**Product is NOT yet functionally accepted as a complete application and is NOT release-ready.** The current CI head passes the configured 3 jobs, but the roadmap's remaining W1–W7 acceptance gates are substantial: end-to-end Production JSON→render→export orchestration, complete eight-style renderer quality, integrated UI, actual target-machine Blender/Inkscape/FFmpeg verification, live TTS and audio listening approval, adversarial security, fresh-machine setup, licensing and owner sign-off.
 
-**Release is NOT READY** pending:
-1. User approval for commit/push to main
-2. Fresh-machine installation test
-3. FFmpeg distribution license decision
-4. Project license selection
-
-No code changes are required for release beyond what exists. Only user actions remain.
+Do not start Kota Numeria pilot until the application passes product acceptance and the user provides the exact source repository. Do not deploy or release without explicit approval.
