@@ -95,6 +95,46 @@ class AgentRunStoreTests(unittest.TestCase):
         other = AgentRunStore(Path(self.temp.name))
         self.assertEqual(run["run_id"], other.get(run["run_id"])["run_id"])
 
+
+    def test_revision_creates_immutable_child_and_preserves_parent(self):
+        parent = self.store.create_run("BRIEF_ANALYSIS", self.packet)
+        original_raw = '{"summary":"first"}'
+        self.store.import_response(parent["run_id"], original_raw, {
+            "valid": True, "data": {"summary": "first"}, "errors": []
+        })
+        self.store.decide(parent["run_id"], "REQUEST_REVISION", "Add missing visual context")
+        parent_before = self.store.get(parent["run_id"]).copy()
+        revision_packet = {
+            "task_id": "BRIEF_ANALYSIS",
+            "prompt_template_hash": "b" * 64,
+            "correlation_id": "run-b",
+        }
+        child = self.store.create_revision_run(
+            parent["run_id"], revision_packet, "Add missing visual context"
+        )
+        self.assertEqual(parent["run_id"], child["parent_run_id"])
+        self.assertEqual(1, child["revision_number"])
+        self.assertEqual(parent["raw_response_sha256"], child["parent_response_sha256"])
+        self.assertEqual(parent_before, self.store.get(parent["run_id"]))
+        self.assertEqual("READY", child["status"])
+
+    def test_revision_requires_human_request_and_note(self):
+        parent = self.store.create_run("BRIEF_ANALYSIS", self.packet)
+        with self.assertRaises(WorkflowError):
+            self.store.create_revision_run(parent["run_id"], {
+                "task_id": "BRIEF_ANALYSIS", "prompt_template_hash": "b" * 64,
+                "correlation_id": "run-b",
+            }, "Please revise")
+        self.store.import_response(parent["run_id"], '{"ok":true}', {
+            "valid": True, "data": {"ok": True}, "errors": []
+        })
+        self.store.decide(parent["run_id"], "REQUEST_REVISION", "Fix")
+        with self.assertRaises(WorkflowError):
+            self.store.create_revision_run(parent["run_id"], {
+                "task_id": "BRIEF_ANALYSIS", "prompt_template_hash": "b" * 64,
+                "correlation_id": "run-b",
+            }, " ")
+
     def test_upstream_change_marks_dependents_stale(self):
         upstream = self.store.create_run("UPSTREAM", {**self.packet, "correlation_id": "up"})
         downstream = self.store.create_run("DOWNSTREAM", {**self.packet, "correlation_id": "down"}, [upstream["run_id"]])
