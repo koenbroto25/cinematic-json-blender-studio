@@ -440,3 +440,17 @@ The code batch above is CI-green, but the application must not be declared 100% 
 - [ ] Real narration/video sync, listening and human approval: NOT RUN.
 
 This implementation answers the narration-engine question with Piper as the default local TTS adapter, not as an assertion that a real voice has already been rendered or accepted.
+## 20. Gemini TTS integration from the user's CADAS Voice Studio — 2026-12-25
+
+- [x] Audited `saintmi/cadas-voice-studio` (`main`) and identified its Gemini TTS Interactions adapter, 2 listed model IDs, 30 voice options, numbered credential slots through 152, duplicate detection, normal TTS, SRT voiceover, WAV timeline composition and human QA workflow.
+- [x] Adapted Gemini server-side client and model/voice catalog into `cinematic_studio/audio/`.
+- [x] Added environment parser for `GOOGLE_API_KEY_1`–`GOOGLE_API_KEY_152` and `GEMINI_API_KEYS_JSON`; exposes only slot numbers and duplicate metadata, never secret values.
+- [x] Added explicit slot selection and no-key-hopping quota failure policy.
+- [x] Added SRT parser/grouping and timeline WAV composition preserving timestamp positions and long pauses.
+- [x] Added CLI commands `list-tts-options`, `gemini-narrate`, `gemini-voiceover` and `.env.example` containing placeholders only.
+- [x] Added mocked API tests and added suite to Linux/Windows contract CI.
+- [ ] Real laptop `.env` import and real Google API call: NOT RUN. The user-owned `.env` stays on laptop and has not been read or copied here.
+- [ ] Real Indonesian voice outputs, pronunciation/tone review, project quotas and account/model availability: NOT RUN.
+- [ ] Multi-track music/effect mixing and objective loudness/true-peak validation: not yet complete.
+
+The selected CADAS Voice Studio source repository was not modified; GitHub access there is read-only. The studio repository now contains an adapted, independently tested implementation.
