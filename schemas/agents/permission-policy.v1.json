@@ -138,6 +138,24 @@
         "test_qa"
       ],
       "owner_approval_required": false
+    },
+    {
+      "operation": "patch.apply",
+      "permission_tier": "scoped_patch",
+      "allowed_agent_ids": [
+        "python_engineer",
+        "blender_engineer"
+      ],
+      "owner_approval_required": true
+    },
+    {
+      "operation": "patch.rollback",
+      "permission_tier": "scoped_patch",
+      "allowed_agent_ids": [
+        "python_engineer",
+        "blender_engineer"
+      ],
+      "owner_approval_required": true
     }
   ]
 }
