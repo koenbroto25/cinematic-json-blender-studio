@@ -30,6 +30,7 @@ from cinematic_studio.style.integration import (  # noqa: E402
     svg_frame_from_context,
     visual_layers_for_profile,
     list_all_profile_configs,
+    build_style_preview_frame,
 )
 from cinematic_studio.style.validator import (  # noqa: E402
     validate_profile,
@@ -187,6 +188,18 @@ class StyleProfileFixtureTests(unittest.TestCase):
         for entry in data:
             self.assertTrue(entry["valid"], f"Profile {entry['id']} should be valid")
 
+
+class StylePreviewAdapterTests(unittest.TestCase):
+    def test_all_eight_styles_have_distinct_preview_signatures(self):
+        frames = [build_style_preview_frame(profile_id, title='A < B') for profile_id in EXPECTED_PROFILE_IDS]
+        self.assertEqual(8, len({frame.svg_content for frame in frames}))
+        self.assertTrue(all(frame.width == 1920 and frame.height == 1080 for frame in frames))
+        self.assertTrue(all('A &lt; B' in frame.svg_content for frame in frames))
+        self.assertTrue(all('STYLE PREVIEW' in frame.svg_content for frame in frames))
+
+    def test_preview_rejects_invalid_dimensions(self):
+        with self.assertRaises(ValueError):
+            build_style_preview_frame(EXPECTED_PROFILE_IDS[0], width=8)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
