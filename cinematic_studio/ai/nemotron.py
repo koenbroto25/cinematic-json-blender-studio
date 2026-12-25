@@ -59,7 +59,7 @@ class CredentialResolver:
     """Resolve secret references from environment or an optional OS keyring."""
 
     ENV_REF = re.compile(r"^env:([A-Za-z_][A-Za-z0-9_]*)$")
-    KEYRING_REF = re.compile(r"^(?:keyring|os_keychain):([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)$")
+    KEYRING_REF = re.compile(r"^(keyring|os_keychain):([A-Za-z0-9_.-]+)\.([A-Za-z0-9_.-]+)$")
 
     def resolve(self, reference: str) -> str:
         match = self.ENV_REF.fullmatch(reference or "")
@@ -157,7 +157,8 @@ class NemotronProvider:
 
     def generate(self, messages: list[dict[str, str]], *,
                  response_format: str = "json_object", max_output_tokens: int | None = None,
-                 approved_external_context: bool = False) -> dict[str, Any]:
+                 approved_external_context: bool = False,
+                 tools: list[dict[str, Any]] | None = None) -> dict[str, Any]:
         """Generate content from bounded messages; no implicit context upload."""
         if not isinstance(messages, list) or not messages:
             raise ValueError("At least one message is required")
@@ -179,20 +180,40 @@ class NemotronProvider:
             raise ValueError("max_output_tokens exceeds the configured output budget")
         if response_format not in {"json_object", "text"}:
             raise ValueError("Only json_object and text response formats are supported by this adapter")
+        if tools is not None:
+            if not isinstance(tools, list) or len(tools) > 8:
+                raise ValueError("At most eight declared tool schemas may be supplied")
+            for tool in tools:
+                function = tool.get("function", {}) if isinstance(tool, dict) else {}
+                if (set(tool) != {"type", "function"} or tool.get("type") != "function"
+                        or not isinstance(function, dict)
+                        or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]{0,63}", str(function.get("name", "")))
+                        or not isinstance(function.get("parameters"), dict)):
+                    raise ValueError("Tool declarations must be typed function schemas")
         payload: dict[str, Any] = {
             "model": self.config.model_id, "messages": normalized,
             "max_tokens": limit, "temperature": 0,
         }
         if response_format == "json_object":
             payload["response_format"] = {"type": "json_object"}
+        if tools:
+            payload["tools"] = tools
+            payload["tool_choice"] = "auto"
+        started = time.monotonic()
         response = self._request("POST", "/v1/chat/completions", payload)
+        latency_ms = int((time.monotonic() - started) * 1000)
         choices = response.get("choices")
         if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
             raise NemotronError("invalid_response", "Nemotron response contains no completion choice")
         message = choices[0].get("message")
-        if not isinstance(message, dict) or not isinstance(message.get("content"), str):
+        if not isinstance(message, dict):
+            raise NemotronError("invalid_response", "Nemotron completion message is missing")
+        content = message.get("content")
+        tool_calls = message.get("tool_calls", [])
+        if content is None and isinstance(tool_calls, list) and tool_calls:
+            content = ""
+        if not isinstance(content, str):
             raise NemotronError("invalid_response", "Nemotron completion content is missing")
-        content = message["content"]
         parsed = None
         if response_format == "json_object":
             try:
@@ -207,7 +228,49 @@ class NemotronProvider:
             "provider_id": "nvidia_nim", "model_id": self.config.model_id,
             "content": content, "json": parsed,
             "finish_reason": choices[0].get("finish_reason"),
+            "latency_ms": latency_ms,
             "usage": {key: safe_usage[key] for key in ("prompt_tokens", "completion_tokens", "total_tokens")
                       if isinstance(safe_usage.get(key), int)},
-            "tool_calls": message.get("tool_calls", []),  # proposals only; never executed here
+            "tool_calls": tool_calls if isinstance(tool_calls, list) else [],  # proposals only; never executed here
         }
+
+    def probe_capabilities(self) -> dict[str, Any]:
+        """Probe the exact configured model; no capability is inferred from its family name."""
+        model = self.probe()
+        if not model["available"]:
+            return {"provider_id": "nvidia_nim", "model_id": self.config.model_id,
+                    "available": False, "structured_output": False, "tool_calling": False,
+                    "vision": False}
+        structured = False
+        tool_calling = False
+        try:
+            result = self.generate(
+                [{"role": "user", "content": "Return exactly one JSON object with the key ready set to true."}],
+                response_format="json_object", max_output_tokens=64,
+            )
+            structured = isinstance(result.get("json"), dict) and result["json"].get("ready") is True
+        except NemotronError:
+            structured = False
+        tool_schema = [{
+            "type": "function",
+            "function": {"name": "report_capability", "description": "Report that the tool schema was received.",
+                         "parameters": {"type": "object", "properties": {"ready": {"type": "boolean"}},
+                                        "required": ["ready"], "additionalProperties": False}},
+        }]
+        try:
+            result = self.generate(
+                [{"role": "user", "content": "Call report_capability with ready=true."}],
+                response_format="text", max_output_tokens=64, tools=tool_schema,
+            )
+            tool_calling = any(
+                isinstance(item, dict) and item.get("type") == "function"
+                and isinstance(item.get("function"), dict)
+                and item["function"].get("name") == "report_capability"
+                for item in result.get("tool_calls", [])
+            )
+        except NemotronError:
+            tool_calling = False
+        return {"provider_id": "nvidia_nim", "model_id": self.config.model_id,
+                "available": True, "structured_output": structured,
+                "tool_calling": tool_calling, "vision": False}
+
