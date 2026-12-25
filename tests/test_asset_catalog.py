@@ -41,9 +41,11 @@ class AssetCatalogTests(unittest.TestCase):
         staged = self.catalog.stage_install("tree-01", "1.0.0", self.source,
                                              owner_approved=True, approval_id="owner-grant-1")
         self.assertEqual("staged", staged["status"])
+        self.assertEqual("staged", self.catalog._get("tree-01", "1.0.0")["installed_status"])
         installed = self.catalog.install_staged("tree-01", "1.0.0",
                                                 owner_approved=True, approval_id="owner-grant-2")
         self.assertEqual("installed", installed["status"])
+        self.assertEqual("installed", self.catalog._get("tree-01", "1.0.0")["installed_status"])
         self.assertTrue((self.root / "project" / installed["relative_path"] / "tree.glb").is_file())
 
     def test_unknown_license_and_checksum_mismatch_are_rejected(self):
