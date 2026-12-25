@@ -454,3 +454,7 @@ This implementation answers the narration-engine question with Piper as the defa
 - [ ] Multi-track music/effect mixing and objective loudness/true-peak validation: not yet complete.
 
 The selected CADAS Voice Studio source repository was not modified; GitHub access there is read-only. The studio repository now contains an adapted, independently tested implementation.
+
+### Audio mix follow-up
+- [x] Added narration-first audio mixing with optional music side-chain ducking and limiting, surfaced as `mix-audio`.
+- [ ] Real Windows filter availability, loudness/true-peak analysis and human listening QA remain NOT RUN.
