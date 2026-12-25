@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 from cinematic_studio.ui.commands import RenderCommandError, build_render_command
 
 class RenderCommandTests(unittest.TestCase):
