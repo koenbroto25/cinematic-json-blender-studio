@@ -632,3 +632,25 @@ E2E coverage reported PASS for Blender EEVEE render, FFmpeg composition, frame/F
 A `ResourceWarning` for an HTTP 429 fixture was printed during unit discovery; the test process still exited successfully. This does not demonstrate a live Gemini API call. One test remains skipped; the prior environment limitation around symlink creation is still the recorded explanation unless separately retested.
 
 The pre-existing untracked `brief-analysis-response.json` was left untouched. This evidence is operator-reported local execution, not hosted CI. Product acceptance remains open for full source-to-final orchestration, full desktop workflow, live Gemini TTS and listening review, human visual review, production Cycles benchmark, clean-machine packaging and owner release approval.
+
+
+## Durable orchestration and desktop workspace QA — 2026-12-25
+
+### Automated contract coverage added
+- Successful job persists SUCCEEDED state, output SHA-256 and render provenance.
+- Renderer failure persists FAILED state and retains attempt details.
+- Retry uses a new attempt directory and does not reuse partial render frames.
+- Interrupted RUNNING jobs can be retried after the prior process releases its OS advisory lock.
+- Resume rejects changed Production JSON and changed output destinations.
+- Job IDs must be canonical UUIDs; path traversal is rejected.
+- GUI command builder keeps paths as separate argv values; subprocess invocation uses `shell=False`.
+- CI compiles the desktop/orchestrator modules and runs orchestrator tests on Linux and Windows.
+
+### Manual acceptance still required
+- Launch the GUI on Windows, create/open a project, import a source, edit and validate a Production JSON, and inspect source hashes.
+- Run an approved SVG, Blender and hybrid project through `run-production`; inspect attempt directories, state file, final MP4 and render manifest.
+- Cancel a long-running render, then retry using its UUID; verify the interrupted attempt is preserved and a fresh attempt is used.
+- Confirm no stale output is promoted after renderer failure and no existing output is overwritten without explicit permission.
+- Review visual style outputs, listen to live Gemini TTS output, and complete Cycles/clean-machine/packaging checks.
+
+Automated tests and CI are not substitutes for the Windows desktop/renderer acceptance above. The product is not release-ready until these gates and owner approval are complete.
