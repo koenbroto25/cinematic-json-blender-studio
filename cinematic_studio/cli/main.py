@@ -409,6 +409,18 @@ def cmd_mix_audio(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_measure_loudness(args: argparse.Namespace) -> int:
+    pipeline = FFmpegPipeline()
+    pipeline.detect()
+    result = pipeline.measure_loudness(
+        Path(args.audio),
+        target_lufs=args.target_lufs,
+        true_peak_limit_dbtp=args.true_peak_limit_dbtp,
+    )
+    print(json.dumps(result, indent=2))
+    return 0
+
+
 def cmd_mux_audio(args: argparse.Namespace) -> int:
     pipeline = FFmpegPipeline()
     pipeline.detect()
@@ -629,6 +641,13 @@ def main() -> None:
     p.add_argument("--narration-gain-db", type=float, default=0.0)
     p.add_argument("--music-gain-db", type=float, default=-18.0)
     p.set_defaults(func=cmd_mix_audio)
+
+    # non-destructive audio loudness and true-peak analysis
+    p = sub.add_parser("measure-loudness", help="Measure integrated LUFS and true peak; does not approve audio")
+    p.add_argument("--audio", required=True)
+    p.add_argument("--target-lufs", type=float, default=-16.0)
+    p.add_argument("--true-peak-limit-dbtp", type=float, default=-1.0)
+    p.set_defaults(func=cmd_measure_loudness)
 
     # mux approved narration/music into final video
     p = sub.add_parser("mux-audio", help="Mux a reviewed audio track into a rendered video")
