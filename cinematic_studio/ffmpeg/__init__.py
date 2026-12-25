@@ -6,6 +6,7 @@ encoding presets, MP4 export, output metadata verification.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -240,7 +241,7 @@ class FFmpegPipeline:
             "status": "success", "output": str(output_path),
             "narration_tracks": len(narration_paths), "music_tracks": len(music_paths),
             "music_ducking": bool(music_paths), "sample_rate": sample_rate,
-            "output_sha256": __import__("hashlib").sha256(output_path.read_bytes()).hexdigest(),
+            "output_sha256": hashlib.sha256(output_path.read_bytes()).hexdigest(),
         }
 
     def probe(self, path: Path) -> dict[str, Any]:
