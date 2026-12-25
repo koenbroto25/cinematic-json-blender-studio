@@ -23,14 +23,29 @@ Latest execution is recorded against `main`. Code commit: `8734a348e18ef8fc1f6b9
 
 | Wave | Status | Evidence / remaining |
 |---|---|---|
-| W0 Repository audit | PARTIAL | Main tree, latest commits, workflow, schemas, CLI, renderer/profile modules and acceptance reports inspected. Full clean-machine audit remains open. |
+| W0 Repository audit | PARTIAL | Main tree, latest commits, workflow, schemas, CLI, renderer/profile modules and acceptance reports inspected. Local toolchain verified: Blender 5.3.1, Inkscape 1.4.4, FFmpeg 9.0.1, ffprobe 9.0.1, Python 3.15.2. Full clean-machine audit remains open. |
 | W1 Production JSON + approval gate | PARTIAL / implemented gate | Final render/export CLI commands require schema-valid Production JSON and explicit facts/storyboard approval; audio-bearing manifests also require audio approval. Five regression tests pass in CI. Production approval lifecycle and renderer manifest-to-scene mapping remain open. |
-| W2 Eight style renderer adapters | NOT COMPLETE | Eight style profiles/configurations exist; they are not evidence of eight distinct, visually accepted render adapters. |
-| W3 Gemini TTS/audio QA | PARTIAL | Gemini Developer API adapter and deterministic audio timeline/mix tests exist. Live account entitlement/quota, Indonesian voice listening review, LUFS/true-peak measurement and human audio approval remain open. |
-| W4 End-to-end pipeline | PARTIAL | Components and feasibility scripts exist; a single automated Production JSON-to-final-video workflow and evidence bundle remain open. |
-| W5 Product UI/workflow | NOT COMPLETE | CLI workflow exists; integrated GUI/project review experience remains open. |
-| W6 Security/regression | PARTIAL | Path/code/secret checks and CI regression exist; adversarial review and stronger executable-script isolation remain open. |
-| W7 Acceptance/release | NOT COMPLETE | Windows user-machine and fresh-machine acceptance, visual review, licensing decisions and final release sign-off remain open. |
+| W2 Eight style renderer adapters | PARTIAL | Eight style profiles exist as shared configuration; all eight produce distinct, valid SVG preview renders (verified locally via style-preview CLI). Shared Blender/SVG renderer infrastructure consumes style palette/materials/lighting/camera directives. Full per-style visual acceptance and distinct geometry remain open. |
+| W3 Gemini TTS/audio QA | PARTIAL | Gemini Developer API adapter and deterministic audio timeline/mix tests exist (mocked). Random per-generation key selection, no key-hopping quota policy, SRT/timeline composition, loudness measurement implemented. Live account entitlement/quota, Indonesian voice listening review, LUFS/true-peak measurement and human audio approval remain open (no live API key available in this session). |
+| W4 End-to-end pipeline | PARTIAL | Components verified: source import, schema+semantic validation, approval gate, Blender EEVEE render, SVG/Inkscape render, FFmpeg composition/mux, ffprobe validation. Real end-to-end hybrid render produced valid 1920x1080/24fps H.264 MP4 (24 frames). A single automated Production JSON-to-final-video orchestrator command and evidence bundle remain open. |
+| W5 Product UI/workflow | NOT COMPLETE | Minimal Tkinter operator shell exists (validate + render + cancel). Integrated GUI/project review experience (project management, import, prompt workspace, JSON editor, storyboard, scene listing, preview, audio controls, retry/resume) remains open. |
+| W6 Security/regression | PARTIAL | Path/code/secret checks and CI regression exist; svg_ffmpeg_smoke.py hardened to resolve Inkscape via default path. 194 unit tests pass (1 skipped); e2e tests pass. Adversarial review and stronger executable-script isolation remain open. |
+| W7 Acceptance/release | NOT COMPLETE | Local render/audio/visual evidence gathered; Windows user-machine and fresh-machine acceptance, visual review, licensing decisions and final release sign-off remain open. |
+
+## Local execution evidence — 2026-12-25
+
+Verified on the local operator workstation (Windows 11, Python 3.15.2):
+
+- Render tools discovered: Blender 5.3.1 (PATH), Inkscape 1.4.4 (`C:\Program Files\Inkscape\bin\inkscape.exe`), FFmpeg 9.0.1 + ffprobe 9.0.1 (WinGet).
+- Full unit suite: `python -m unittest discover -s tests -p "test_*.py"` → **194 tests, OK (1 skipped: symlink not permitted on this runner)**.
+- E2E suite: `tests/e2e/test_e2e.py` → **9 tests OK** (project creation, path traversal, prompt composition/validation, Blender EEVEE render, SVG/Inkscape render, FFmpeg composition, style integration, security, frame consistency).
+- Feasibility: `tests/feasibility/ffmpeg_validation.py` → PASS (24 frames 1920x1080 H.264/yuv420p, AAC mux, ffprobe valid, ~1.0s).
+- Feasibility: `tests/feasibility/renderer_2d_test.py` → PASS (Inkscape 1.4.4, 24 RGBA frames, transparent alpha, exact strings preserved).
+- Feasibility: `tests/feasibility/svg_ffmpeg_smoke.py` → PASS (24 frames, H.264/yuv420p composite; now resolves Inkscape via default path when not on PATH).
+- Real end-to-end hybrid render: `render-production` with an approved Production JSON (1 shot, blender_3d+svg_2d, 24 frames) → valid MP4 (h264, 1920x1080, yuv420p, 24/1 fps, 24 frames) + render manifest.
+- Style gallery: `style-preview` for all 8 profiles → each produces a distinct valid PNG (unique sha256): cinematic_learning_world_3d, illustrated_learning_motion_2d, cinematic_3d_explainer, hybrid_data_storytelling, surreal_digital_world, editorial_kinetic_typography, playful_clay_tactile_3d, voxel_stylized_game_world.
+
+Not performed in this session: live Gemini TTS API call (no local API key), human visual/audio review, clean-machine installation, full Blender Cycles render at production resolution, Kota Numeria pilot.
 
 No live Gemini generation, physical visual review, clean-machine installation or human approval was performed by this execution. Do not infer these from mocked CI. No deployment or database changes were made.
 

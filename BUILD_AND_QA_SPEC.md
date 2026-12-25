@@ -570,3 +570,19 @@ No release, deployment, external account access or Kota Numeria pilot is authori
 - This is configuration/contract coverage only. It does not prove the output
   of each style looks correct; the real eight-style render gallery remains a
   human-reviewed acceptance requirement.
+
+
+## Local verification evidence — 2026-12-25 (operator workstation, Windows)
+
+Verified locally with the installed toolchain (Blender 5.3.1, Inkscape 1.4.4,
+FFmpeg 9.0.1, ffprobe 9.0.1, Python 3.15.2):
+
+- Unit suite: `python -m unittest discover -s tests -p "test_*.py"` → 194 tests, OK (1 skipped).
+- E2E suite: `tests/e2e/test_e2e.py` → 9 tests OK (Blender EEVEE render, SVG/Inkscape render, FFmpeg composition, approval gate, security).
+- FFmpeg feasibility: `tests/feasibility/ffmpeg_validation.py` → PASS (H.264/yuv420p, AAC mux, ffprobe valid).
+- 2D renderer feasibility: `tests/feasibility/renderer_2d_test.py` → PASS (24 RGBA frames, transparent alpha, exact strings preserved).
+- SVG/FFmpeg smoke: `tests/feasibility/svg_ffmpeg_smoke.py` → PASS (24-frame composite).
+- Real end-to-end hybrid render (`render-production`, approved Production JSON, blender_3d+svg_2d, 24 frames) → valid MP4: h264, 1920x1080, yuv420p, 24/1 fps, 24 frames, plus render manifest.
+- Style gallery (`style-preview` × 8 profiles) → each produces a distinct valid PNG.
+
+Not performed: live Gemini TTS API call (no local API key), human visual/audio review, clean-machine installation, production-resolution Blender Cycles render, Kota Numeria pilot. These remain manual acceptance gates and are NOT marked PASS.
