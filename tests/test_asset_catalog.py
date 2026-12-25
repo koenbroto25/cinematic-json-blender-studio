@@ -48,6 +48,14 @@ class AssetCatalogTests(unittest.TestCase):
         self.assertEqual("installed", self.catalog._get("tree-01", "1.0.0")["installed_status"])
         self.assertTrue((self.root / "project" / installed["relative_path"] / "tree.glb").is_file())
 
+
+    def test_catalog_rejects_unapproved_asset_categories(self):
+        bad = dict(self.metadata)
+        bad["asset_id"] = "unapproved-category"
+        bad["category"] = "prop"
+        with self.assertRaises(AssetCatalogError):
+            self.catalog.add(bad)
+
     def test_unknown_license_and_checksum_mismatch_are_rejected(self):
         bad = dict(self.metadata)
         bad["asset_id"] = "unknown-asset"
