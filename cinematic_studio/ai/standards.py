@@ -183,3 +183,39 @@ def load_voice_standards() -> dict[str, Any]:
         "human_review_required": True,
     }
 
+
+def load_audio_standards() -> dict[str, Any]:
+    """Return deterministic audio production policy without exposing credentials."""
+    voice = load_voice_standards()
+    return {
+        "provider": "gemini",
+        "model_ids": [item["id"] for item in voice["models"]],
+        "voice_count": len(voice["voices"]),
+        "narration": {
+            "source_text": "approved_script_verbatim",
+            "segmentation": "sentence_and_paragraph_boundaries",
+            "voice_selection": "explicit_per_job",
+            "credential_slot_selection": "explicit_per_job",
+            "quota_failure": "STOP_JOB_NO_KEY_HOPPING",
+        },
+        "voiceover": {
+            "input": "SRT",
+            "preserve_cue_timestamps": True,
+            "preserve_long_silences": True,
+            "reject_overlaps": True,
+            "reject_audio_overrun": True,
+            "never_truncate_source_words": True,
+        },
+        "mix": {
+            "voice_priority": True,
+            "music_ducking": True,
+            "limiter": True,
+            "human_listening_approval_required": True,
+        },
+        "credentials": {
+            "maximum_slots": 152,
+            "values_may_be_logged": False,
+            "values_may_be_committed": False,
+        },
+    }
+
