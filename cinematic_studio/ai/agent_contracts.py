@@ -14,7 +14,8 @@ CONTRACTS = {
  "toolgateway_request":"toolGatewayRequest","toolgateway_result":"toolGatewayResult",
  "agent_run_state":"agentRunState","asset_metadata":"assetMetadata",
  "project_asset_manifest":"projectAssetManifest","blender_scene":"blenderScene",
- "nemotron_profile":"nemotronProfile","inference_request":"inferenceRequest","inference_response":"inferenceResponse"
+ "nemotron_profile":"nemotronProfile","inference_request":"inferenceRequest","inference_response":"inferenceResponse","model_registry":"modelRegistry",
+ "patch_artifact":"patchArtifact","asset_install_result":"assetInstallResult","evidence_report":"evidenceReport"
 }
 
 class AgentContractError(ValueError):

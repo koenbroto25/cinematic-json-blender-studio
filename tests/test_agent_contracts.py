@@ -8,7 +8,7 @@ class AgentContractTests(unittest.TestCase):
         self.v = AgentContractValidator()
 
     def test_all_contract_definitions_are_valid_schemas(self):
-        for name in ("agent_registry","task_envelope","task_dag","toolgateway_request","toolgateway_result","agent_run_state","asset_metadata","project_asset_manifest","blender_scene","nemotron_profile","inference_request","inference_response"):
+        for name in ("agent_registry","task_envelope","task_dag","toolgateway_request","toolgateway_result","agent_run_state","asset_metadata","project_asset_manifest","blender_scene","nemotron_profile","inference_request","inference_response","model_registry","patch_artifact","asset_install_result","evidence_report"):
             self.assertTrue(self.v.validate(name, {})["schema_id"])
 
     def test_registry_has_unique_specialist_agents(self):
@@ -95,6 +95,39 @@ class AgentContractTests(unittest.TestCase):
         self.assertTrue(self.v.validate("nemotron_profile",profile)["valid"])
         profile["api_key"] = "do-not-store"
         self.assertFalse(self.v.validate("nemotron_profile",profile)["valid"])
+
+
+    def test_model_registry_patch_asset_install_and_evidence_contracts(self):
+        model_registry = {
+            "registry_version":"1.0.0",
+            "providers":[{"provider_id":"nvidia_nim","display_name":"NVIDIA NIM","transport":"remote_api","enabled":True}],
+            "models":[{
+                "profile_id":"nim-profile","provider_id":"nvidia_nim","model_id":"nvidia/nemotron","model_version":"candidate",
+                "endpoint_url":"https://integrate.api.nvidia.com/v1/chat/completions","api_version":"v1",
+                "credential_ref":"env:NVIDIA_API_KEY",
+                "capabilities":{"structured_output":True,"tool_calling":True,"vision":False,"streaming":True,"context_window_tokens":32000},
+                "limits":{"max_output_tokens":4000,"requests_per_minute":20},"status":"unverified"
+            }]
+        }
+        self.assertTrue(self.v.validate("model_registry",model_registry)["valid"])
+        patch = {
+            "patch_id":"patch-1","mission_id":"mission-1","task_id":"task-1","status":"proposed",
+            "files":[{"path":"cinematic_studio/ai/new.py","before_sha256":None,"after_sha256":"a"*64}],
+            "diff_sha256":"b"*64,"risk_level":"low","review_status":"pending"
+        }
+        self.assertTrue(self.v.validate("patch_artifact",patch)["valid"])
+        install = {
+            "asset_id":"tree-1","version":"1.0.0","status":"staged","archive_sha256":"c"*64,"installed_files":[],
+            "compatibility_check":"not_run","license_check":"blocked","human_review_required":True
+        }
+        self.assertTrue(self.v.validate("asset_install_result",install)["valid"])
+        evidence = {
+            "mission_id":"mission-1","task_id":"task-1","generated_at":"2026-12-25T12:00:00Z",
+            "patch_refs":["patch-1"],"test_results":[{"test_id":"contract-ci","status":"pass"}],
+            "asset_refs":[{"asset_id":"tree-1","version":"1.0.0","sha256":"c"*64}],
+            "render_refs":[],"approval_refs":[{"approval_id":"review-1","status":"pending"}],"overall_status":"partial"
+        }
+        self.assertTrue(self.v.validate("evidence_report",evidence)["valid"])
 
     def test_inference_response_preserves_provider_failure_without_silent_fallback(self):
         response = {"request_id":"r1","provider_id":"nvidia_nim","model_id":"model-x","outcome":"rate_limited","latency_ms":500,
