@@ -4,6 +4,14 @@ Updated: 2026-12-25
 Repository: https://github.com/koenbroto25/cinematic-json-blender-studio
 Authoritative branch: `main`
 
+## W0–W7 execution status — 2026-12-25
+
+The latest approval-gate implementation is in `main` (code `8734a348`, tests `0a559e46`, workflow `9b027f58`). GitHub Actions run `51729710434` passed all three jobs: Ubuntu production contract, Windows contract and SVG/FFmpeg smoke.
+
+The CLI now calls ProductionContract before `render-blender`, `render-svg` and `export`. It requires `facts_approved=true` and `storyboard_approved=true`; when an audio section exists it additionally requires `audio_approved=true`. The manifest must pass both JSON Schema and semantic validation. This is a human-declared manifest gate, not an authentication mechanism and not proof that the reviewer actually inspected the output.
+
+Remaining architecture gaps: the style registry is not yet eight complete renderer adapters; the production manifest is not yet fully compiled into trusted Blender/SVG scene instructions; the full automated source-to-final-video orchestrator is incomplete; the GUI is not implemented; Blender scripts remain trusted local worker inputs and require a tighter isolation/allowlist boundary before untrusted script content is accepted. Gemini tests are mocked; live Developer API account access and listening QA are not verified. No app-side LLM generation has been added. No deployment or database changes were made.
+
 ## 1. Purpose and boundary
 
 This application converts **prepared concepts and raw materials into high-quality cinematic videos**. It owns visual production and rendering, not academic concept creation. The source repository (normally `saintmi/cadas-video-production`) owns mature thematic concepts, academic preparation and raw material. This studio consumes the user-selected source package/link and turns it into a visual production plan and finished video.
