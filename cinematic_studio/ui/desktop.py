@@ -17,6 +17,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 from cinematic_studio.core.project import Project, ProjectError, create_project, open_project
 from cinematic_studio.core.schema import ProductionContract
 from cinematic_studio.ui.commands import build_orchestrator_command
+from cinematic_studio.ui.control_center import ControlCenterService, ControlCenterError
 
 
 class StudioWindow:
@@ -26,6 +27,7 @@ class StudioWindow:
         root.geometry("1180x820")
         root.minsize(920, 680)
         self.project: Project | None = None
+        self.control_service: ControlCenterService | None = None
         self.process: subprocess.Popen | None = None
         self.events: queue.Queue = queue.Queue()
         self.fields = {
@@ -50,13 +52,189 @@ class StudioWindow:
         self.project_tab = ttk.Frame(self.tabs, padding=12)
         self.production_tab = ttk.Frame(self.tabs, padding=12)
         self.render_tab = ttk.Frame(self.tabs, padding=12)
+        self.control_tab = ttk.Frame(self.tabs, padding=12)
         self.tabs.add(self.project_tab, text="Project & Sources")
         self.tabs.add(self.production_tab, text="Production JSON")
         self.tabs.add(self.render_tab, text="Render & Jobs")
+        self.tabs.add(self.control_tab, text="Agent Control Center")
         self._build_project_tab()
         self._build_production_tab()
         self._build_render_tab()
+        self._build_control_tab()
         ttk.Label(shell, textvariable=self.status, wraplength=1100).pack(fill="x")
+
+
+    def _build_control_tab(self) -> None:
+        actions = ttk.Frame(self.control_tab)
+        actions.pack(fill="x", pady=(0, 8))
+        ttk.Button(actions, text="Refresh", command=self.refresh_control_center).pack(side="left", padx=3)
+        ttk.Button(actions, text="Import Mission Plan", command=self.import_mission_plan).pack(side="left", padx=3)
+        self.dispatch_button = ttk.Button(actions, text="Dispatch Ready Tasks", command=self.dispatch_selected_mission)
+        self.dispatch_button.pack(side="left", padx=3)
+        ttk.Button(actions, text="Approve", command=lambda: self.review_selected_task("approve")).pack(side="left", padx=3)
+        ttk.Button(actions, text="Request Revision", command=lambda: self.review_selected_task("request_revision")).pack(side="left", padx=3)
+        ttk.Button(actions, text="Reject", command=lambda: self.review_selected_task("reject")).pack(side="left", padx=3)
+        body = ttk.Panedwindow(self.control_tab, orient="horizontal")
+        body.pack(fill="both", expand=True)
+        left = ttk.Frame(body, padding=4)
+        right = ttk.Frame(body, padding=4)
+        body.add(left, weight=1)
+        body.add(right, weight=2)
+        ttk.Label(left, text="Registered agents").pack(anchor="w")
+        self.cc_agents = ttk.Treeview(left, columns=("agent", "operations"), show="headings", height=12)
+        self.cc_agents.heading("agent", text="Agent")
+        self.cc_agents.heading("operations", text="Allowed operations")
+        self.cc_agents.column("agent", width=150)
+        self.cc_agents.column("operations", width=300)
+        self.cc_agents.pack(fill="both", expand=True)
+        ttk.Label(left, text="Local asset catalog").pack(anchor="w", pady=(10, 2))
+        self.cc_asset_query = tk.StringVar()
+        asset_search = ttk.Frame(left)
+        asset_search.pack(fill="x")
+        ttk.Entry(asset_search, textvariable=self.cc_asset_query).pack(side="left", fill="x", expand=True)
+        ttk.Button(asset_search, text="Search", command=self.search_control_assets).pack(side="left", padx=3)
+        self.cc_assets = ttk.Treeview(left, columns=("asset", "license", "status"), show="headings", height=8)
+        for column, heading, width in (("asset", "Asset", 180), ("license", "Licence", 100), ("status", "Status", 90)):
+            self.cc_assets.heading(column, text=heading)
+            self.cc_assets.column(column, width=width)
+        self.cc_assets.pack(fill="both", expand=True)
+        ttk.Label(right, text="Mission Board").pack(anchor="w")
+        self.cc_missions = ttk.Treeview(right, columns=("mission", "tasks", "updated"), show="headings", height=7)
+        for column, heading, width in (("mission", "Mission", 190), ("tasks", "Tasks", 70), ("updated", "Updated", 230)):
+            self.cc_missions.heading(column, text=heading)
+            self.cc_missions.column(column, width=width)
+        self.cc_missions.pack(fill="x")
+        ttk.Label(right, text="Task / Run Monitor").pack(anchor="w", pady=(8, 2))
+        self.cc_tasks = ttk.Treeview(right, columns=("task", "state", "agent", "review"), show="headings", height=9)
+        for column, heading, width in (("task", "Task", 160), ("state", "State", 90), ("agent", "Agent", 150), ("review", "Review", 110)):
+            self.cc_tasks.heading(column, text=heading)
+            self.cc_tasks.column(column, width=width)
+        self.cc_tasks.pack(fill="both", expand=True)
+        ttk.Label(right, text="Patch Review — proposals are not applied here").pack(anchor="w", pady=(8, 2))
+        self.cc_patches = tk.Listbox(right, height=4)
+        self.cc_patches.pack(fill="x")
+        ttk.Button(right, text="Inspect Selected Proposal", command=self.inspect_control_patch).pack(anchor="e", pady=3)
+        self.cc_status = tk.StringVar(value="Open a project to load agent, mission and asset state.")
+        ttk.Label(self.control_tab, textvariable=self.cc_status, wraplength=1000).pack(fill="x", pady=(8, 0))
+
+    def refresh_control_center(self) -> None:
+        if not self.project:
+            self.cc_status.set("Open a project first.")
+            return
+        try:
+            self.control_service = ControlCenterService(self.project.root)
+            snapshot = self.control_service.snapshot()
+        except (ControlCenterError, OSError, ValueError) as exc:
+            self.cc_status.set(str(exc))
+            return
+        for tree in (self.cc_agents, self.cc_missions, self.cc_tasks, self.cc_assets):
+            for item in tree.get_children():
+                tree.delete(item)
+        self.cc_patches.delete(0, "end")
+        for agent in snapshot["agents"]:
+            self.cc_agents.insert("", "end", values=(agent["agent_id"], ", ".join(agent["allowed_operations"])))
+        for mission in snapshot["missions"]:
+            tasks = mission.get("tasks", {})
+            self.cc_missions.insert("", "end", iid=mission["mission_id"],
+                                    values=(mission["mission_id"], len(tasks), mission.get("updated_at", "")))
+            for task_id, task in tasks.items():
+                envelope = task.get("envelope", {})
+                self.cc_tasks.insert("", "end", iid=mission["mission_id"] + "::" + task_id,
+                                     values=(task_id, task.get("state", "unknown"),
+                                             envelope.get("assigned_agent_id", ""),
+                                             task.get("review", "not_started")))
+        for asset in snapshot["assets"]:
+            self.cc_assets.insert("", "end", values=(asset["title"], asset["license"]["status"],
+                                                       asset["installed_status"]))
+        for patch in snapshot["patch_proposals"]:
+            self.cc_patches.insert("end", patch)
+        inference = "Nemotron configured" if snapshot["network_inference_configured"] else "Nemotron not configured"
+        self.cc_status.set(f"Project {snapshot['project_id']} · {len(snapshot['agents'])} agents · "
+                           f"{len(snapshot['missions'])} missions · {len(snapshot['assets'])} assets · {inference}")
+
+    def import_mission_plan(self) -> None:
+        if not self.project:
+            self.cc_status.set("Open a project before importing a mission plan.")
+            return
+        path = filedialog.askopenfilename(title="Select mission plan JSON", filetypes=[("JSON", "*.json")])
+        if not path:
+            return
+        try:
+            payload = json.loads(Path(path).read_text(encoding="utf-8"))
+            if set(payload) != {"dag", "task_envelopes"}:
+                raise ValueError("Mission plan must contain dag and task_envelopes.")
+            self.control_service = ControlCenterService(self.project.root)
+            self.control_service.create_mission(payload["dag"], payload["task_envelopes"])
+            self.refresh_control_center()
+            self.cc_status.set("Mission plan validated and persisted. No agent has been dispatched yet.")
+        except (OSError, json.JSONDecodeError, ValueError, ControlCenterError) as exc:
+            messagebox.showerror("Mission import failed", str(exc))
+
+    def dispatch_selected_mission(self) -> None:
+        if not self.project or not self.cc_missions.selection():
+            self.cc_status.set("Select a mission first.")
+            return
+        mission_id = self.cc_missions.selection()[0]
+        if not messagebox.askyesno("Confirm hosted inference",
+                "Dispatch ready tasks to the configured NVIDIA NIM endpoint? Task objectives will be sent to the hosted model. No project files will be uploaded automatically."):
+            return
+        self.dispatch_button.configure(state="disabled")
+        self.cc_status.set("Nemotron tasks are running; this view will refresh when the bounded wave completes.")
+        threading.Thread(target=self._dispatch_control_mission, args=(mission_id,), daemon=True).start()
+
+    def _dispatch_control_mission(self, mission_id: str) -> None:
+        try:
+            service = ControlCenterService(self.project.root)
+            service.dispatch_ready(mission_id)
+            self.events.put(("control", "Nemotron wave completed. Outputs are awaiting owner review."))
+        except Exception as exc:
+            self.events.put(("control", f"Dispatch blocked or failed: {exc}"))
+
+    def review_selected_task(self, decision: str) -> None:
+        if not self.project or not self.cc_missions.selection() or not self.cc_tasks.selection():
+            self.cc_status.set("Select a mission and a task awaiting review.")
+            return
+        mission_id = self.cc_missions.selection()[0]
+        task_id = self.cc_tasks.selection()[0].split("::", 1)[-1]
+        if not messagebox.askyesno("Confirm owner decision", f"Record {decision} for task {task_id}?"):
+            return
+        note = ""
+        if decision != "approve":
+            note = simpledialog.askstring("Review note", "Explain the requested revision or rejection:") or ""
+            if not note.strip():
+                self.cc_status.set("A review note is required.")
+                return
+        try:
+            service = ControlCenterService(self.project.root)
+            service.decide_task(mission_id, task_id, decision, reviewer_id="project-owner", note=note)
+            self.refresh_control_center()
+        except Exception as exc:
+            messagebox.showerror("Review decision failed", str(exc))
+
+    def inspect_control_patch(self) -> None:
+        if not self.project or not self.cc_patches.curselection():
+            self.cc_status.set("Select a patch proposal first.")
+            return
+        try:
+            service = ControlCenterService(self.project.root)
+            proposal = service.read_patch_proposal(self.cc_patches.get(self.cc_patches.curselection()[0]))
+            preview = json.dumps({key: value for key, value in proposal.items() if key != "patch_text"},
+                                 ensure_ascii=False, indent=2)
+            preview += "\n\n" + proposal.get("patch_text", "")[:5000]
+            messagebox.showinfo("Patch proposal — review only", preview)
+        except Exception as exc:
+            messagebox.showerror("Patch review failed", str(exc))
+
+    def search_control_assets(self) -> None:
+        self.refresh_control_center()
+        query = self.cc_asset_query.get().strip()
+        if not self.control_service:
+            return
+        for item in self.cc_assets.get_children():
+            self.cc_assets.delete(item)
+        for asset in self.control_service.assets.search(query):
+            self.cc_assets.insert("", "end", values=(asset["title"], asset["license"]["status"],
+                                                       asset["installed_status"]))
 
     def _build_project_tab(self) -> None:
         tab = self.project_tab
@@ -400,6 +578,10 @@ class StudioWindow:
                             self.job_id.set(event["job_id"])
                     except json.JSONDecodeError:
                         pass
+                elif kind == "control":
+                    self.dispatch_button.configure(state="normal")
+                    self.cc_status.set(value)
+                    self.refresh_control_center()
                 else:
                     self.process = None
                     self.cancel_button.configure(state="disabled")
