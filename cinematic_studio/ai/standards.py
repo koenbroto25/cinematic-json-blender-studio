@@ -168,3 +168,17 @@ def render_standard_layers(packet: dict[str, Any]) -> str:
         "Validation is not approval. The result requires explicit human review.",
     ])
     return "\n".join(lines)
+
+
+def load_voice_standards() -> dict[str, Any]:
+    """Return the curated Gemini TTS catalogue and credential policy."""
+    from cinematic_studio.audio.gemini_config import GEMINI_TTS_MODELS, GEMINI_TTS_VOICES
+    return {
+        "provider": "gemini",
+        "models": list(GEMINI_TTS_MODELS),
+        "voices": [{"id": voice, "style": style} for voice, style in GEMINI_TTS_VOICES],
+        "credential_slots": {"minimum": 1, "maximum": 152, "selection": "explicit_per_job"},
+        "quota_policy": "STOP_JOB_NO_AUTOMATIC_CREDENTIAL_FALLBACK",
+        "human_review_required": True,
+    }
+
