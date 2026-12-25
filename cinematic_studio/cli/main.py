@@ -31,6 +31,7 @@ from cinematic_studio.audio.timeline import TimedAudioClip, save_timed_wav  # no
 from cinematic_studio.ai.standards import get_task_contract, load_task_schema, load_standards  # noqa: E402
 from cinematic_studio.renderers.blender_worker import BlenderWorker, BlenderJob  # noqa: E402
 from cinematic_studio.renderers.compiler import compile_production  # noqa: E402
+from cinematic_studio.renderers.production_runner import render_approved_svg_production  # noqa: E402
 from cinematic_studio.renderers.svg_renderer import SVGRenderer, SVGFrame  # noqa: E402
 from cinematic_studio.timeline import Timeline, Scene, Shot  # noqa: E402
 from cinematic_studio.timeline.composer import Composer  # noqa: E402
@@ -93,6 +94,22 @@ def cmd_compile_production(args: argparse.Namespace) -> int:
         "scene_count": len(plan.scenes),
         "shot_count": sum(len(scene.shots) for scene in plan.scenes),
     }, ensure_ascii=False, indent=2))
+    return 0
+
+
+
+def cmd_render_production_svg(args: argparse.Namespace) -> int:
+    """Render an approved SVG-only Production JSON manifest to MP4."""
+    try:
+        production = json.loads(Path(args.file).read_text(encoding="utf-8"))
+        report = render_approved_svg_production(
+            production, Path(args.frames_dir), Path(args.output),
+            renderer=SVGRenderer(args.inkscape) if args.inkscape else SVGRenderer(),
+        )
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        print(json.dumps({"status": "failed", "error": str(exc)}, ensure_ascii=False, indent=2))
+        return 2
+    print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
 
 
@@ -560,6 +577,14 @@ def main() -> None:
     p.add_argument("--output", required=True, help="Render plan JSON output")
     p.add_argument("--preview", action="store_true", help="Allow unapproved data for inspection only; never renders")
     p.set_defaults(func=cmd_compile_production)
+
+    # Approved SVG-only production render and MP4 export
+    p = sub.add_parser("render-production-svg", help="Render approved SVG-only Production JSON to MP4")
+    p.add_argument("--file", required=True, help="Approved Production JSON input")
+    p.add_argument("--frames-dir", required=True, help="Intermediate PNG/SVG frame directory")
+    p.add_argument("--output", required=True, help="Output MP4 path")
+    p.add_argument("--inkscape", default=None, help="Optional Inkscape executable path")
+    p.set_defaults(func=cmd_render_production_svg)
 
     # validate intermediate visual-production task output
     p = sub.add_parser("validate-task-output", help="Validate a registered visual-production task result")
