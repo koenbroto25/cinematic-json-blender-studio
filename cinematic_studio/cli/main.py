@@ -67,8 +67,12 @@ def cmd_validate(args: argparse.Namespace) -> int:
 
 
 def cmd_validate_task_output(args: argparse.Namespace) -> int:
-    data = json.loads(Path(args.file).read_text(encoding="utf-8"))
-    result = TaskOutputValidator().validate(args.task_id, data, args.version)
+    try:
+        data = json.loads(Path(args.file).read_text(encoding="utf-8"))
+        result = TaskOutputValidator().validate(args.task_id, data, args.version)
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        print(json.dumps({"valid": False, "status": "VALIDATION_FAILED", "errors": [str(exc)]}, indent=2))
+        return 2
     print(json.dumps(result, indent=2))
     return 0 if result["valid"] else 1
 
