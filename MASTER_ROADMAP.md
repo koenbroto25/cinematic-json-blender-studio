@@ -766,3 +766,22 @@ that run completes.
 - CI scope remains narrower than local discovery: the two contract jobs execute the selected contract/regression list, while the smoke job covers SVG/FFmpeg. The full 194-test discovery and actual Blender EEVEE render are evidenced by the user's local Windows log, not by hosted CI.
 - This closes the immediate regression blocker for the prompt packet/schema correction. It does **not** close product acceptance: all-eight-style visual gallery and human review, complete integrated workflow, live Gemini TTS and listening review, clean-machine install, adversarial acceptance, licensing/packaging and owner release approval remain open.
 - Gemini API/TTS was not live-tested in this checkpoint. No secret values were exposed. No deployment, release or Kota Numeria pilot was performed.
+
+## Repository audit reconciliation — 2026-12-25 (Nemotron handoff)
+
+Authoritative GitHub state verified after the Nemotron handoff:
+- main HEAD: ca79c111cab289c1e40c32791ebc8649a4a55586. This is one commit ahead of 1c109a82984afd43f00a0f277dd05ecf49110f42 and changes only MASTER_ROADMAP.md, BUILD_AND_QA_SPEC.md and tests/feasibility/svg_ffmpeg_smoke.py.
+- GitHub Actions run 51757524398: SUCCESS, 3/3 jobs (production-contract, windows-contract, svg-ffmpeg-smoke). Contract jobs run configured selected unittest lists; this is not the complete 194-test local discovery suite and does not constitute hosted real Blender EEVEE/Cycles or live Gemini TTS acceptance.
+- Operator-reported Windows workstation evidence: 194 tests, 1 skipped; 9 E2E tests; Blender EEVEE hybrid render, SVG/Inkscape, FFmpeg and style-preview evidence as detailed above. These are local operator results, not independently rerun by this GitHub audit.
+
+### Reconciled product status
+
+| Workstream | Status | Remaining acceptance |
+|---|---|---|
+| A Rendering | PARTIAL | Human visual review of eight styles and hybrid output; production-resolution Cycles; full style-specific visual acceptance. |
+| B Audio | PARTIAL | Live Gemini TTS with locally configured credentials, real audio listening and approval. Mocked tests are not live provider evidence. |
+| C Orchestration | PARTIAL | No single complete source-to-final-video orchestrator has been evidenced. Existing render-production is a render pipeline, not the entire manual LLM/source lifecycle. |
+| D Desktop GUI | NOT COMPLETE | Minimal validation/render/cancel shell only; project management, source import, JSON editing, storyboard, preview, audio controls and retry/resume remain. |
+| E Security/QA/Packaging | PARTIAL | Regression and baseline security tests exist; adversarial review, clean-machine install and packaging acceptance remain. |
+
+W0–W7 remain incomplete as shown in the earlier status table. This reconciliation supersedes older historical status statements where they conflict with the latest operator evidence. Do not mark the product final or release-ready. No deployment, release, or Kota Numeria pilot is authorized.
