@@ -147,7 +147,7 @@ class ToolGateway:
             scene = args.get("scene")
             result = self.contracts.validate("blender_scene", scene)
             if result["valid"]:
-                result = self.contracts.validate_scene_semantics(scene)
+                result = self.contracts.validate_scene(scene)
             return {**base, "status": "success" if result["valid"] else "invalid", "data": result}
 
         raise ToolGatewayError(f"Operation is not yet implemented by this gateway: {operation}")
