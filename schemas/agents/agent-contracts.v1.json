@@ -97,7 +97,9 @@
               "task.cancel",
               "run.inspect",
               "security.scan",
-              "docs.propose"
+              "docs.propose",
+              "patch.apply",
+              "patch.rollback"
             ]
           }
         },
@@ -423,7 +425,9 @@
             "task.cancel",
             "run.inspect",
             "security.scan",
-            "docs.propose"
+            "docs.propose",
+            "patch.apply",
+            "patch.rollback"
           ]
         },
         "workspace_scope": {
@@ -2195,7 +2199,7 @@
         },
         "operations": {
           "type": "array",
-          "minItems": 14,
+          "minItems": 16,
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -2222,7 +2226,9 @@
                   "security.scan",
                   "task.cancel",
                   "task.dispatch",
-                  "tests.run"
+                  "tests.run",
+                  "patch.apply",
+                  "patch.rollback"
                 ]
               },
               "permission_tier": {
