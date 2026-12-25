@@ -12,7 +12,6 @@ from cinematic_studio.ai.agent_contracts import AgentContractValidator
 from cinematic_studio.ai.nemotron import NemotronConfig, NemotronProvider
 from cinematic_studio.ai.orchestrator import MissionOrchestrator, MissionError
 from cinematic_studio.assets.catalog import AssetCatalog
-from cinematic_studio.assets.polyhaven import PolyHavenProvider
 from cinematic_studio.ai.tool_gateway import ToolGateway
 
 
@@ -23,7 +22,7 @@ class ControlCenterError(RuntimeError):
 class ControlCenterService:
     """Read real durable state and expose explicit mission/asset actions."""
 
-    def __init__(self, project_root: Path, *, polyhaven: PolyHavenProvider | None = None):
+    def __init__(self, project_root: Path):
         self.root = Path(project_root).resolve()
         self.contracts = AgentContractValidator()
         try:
@@ -35,7 +34,6 @@ class ControlCenterService:
             raise ControlCenterError("Project ID is missing")
         self.registry = self.contracts.load_agent_registry()
         self.assets = AssetCatalog(self.root, self.project_id, contracts=self.contracts)
-        self.polyhaven = polyhaven or PolyHavenProvider(self.assets)
 
     def _provider(self) -> NemotronProvider:
         endpoint = os.environ.get("NVIDIA_NIM_ENDPOINT", "").strip()
@@ -86,19 +84,6 @@ class ControlCenterService:
 
 
 
-
-    def search_polyhaven(self, query: str, *, asset_type: str = "models") -> list[dict[str, Any]]:
-        return self.polyhaven.search(query, asset_type=asset_type)
-
-    def polyhaven_download_plan(self, asset_id: str, *, resolution: str = "2k") -> dict[str, Any]:
-        return self.polyhaven.download_plan(asset_id, resolution=resolution)
-
-    def import_polyhaven_asset(self, asset_id: str, *, resolution: str, reviewer_id: str) -> dict[str, Any]:
-        if not reviewer_id.strip():
-            raise ControlCenterError("Owner identity is required before downloading an external asset")
-        approval_id = "desktop-polyhaven-" + uuid.uuid4().hex
-        return self.polyhaven.download_and_install(asset_id, resolution=resolution,
-                                                   owner_approved=True, approval_id=approval_id)
 
     def stage_asset(self, asset_id: str, version: str, source_path: Path, *, reviewer_id: str) -> dict[str, Any]:
         if not reviewer_id.strip():
