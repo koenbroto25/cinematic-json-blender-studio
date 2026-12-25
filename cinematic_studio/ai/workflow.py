@@ -101,7 +101,7 @@ class AgentRunStore:
             raise WorkflowError("A newly composed, versioned revision prompt is required")
         data = self._read()
         parent = self._find(data, parent_run_id)
-        if parent.get("status") != "REVISION_REQUESTED" or parent.get("decision", {}).get("value") != "REQUEST_REVISION":
+        if parent.get("status") != "REVISION_REQUESTED" or (parent.get("decision") or {}).get("value") != "REQUEST_REVISION":
             raise WorkflowError("Only a run with an explicit REQUEST_REVISION decision can be revised")
         if not parent.get("raw_response_sha256") or not isinstance(parent.get("raw_response"), str):
             raise WorkflowError("Revision parent must retain its original raw response and checksum")
