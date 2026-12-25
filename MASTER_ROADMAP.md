@@ -785,3 +785,12 @@ Authoritative GitHub state verified after the Nemotron handoff:
 | E Security/QA/Packaging | PARTIAL | Regression and baseline security tests exist; adversarial review, clean-machine install and packaging acceptance remain. |
 
 W0–W7 remain incomplete as shown in the earlier status table. This reconciliation supersedes older historical status statements where they conflict with the latest operator evidence. Do not mark the product final or release-ready. No deployment, release, or Kota Numeria pilot is authorized.
+
+## Post-sync Windows regression confirmation — 2026-12-25
+
+- User synchronized workstation `D:\\cinematic-json-blender-studio` to `main`; local HEAD and `origin/main` both equal `9f7adc4fc3a709232711af29cfa5559d879286c1`.
+- Immediately after sync, full unittest discovery completed: **194 tests, OK, 1 skipped**, 28.747 seconds.
+- E2E suite completed: **9 tests, OK**, 20.882 seconds, including Blender EEVEE, FFmpeg composition, frame consistency, project/source import, prompt/schema, path traversal/security, style-profile integration and SVG/Inkscape.
+- The HTTP 429 `ResourceWarning` appeared in the test output but did not fail the suite. It is a mocked quota/error-path test artifact; it is not evidence of live Gemini TTS.
+- Existing untracked `brief-analysis-response.json` was preserved and not staged or modified.
+- This confirms the documented regression baseline on the synchronized workstation. It does not close the complete orchestration, full GUI, live Gemini/audio listening, visual acceptance, Cycles production benchmark, packaging or release gates.
