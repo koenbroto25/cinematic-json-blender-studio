@@ -219,7 +219,7 @@ class PolyHavenProvider:
             info = self._json("/v2/info/" + urllib.parse.quote(plan["asset_id"], safe=""))
             metadata = {
                 "asset_id": plan["asset_id"], "version": "1.0.0",
-                "category": "environment" if "environment" in plan["category"].casefold() else "props",
+                "category": "environment" if "environment" in plan["category"].casefold() else "prop",
                 "title": plan["title"], "source_url": plan["source_url"],
                 "license": {"status": "verified", "identifier": "CC0-1.0",
                             "url": self.LICENSE_URL, "evidence_ref": "polyhaven-cc0-license",
