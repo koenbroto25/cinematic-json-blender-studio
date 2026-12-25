@@ -911,7 +911,7 @@ New runtime modules:
 - `ai/nemotron.py`: bounded NVIDIA NIM adapter; no raw model tool-call execution.
 - `ai/orchestrator.py`: validated DAG scheduler, bounded parallel dispatch, durable review gating.
 - `ai/tool_gateway.py`: typed scoped operations, host-verified owner-granted patch apply/rollback, test profiles and declarative scene validation.
-- `assets/catalog.py` and `assets/polyhaven.py`: local catalogue, external CC0 model search/download, license and checksum verification, quarantine and owner-gated installation.
+- `assets/catalog.py`: local-only safe-category catalogue, licence and checksum verification, quarantine and owner-gated installation.
 - `renderers/asset_scene_composer.py`: verified asset resolution and fixed declarative `bpy` import/animation script generation.
 - `qa/render_quality.py`: frame/contact-sheet and ffprobe technical QA; no visual model claim.
 - `ui/control_center.py` plus desktop integration: mission/agent/run/asset/patch-review surfaces with explicit dispatch and owner decisions.
