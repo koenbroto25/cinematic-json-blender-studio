@@ -74,6 +74,17 @@ class ControlCenterService:
             raise ControlCenterError("Patch proposal JSON is invalid") from exc
 
 
+
+    def stage_asset(self, asset_id: str, version: str, source_path: Path, *, reviewer_id: str) -> dict[str, Any]:
+        approval_id = "desktop-asset-stage-" + uuid.uuid4().hex
+        return self.assets.stage_install(asset_id, version, source_path,
+                                         owner_approved=True, approval_id=approval_id)
+
+    def install_staged_asset(self, asset_id: str, version: str, *, reviewer_id: str) -> dict[str, Any]:
+        approval_id = "desktop-asset-install-" + uuid.uuid4().hex
+        return self.assets.install_staged(asset_id, version,
+                                          owner_approved=True, approval_id=approval_id)
+
     def _patch_lifecycle_request(self, patch_id: str, operation: str, reviewer_id: str) -> dict[str, Any]:
         proposal = self.read_patch_proposal(f"{patch_id}.json")
         artifact = proposal["artifact"]
