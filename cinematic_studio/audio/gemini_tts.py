@@ -44,8 +44,9 @@ def _pcm_to_wav(pcm: bytes, sample_rate: int = 24000, channels: int = 1, bits: i
 class GeminiTTSClient:
     ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions"
 
-    def __init__(self, timeout_seconds: int = 120):
+    def __init__(self, timeout_seconds: int = 120, opener=None):
         self.timeout_seconds = timeout_seconds
+        self.opener = opener
 
     def synthesize(
         self,
@@ -87,7 +88,8 @@ class GeminiTTSClient:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
+            open_request = self.opener or urllib.request.urlopen
+            with open_request(request, timeout=self.timeout_seconds) as response:
                 response_data = json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             detail = exc.read(1200).decode("utf-8", errors="replace")
