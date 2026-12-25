@@ -95,7 +95,7 @@ class StudioWindow:
         asset_search.pack(fill="x")
         ttk.Entry(asset_search, textvariable=self.cc_asset_query).pack(side="left", fill="x", expand=True)
         ttk.Button(asset_search, text="Search", command=self.search_control_assets).pack(side="left", padx=3)
-        self.cc_assets = ttk.Treeview(left, columns=("asset", "license", "status"), show="headings", height=8)
+        self.cc_assets = ttk.Treeview(left, columns=("asset_id", "version", "asset", "license", "status"), show="headings", height=8)
         for column, heading, width in (("asset_id", "Asset ID", 110), ("version", "Version", 70),
                                        ("asset", "Asset", 150), ("license", "Licence", 90), ("status", "Status", 80)):
             self.cc_assets.heading(column, text=heading)
