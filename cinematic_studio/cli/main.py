@@ -103,9 +103,11 @@ def cmd_agent_revise(args: argparse.Namespace) -> int:
         **previous_context,
         "revision_request": {
             "parent_run_id": parent["run_id"],
-            "parent_response": parent.get("output"),
+            "parent_response": parent.get("raw_response"),
+            "parent_validated_output": parent.get("output"),
             "parent_response_sha256": parent.get("raw_response_sha256"),
             "human_revision_note": args.note,
+            "parent_decision": parent.get("decision"),
             "revision_number": int(parent.get("revision_number", 0)) + 1,
         },
     }
