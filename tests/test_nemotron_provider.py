@@ -99,6 +99,22 @@ class NemotronProviderTests(unittest.TestCase):
         self.assertEqual("patch.propose", result["tool_calls"][0]["function"]["name"])
         self.assertEqual([], called)
 
+
+    def test_capability_probe_checks_the_selected_model_and_tool_calling(self):
+        responses = iter([
+            FakeResponse({"data": [{"id": "nvidia/test-nemotron"}]}),
+            FakeResponse({"choices": [{"message": {"content": '{"ready":true}'}, "finish_reason": "stop"}]}),
+            FakeResponse({"choices": [{"message": {"content": None, "tool_calls": [
+                {"type": "function", "function": {"name": "report_capability", "arguments": '{"ready":true}'}}
+            ]}, "finish_reason": "tool_calls"}]}),
+        ])
+        provider = NemotronProvider(self.config, opener=lambda *args, **kwargs: next(responses))
+        capabilities = provider.probe_capabilities()
+        self.assertTrue(capabilities["available"])
+        self.assertTrue(capabilities["structured_output"])
+        self.assertTrue(capabilities["tool_calling"])
+        self.assertFalse(capabilities["vision"])
+
     def test_probe_checks_exact_model_id(self):
         provider = NemotronProvider(self.config, opener=lambda *a, **k: FakeResponse(
             {"data": [{"id": "other-model"}, {"id": "nvidia/test-nemotron"}]}
