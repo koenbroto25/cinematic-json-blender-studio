@@ -731,3 +731,12 @@ that run completes.
 - Full local regression run: **194 tests, 2 failures/errors, 1 skipped**. Failures were stale end-to-end expectations: task ID `D` is no longer a registered prompt task (current supported task is `BRIEF_ANALYSIS`), and Blender test pinned exact version `5.2.5` despite installed Blender `5.3.1`.
 - Updated `tests/e2e/test_e2e.py` to use `BRIEF_ANALYSIS` and validate the supported Blender 5.x version format instead of a hard-coded patch version. This does not claim render success; rerun on the Windows workstation is required to verify the actual EEVEE render and full suite.
 - No production Gemini API request was made. No deployment/release action was performed.
+
+
+## Windows regression follow-up — 2026-12-25 (schema packet correction)
+
+- Latest user-run workstation result: focused Gemini random-selection tests **3/3 PASS**; full suite **194 tests**, with the real Blender EEVEE render E2E now **PASS**, FFmpeg composition E2E **PASS**, SVG/Inkscape E2E **PASS**, and one remaining failure in the prompt packet assertion. One symlink security test was skipped because the runner disallows symlink creation.
+- The remaining mismatch exposed a contract naming bug: `schema_version` was populated with the JSON Schema `$id` URI. Corrected the packet to report the task schema version (`1.0.0`) in `schema_version`, and expose the URI separately as `schema_id`. Updated the E2E assertions to check both fields.
+- Fix commits: `b5850cfbdeae7cd7d0a0f09001c6ef257da83be8` (packet fields) and `20441e4645fcd25da3cb5573f2cf523b8e56392d` (regression assertion).
+- **Verification status for this correction: NOT RUN on the workstation yet.** The full suite is not declared green until the user pulls these commits and reruns it. Gemini live API/TTS remains untested; no credentials or secret values were requested or exposed.
+- No deployment, release, or Kota Numeria pilot was performed or authorized.
