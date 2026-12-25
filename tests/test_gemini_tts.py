@@ -87,7 +87,7 @@ class GeminiTTSClientTests(unittest.TestCase):
         with patch("urllib.request.urlopen", return_value=Response()):
             result = GeminiTTSClient().synthesize("text", "synthetic-secret")
         self.assertTrue(result.wav_bytes.startswith(b"RIFF"))
-        self.assertEqual(4800, len(result.wav_bytes))
+        self.assertEqual(4844, len(result.wav_bytes))
 
     def test_quota_failure_does_not_fallback_to_another_key(self):
         error = urllib.error.HTTPError(
