@@ -17,7 +17,8 @@ sys.path.insert(0, str(REPO_ROOT))
 
 from cinematic_studio.core.project import create_project, open_project  # noqa: E402
 from cinematic_studio.core.schema import ProductionContract  # noqa: E402
-from cinematic_studio.ai.prompts import PromptComposer  # noqa: E402
+from cinematic_studio.ai.prompts import PromptComposer, ResponseImporter  # noqa: E402
+from cinematic_studio.ai.workflow import AgentRunStore  # noqa: E402
 from cinematic_studio.renderers.blender_worker import BlenderWorker, BlenderJob  # noqa: E402
 from cinematic_studio.renderers.svg_renderer import SVGRenderer, SVGFrame  # noqa: E402
 from cinematic_studio.timeline import Timeline, Scene, Shot  # noqa: E402
@@ -52,17 +53,56 @@ def cmd_validate(args: argparse.Namespace) -> int:
 
 def cmd_compose_prompt(args: argparse.Namespace) -> int:
     schema_path = REPO_ROOT / "schemas" / "production.schema.json"
-    composer = PromptComposer(schema_path)
+    task_schema_path = REPO_ROOT / "schemas" / "tasks" / "brief-analysis.schema.json"
+    composer = PromptComposer(task_schema_path)
     packet = composer.compose_packet(
-        task_id=args.task or "D",
+        task_id=args.task or "BRIEF_ANALYSIS",
         project_constraints={"style": "hybrid_2d_3d_cinematic"},
         approved_context={},
         source_facts=[],
         reference_ids=[],
+        task_schema_path=task_schema_path,
     )
     out = Path(args.output)
     composer.save_text(packet, out)
     print(f"Prompt packet saved to: {out}")
+    return 0
+
+
+def cmd_agent_prepare(args: argparse.Namespace) -> int:
+    project_root = Path(args.project).resolve()
+    task_schema = REPO_ROOT / "schemas" / "tasks" / "brief-analysis.schema.json"
+    composer = PromptComposer(task_schema)
+    packet = composer.compose_packet(
+        task_id="BRIEF_ANALYSIS",
+        project_constraints={"product_scope": "visual production only", "model_access": "Kilo Code in VS Code"},
+        approved_context={"brief": args.brief},
+        source_facts=[],
+        reference_ids=[],
+        task_schema_path=task_schema,
+    )
+    run = AgentRunStore(project_root).create_run("BRIEF_ANALYSIS", packet)
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(composer.to_text(packet), encoding="utf-8")
+    print(json.dumps({"run_id": run["run_id"], "status": run["status"], "prompt_file": str(output)}, indent=2))
+    return 0
+
+
+def cmd_agent_import(args: argparse.Namespace) -> int:
+    project_root = Path(args.project).resolve()
+    schema_path = REPO_ROOT / "schemas" / "tasks" / "brief-analysis.schema.json"
+    task_schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    raw = Path(args.response).read_text(encoding="utf-8")
+    result = ResponseImporter(task_schema=task_schema).import_response(raw)
+    run = AgentRunStore(project_root).import_response(args.run_id, raw, result)
+    print(json.dumps({"run_id": run["run_id"], "status": run["status"], "errors": run["validation_errors"]}, indent=2))
+    return 0 if result["valid"] else 1
+
+
+def cmd_agent_decide(args: argparse.Namespace) -> int:
+    run = AgentRunStore(Path(args.project)).decide(args.run_id, args.decision, args.note or "")
+    print(json.dumps({"run_id": run["run_id"], "status": run["status"], "decision": run["decision"]}, indent=2))
     return 0
 
 
@@ -142,9 +182,29 @@ def main() -> None:
 
     # compose-prompt
     p = sub.add_parser("compose-prompt", help="Compose manual LLM prompt packet")
-    p.add_argument("--task", default="D")
+    p.add_argument("--task", default="BRIEF_ANALYSIS")
     p.add_argument("--output", required=True)
     p.set_defaults(func=cmd_compose_prompt)
+
+    # AI Workforce — manual Kilo Code workflow
+    p = sub.add_parser("agent-prepare", help="Prepare a Brief Analyzer task for Kilo Code")
+    p.add_argument("--project", required=True)
+    p.add_argument("--brief", required=True)
+    p.add_argument("--output", required=True)
+    p.set_defaults(func=cmd_agent_prepare)
+
+    p = sub.add_parser("agent-import", help="Import and validate a Kilo Code response")
+    p.add_argument("--project", required=True)
+    p.add_argument("--run-id", required=True)
+    p.add_argument("--response", required=True)
+    p.set_defaults(func=cmd_agent_import)
+
+    p = sub.add_parser("agent-decide", help="Approve, request revision, or reject a response")
+    p.add_argument("--project", required=True)
+    p.add_argument("--run-id", required=True)
+    p.add_argument("--decision", choices=["APPROVE", "REQUEST_REVISION", "REJECT"], required=True)
+    p.add_argument("--note", default="")
+    p.set_defaults(func=cmd_agent_decide)
 
     # render-blender
     p = sub.add_parser("render-blender", help="Render with Blender")
