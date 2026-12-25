@@ -63,7 +63,7 @@ def load_task_schema(task_id: str, version: str | None = None) -> dict[str, Any]
     try:
         schema = json.loads(path.read_text(encoding="utf-8"))
         Draft202012Validator.check_schema(schema)
-    except (OSError, json.JSONDecodeError, Exception) as exc:
+    except Exception as exc:
         if isinstance(exc, StandardsError):
             raise
         raise StandardsError(f"Cannot load valid output schema for {task_id}: {exc}") from exc
