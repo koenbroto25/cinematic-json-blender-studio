@@ -402,3 +402,9 @@ Not covered by these automated checks: actual Nemotron output quality, visual ac
 - [ ] Real TTS synthesis for the selected Indonesian voice(s): NOT RUN.
 - [ ] Actual account project/key validity, quota, model availability, pronunciation and voice evaluation: NOT RUN.
 - [ ] Full integrated multi-track soundtrack, music ducking and loudness QA: separate follow-up; mocked audio mixer tests do not prove perceived quality.
+
+### Audio mix validation
+
+- [x] Added FFmpeg audio mixer supporting multiple narration inputs, optional music beds, ducking and limiter; mocked command graph/hash tests pass.
+- [ ] Verify the FFmpeg build on the target Windows installation supports `sidechaincompress` and `alimiter`: NOT RUN.
+- [ ] Analyze integrated loudness (LUFS), true peak (dBTP), clipping and subjective balance on real generated audio: NOT RUN.
