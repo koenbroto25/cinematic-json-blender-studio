@@ -458,3 +458,5 @@ The selected CADAS Voice Studio source repository was not modified; GitHub acces
 ### Audio mix follow-up
 - [x] Added narration-first audio mixing with optional music side-chain ducking and limiting, surfaced as `mix-audio`.
 - [ ] Real Windows filter availability, loudness/true-peak analysis and human listening QA remain NOT RUN.
+- [x] Added opt-in local `.env` loader for the Gemini CLI, preserving existing shell environment by default and exposing no key values.
+- [ ] User workstation `.env` validation, account ownership/quota confirmation, and a real Indonesian sample generation remain manual NOT RUN gates.
