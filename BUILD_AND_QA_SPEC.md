@@ -294,3 +294,8 @@ K01 direct Nemotron baseline vs agent-guided run on same neutral fixture. K02 in
 
 ### Deferred
 Multi-agent orchestration, LangGraph/OpenBot/smolagents/Pydantic AI adoption, parallel agents, autonomous scheduling, AI Control Center UI and direct provider adapters.
+
+
+## AI Workforce v1 implementation evidence — 2026-12-25
+
+Implemented: runtime semantic validator; Kilo Code-ready Brief Analyzer prompt; versioned task JSON Schema; robust response parser; local atomic run history; response checksum/provenance; human approval gate; stale dependency propagation; CLI prepare/import/decision commands; operator guide; dedicated regression tests. CI run `51702141479` on SHA `5300ccded3b94d17c5b0be4c0c2426a7534f2035`: production-contract PASS and Windows-contract PASS, both running AI Workforce tests; SVG/FFmpeg smoke was still running at the time of this update. Real Nemotron/Kilo Code run is NOT RUN and is intentionally reserved for synchronized laptop testing. The implementation is not declared fully accepted until the smoke job completes and the real local operator test is reviewed.
