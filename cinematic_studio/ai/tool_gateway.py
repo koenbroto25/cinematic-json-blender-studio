@@ -15,7 +15,7 @@ import sys
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
-from typing import Any
+from typing import Any, Callable
 
 from cinematic_studio.ai.agent_contracts import AgentContractValidator
 
@@ -38,12 +38,14 @@ class ToolGateway:
     )
 
     def __init__(self, workspace_root: Path, *, contracts: AgentContractValidator | None = None,
-                 timeout_seconds: int = 300, output_limit: int = 200_000):
+                 timeout_seconds: int = 300, output_limit: int = 200_000,
+                 approval_verifier: Callable[[dict[str, Any]], bool] | None = None):
         self.root = Path(workspace_root).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
         self.contracts = contracts or AgentContractValidator()
         self.timeout_seconds = max(1, min(int(timeout_seconds), 600))
         self.output_limit = max(4096, min(int(output_limit), 1_000_000))
+        self.approval_verifier = approval_verifier
         self.directory = self.root / ".agent-toolgateway"
         self.patch_dir = self.directory / "patch-proposals"
         self.patch_dir.mkdir(parents=True, exist_ok=True)
@@ -85,16 +87,16 @@ class ToolGateway:
     @staticmethod
     def _apply_unified_diff(original: str, patch_text: str, target_path: str) -> str:
         lines = patch_text.splitlines(keepends=True)
-        if len(lines) < 3 or lines[0].rstrip("\\r\\n") != f"--- a/{target_path}" or lines[1].rstrip("\\r\\n") != f"+++ b/{target_path}":
+        if len(lines) < 3 or lines[0].rstrip("\r\n") != f"--- a/{target_path}" or lines[1].rstrip("\r\n") != f"+++ b/{target_path}":
             raise ToolGatewayError("Patch must target exactly one authorized file")
         original_lines = original.splitlines(keepends=True)
         output: list[str] = []
         old_cursor = 0
         index = 2
         hunk_count = 0
-        header = re.compile(r"^@@ -(\\d+)(?:,(\\d+))? \\+(\\d+)(?:,(\\d+))? @@(?:.*)?$")
+        header = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?:.*)?$")
         while index < len(lines):
-            match = header.match(lines[index].rstrip("\\r\\n"))
+            match = header.match(lines[index].rstrip("\r\n"))
             if not match:
                 raise ToolGatewayError("Patch contains an unsupported or malformed hunk")
             old_start = int(match.group(1))
@@ -109,7 +111,7 @@ class ToolGateway:
             index += 1
             while index < len(lines) and not lines[index].startswith("@@ "):
                 line = lines[index]
-                if line.startswith("\\\\ No newline"):
+                if line.startswith("\\ No newline"):
                     raise ToolGatewayError("No-newline patch markers are not supported")
                 if not line:
                     raise ToolGatewayError("Patch contains an empty malformed line")
@@ -160,12 +162,13 @@ class ToolGateway:
     def _save_patch(self, path: Path, wrapper: dict[str, Any]) -> None:
         self._atomic_write(path, json.dumps(wrapper, ensure_ascii=False, indent=2).encode("utf-8"))
 
-    @staticmethod
-    def _require_owner_grant(request: dict[str, Any]) -> dict[str, Any]:
+    def _require_owner_grant(self, request: dict[str, Any]) -> dict[str, Any]:
         grant = request["authorization"]
         if (not grant.get("owner_approved") or not grant.get("grant_id")
                 or not grant.get("approved_by") or not grant.get("approved_at")):
             raise ToolGatewayError("A recorded owner approval grant is required")
+        if self.approval_verifier is None or not self.approval_verifier(grant):
+            raise ToolGatewayError("Owner approval grant could not be verified by the host")
         return grant
 
     def _run_tests(self, profile: str) -> dict[str, Any]:
