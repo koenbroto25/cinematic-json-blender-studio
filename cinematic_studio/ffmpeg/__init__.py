@@ -77,48 +77,33 @@ class FFmpegPipeline:
         return {"ffmpeg": ver, "ffprobe_available": True}
 
     def encode_sequence(
-        self,
-        input_pattern: str,
-        output_path: Path,
-        spec: ExportSpec,
-        start_frame: int = 0,
+        self, input_pattern: str, output_path: Path, spec: ExportSpec, start_frame: int = 0,
     ) -> dict[str, Any]:
-        """Encode a numbered PNG sequence to MP4."""
+        """Encode a numbered PNG sequence to MP4 and verify the output exists."""
+        if spec.width < 16 or spec.height < 16 or spec.fps_num < 1 or spec.fps_den < 1:
+            raise FFmpegError("Invalid output dimensions or frame rate")
         output_path = Path(output_path)
         output_path.parent.mkdir(parents=True, exist_ok=True)
-
         cmd = [
-            "ffmpeg", "-hide_banner", "-loglevel", "error",
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
             "-framerate", f"{spec.fps_num}/{spec.fps_den}",
-            "-start_number", str(start_frame),
-            "-i", input_pattern,
-            "-frames:v", str(spec.width and 1),  # placeholder, overridden below
-        ]
-        # We'll set frame count separately if needed
-        cmd = [
-            "ffmpeg", "-hide_banner", "-loglevel", "error",
-            "-framerate", f"{spec.fps_num}/{spec.fps_den}",
-            "-start_number", str(start_frame),
-            "-i", input_pattern,
-            "-c:v", spec.codec,
-            "-pix_fmt", spec.pix_fmt,
-            "-crf", str(spec.crf),
-            "-preset", spec.preset,
+            "-start_number", str(start_frame), "-i", input_pattern,
+            "-vf", f"scale={spec.width}:{spec.height}:force_original_aspect_ratio=decrease,pad={spec.width}:{spec.height}:(ow-iw)/2:(oh-ih)/2",
+            "-c:v", spec.codec, "-pix_fmt", spec.pix_fmt,
+            "-crf", str(spec.crf), "-preset", spec.preset,
         ]
         if spec.faststart:
             cmd += ["-movflags", "+faststart"]
-        cmd += [str(output_path), "-y"]
-
+        cmd.append(str(output_path))
         result = subprocess.run(cmd, capture_output=True, text=True)
         if result.returncode != 0:
             raise FFmpegError(f"FFmpeg encode failed: {result.stderr}")
-
+        if not output_path.is_file() or output_path.stat().st_size == 0:
+            raise FFmpegError("FFmpeg reported success but output file is missing or empty")
         return {
-            "status": "success",
-            "output": str(output_path),
-            "spec": spec.to_dict(),
+            "status": "success", "output": str(output_path), "spec": spec.to_dict(),
+            "output_sha256": hashlib.sha256(output_path.read_bytes()).hexdigest(),
         }
-
     def compose_overlay(
         self,
         background: Path,
