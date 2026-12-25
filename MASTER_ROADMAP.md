@@ -136,7 +136,10 @@ Before that pilot, use small **technical renderer fixtures** only: neutral shape
 - [x] GitHub Actions run 51721813958: SUCCESS on Linux contract, Windows contract, and SVG/FFmpeg smoke jobs, including the layered prompt CLI integration test.
 - [x] Added versioned registry of seven visual-production task contracts (visual brief, reference analysis, storyboard/shot plan, scene specification, visual QA advisory, style bible, style adaptation), with allowed/prohibited inputs and outputs, schema identifiers, provenance rules, semantic checks and acceptance rubrics.
 - [x] Added strict contract-registry loader and versioned lookup; unknown task IDs/versions fail closed.
-- [ ] CI for task-contract registry loader and tests: PENDING.
+- [x] Connected `compose-layered-prompt` to registered task IDs/versions, while retaining custom versioned contract-file support.
+- [x] Added CLI integration coverage for selecting a registered task contract.
+- [x] Documented the versioned task catalogue and its separation from final Production JSON in `TECHNICAL_ARCHITECTURE.md`.
+- [ ] CI for task-contract registry loader, CLI selection and tests: PENDING.
 - [ ] Laptop sync and local Windows test suite: NOT RUN.
 - [ ] Real Nemotron/Kilo Code acceptance, style visual review, task-specific schema expansion, and renderer/project-config integration: NOT RUN / INCOMPLETE.
 
