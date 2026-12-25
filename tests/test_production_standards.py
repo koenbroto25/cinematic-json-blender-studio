@@ -1,6 +1,12 @@
 from __future__ import annotations
 
+import json
+import tempfile
 import unittest
+from argparse import Namespace
+from pathlib import Path
+
+from cinematic_studio.cli.main import cmd_compose_layered_prompt
 
 from cinematic_studio.ai.standards import (
     StandardsError,
@@ -86,6 +92,35 @@ class ProductionStandardsTests(unittest.TestCase):
         first = compose_standard_layers(**base, approved_context={"brief": "A"})
         second = compose_standard_layers(**base, approved_context={"brief": "B"})
         self.assertNotEqual(first["prompt_layers_sha256"], second["prompt_layers_sha256"])
+
+    def test_cli_writes_layered_prompt_and_auditable_packet(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            contract = root / "task.json"
+            context = root / "context.json"
+            references = root / "references.json"
+            output = root / "prompt.txt"
+            packet_output = root / "packet.json"
+            contract.write_text(json.dumps(TASK), encoding="utf-8")
+            context.write_text(json.dumps({"brief": "source-approved"}), encoding="utf-8")
+            references.write_text(json.dumps(["source-1"]), encoding="utf-8")
+            result = cmd_compose_layered_prompt(Namespace(
+                production_type="cinematic_3d",
+                style="cinematic_learning_world_3d",
+                format="landscape_1080p_24",
+                task_contract=str(contract),
+                context=str(context),
+                references=str(references),
+                output=str(output),
+                packet_output=str(packet_output),
+            ))
+            self.assertEqual(0, result)
+            prompt_text = output.read_text(encoding="utf-8")
+            packet = json.loads(packet_output.read_text(encoding="utf-8"))
+            self.assertIn("universal_constitution", prompt_text)
+            self.assertIn("source-approved", prompt_text)
+            self.assertEqual("source-1", packet["layers"][6]["content"][0])
+            self.assertTrue(packet["approval_required"])
 
     def test_prompt_render_discloses_layers_and_approval(self):
         packet = compose_standard_layers(
