@@ -5,6 +5,18 @@ Repository: https://github.com/koenbroto25/cinematic-json-blender-studio
 Authoritative branch: `main`
 
 ## W0–W7 execution status — 2026-12-25
+## Latest repository audit and CI verification — 2026-12-25 (after audio changes)
+
+- Audited authoritative branch `main`; repository default branch is `main`; no other branch was returned by branch search. No open PRs or issues were found.
+- Latest HEAD at audit: `ae54ccd792c755a515f8bd508f4d5e14c0a784d5` (`test(audio): match complete loudnorm filter expression`).
+- Latest workflow run: [51731527614](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51731527614) — SUCCESS, 3/3 jobs: `production-contract`, `windows-contract`, `svg-ffmpeg-smoke`. Both contract jobs ran 142 unittest tests; the SVG/FFmpeg smoke test passed.
+- Immediately preceding failures `51731447994` and `51731425041` were caused by an overly strict test assertion checking for the exact token `loudnorm=I=-16.0:TP=-1.0`, while the correct FFmpeg filter argument includes `:LRA=11.0:print_format=json`. The assertion was corrected to check the filter prefix, and latest run passed on Linux and Windows. This is a test-only correction; the filter implementation was not changed in that fix.
+- Audio implementation now includes FFmpeg loudness/true-peak measurement and CLI command `measure-loudness`. The measurement result explicitly stays `NOT_APPROVED`; human listening approval is still mandatory.
+- CI scope limitation: current workflow runs contract suites on Linux/Windows and SVG+FFmpeg smoke on Linux. It does not run the full `tests/e2e/test_e2e.py` suite or a real Blender render on hosted CI. These remain explicit acceptance gaps.
+- The root has no `README.md`; user-facing setup/how-to-run instructions currently exist in `docs/guides/installation.md` and CLI/operator guides. A concise root README should be added in a future docs batch.
+- The three authoritative planning/specification documents remain tracked. No deployment, branch creation, database action, or release action was performed.
+- **Current conclusion:** CI is green at HEAD for the configured checks, but the product is not release-complete. Do not mark W1–W7 complete until phase exit criteria and human/Windows/visual gates are evidenced.
+
 
 Latest execution is recorded against `main`. Code commit: `8734a348e18ef8fc1f6b9e501190870380d59d3c`; approval tests: `0a559e46d6c8dcc30939f533b13faaf05cbbda68`; CI workflow commit: `9b027f58398bdd4303ba51e11f5eb9db77ae4043`. GitHub Actions run `51729710434` completed SUCCESS: production-contract, windows-contract and svg-ffmpeg-smoke (3/3).
 
@@ -134,7 +146,8 @@ Before that pilot, use small **technical renderer fixtures** only: neutral shape
 
 - `[ ] PENDING`, `[~] IN PROGRESS`, `[x] DONE`. A test not run is `NOT RUN`, never `PASS`.
 - Documentation updates do not count as application implementation.
-- Current app implementation: **W1–W7 implemented and tested** (cinematic_studio/ package with CLI, project management, schema validation, AI prompt workflow, Blender worker, SVG renderer, timeline/composer, FFmpeg pipeline, QA/security). 35 contract + regression tests PASS. 5 feasibility/integration tests PASS.
+- Current implementation inventory: substantial W1–W7 components exist in `cinematic_studio/` (CLI, project management, schema validation, manual AI prompt workflow, Blender worker, SVG renderer, timeline/composer, FFmpeg pipeline, QA/security). **Component presence is not phase completion.** Current phase acceptance remains as recorded in W0–W7 table above: W1 partial, W2 incomplete, W3 partial, W4 partial, W5 not complete, W6 partial, W7 not complete. Automated test suites prove only their explicitly exercised contracts; end-to-end product acceptance remains open.
+- Historical baseline evidence (35 contract/regression tests and 5 feasibility/integration tests) is retained as historical evidence and must not be interpreted as present-day W1–W7 acceptance. Latest CI evidence is recorded below.
 - Existing verified artifacts: Production JSON Schema v1.0.0, semantic validator (hardened), 35 contract + regression tests, 5 feasibility/integration tests (FFmpeg, 2D renderer, Blender EEVEE, Blender Cycles, 2D+3D integration), CLI application (cinematic_studio/), GitHub Actions run 51594905265 (two jobs passed), Windows G0 evidence (Blender 5.2.5 EEVEE+Cycles, Inkscape 1.4.4, FFmpeg 9.0.1, 2D+3D integration).
 - Those artifacts demonstrate contract, Linux 2D/encoding feasibility, and Windows renderer feasibility. They do not prove complete application functionality (P1-P5), full style system (P4), or product acceptance (P5-P6).
 
