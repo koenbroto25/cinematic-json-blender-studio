@@ -180,11 +180,11 @@ Windows fallback paths. The unified CLI also accepts explicit --blender and
 
 ## R1–R8 engineering foundations
 
-The project now contains initial runtime foundations for the Nemotron provider, specialist DAG orchestration, scoped ToolGateway, offline Asset Catalog, asset-driven Blender scene compilation, technical render QA, Agent Control Center, and an evidence-based acceptance ledger.
+The project now contains initial runtime foundations for the Nemotron provider, specialist DAG orchestration, scoped ToolGateway with owner-reviewed patch apply/rollback, local Asset Catalog plus optional external CC0 model browser, asset-driven Blender scene compilation, technical render QA, Agent Control Center, and an evidence-based acceptance ledger.
 
 Useful entry points:
 - `cinematic-studio acceptance-report --project <project-root> --output <report.json>` — writes a fail-closed acceptance report.
 - Desktop **Agent Control Center** tab — imports validated mission plans, dispatches bounded tasks after explicit confirmation, shows real mission/task/asset state, and records owner review decisions.
 - `NVIDIA_NIM_ENDPOINT`, `NVIDIA_NIM_MODEL_ID`, and `NVIDIA_NIM_API_KEY` — configure the optional hosted NIM route. Credentials are not stored in project files.
 
-Important: these are implementation foundations, not final product acceptance. Live NVIDIA NIM verification, Blender asset-driven rendering on the target workstation, rigged character actions, full patch application/rollback, interactive asset previews, multimodal visual review, audio listening review, target-machine benchmarks and explicit owner acceptance remain required. Model outputs are proposals; no model-generated code is executed. No release or deployment is authorized by these changes.
+Important: these are implementation foundations, not final product acceptance. Live NVIDIA NIM verification, Blender asset-driven rendering on the target workstation, rigged character actions, rendered 3D asset preview, multimodal visual review, audio listening review, target-machine benchmarks and explicit owner acceptance remain required. The external CC0 asset browser is optional and requires explicit download/install confirmation; assets are downloaded into the local project, not bundled in the repository. Model outputs remain proposals; no model-generated code is executed automatically. No release or deployment is authorized by these changes.
