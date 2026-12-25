@@ -166,8 +166,11 @@ class ProductionOrchestrator:
                 }
 
             attempt_dir = job_dir / f"attempt-{attempt:03d}"
-            if attempt_dir.exists():
-                raise OrchestrationError("Attempt directory already exists; refusing to reuse possibly stale frames")
+            # A crash can occur after mkdir but before the checkpoint write.
+            # Skip orphaned directories rather than reusing partial frames.
+            while attempt_dir.exists():
+                attempt += 1
+                attempt_dir = job_dir / f"attempt-{attempt:03d}"
             attempt_dir.mkdir(parents=True)
             staged_output = attempt_dir / "final.partial.mp4"
             attempt_record = {
