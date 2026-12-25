@@ -35,6 +35,8 @@ def get_profile_integration(profile_id: str) -> dict[str, Any]:
         "svg_font_family": profile.svg_font_family,
         "svg_font_size": profile.svg_font_size,
         "quality_checks": profile.quality_checks,
-        "visual_layers": ["blender_3d"] if profile.kind in ("3d", "hybrid") else []
-            + (["svg_2d"] if profile.kind in ("2d", "hybrid") else []),
+        "visual_layers": (
+            (["blender_3d"] if profile.kind in ("3d", "hybrid") else [])
+            + (["svg_2d"] if profile.kind in ("2d", "hybrid") else [])
+        ),
     }
