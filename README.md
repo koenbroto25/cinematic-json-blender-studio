@@ -4,7 +4,7 @@ Local-first cinematic video production studio built around declarative Productio
 
 ## Product boundary
 
-This repository is a visual-production and rendering tool. It consumes prepared concepts, scripts, facts, storyboards, source media and references; it does not create curricula, academic concepts, lesson plans or assessments. No cloud account, database, login or cloud GPU is required for the MVP. Manual LLM use is user-controlled: the app prepares prompts and validates imported responses; it does not automatically upload source content or execute generated code.
+This repository is a visual-production and rendering tool. It consumes prepared concepts, scripts, facts, storyboards, source media and references; it does not create curricula, academic concepts, lesson plans or assessments. No cloud account, database, login or cloud GPU is required for the MVP. The Nemotron/NVIDIA NIM provider and governed multi-agent workforce are the target architecture; they are not yet active runtime capabilities. Until R1 is implemented and live-accepted, the supported AI workflow remains the user-controlled manual prompt/import process. No source context is uploaded automatically and generated code is never executed.
 
 ## Current status
 
@@ -97,7 +97,7 @@ Real Gemini calls, physical renderer checks, listening/visual review and clean-m
 - [Technical architecture](TECHNICAL_ARCHITECTURE.md)
 - [Build and QA specification](BUILD_AND_QA_SPEC.md)
 - [Installation guide](docs/guides/installation.md)
-- [Manual Kilo Code workflow](docs/AI_WORKFORCE_KILOCODE.md)
+- [Manual Kilo Code fallback workflow](docs/AI_WORKFORCE_KILOCODE.md)
 - [Narration/audio workflow](docs/NARRATION_AUDIO_WORKFLOW.md)
 - [Release readiness report](docs/reports/RELEASE_READINESS_REPORT.md)
 
