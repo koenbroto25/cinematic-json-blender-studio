@@ -71,6 +71,7 @@ class AgentContractTests(unittest.TestCase):
     def test_tool_gateway_checks_agent_capabilities(self):
         payload = {"request_id":"r1","correlation_id":"c1","agent_id":"python_engineer","operation":"tests.run",
           "workspace_scope":{"workspace_id":"w1","relative_paths":["tests"]},"arguments":{"test_paths":["tests"]},
+          "authorization":{"principal_type":"agent","owner_approved":False,"grant_id":None,"approved_by":None,"approved_at":None},
           "requested_at":"2026-12-25T12:00:00Z"}
         self.assertTrue(self.v.validate_tool_request(payload)["valid"])
         denied = copy.deepcopy(payload); denied["operation"] = "task.dispatch"

@@ -37,7 +37,7 @@ def _safe_relative_path(value: str) -> bool:
     return not PurePosixPath(value).is_absolute()
 
 
-class WorkspaceLockManager:
+class WorkspaceFileLockManager:
     """Atomic exclusive file locks keyed by normalized project-relative path."""
 
     def __init__(self, workspace_root: Path):
@@ -104,7 +104,7 @@ class AgentRunStateStore:
         self.root = Path(workspace_root).resolve()
         self.run_dir = self.root / "agent-runs"
         self.run_dir.mkdir(parents=True, exist_ok=True)
-        self.locks = WorkspaceLockManager(self.root)
+        self.locks = WorkspaceFileLockManager(self.root)
         self.contracts = AgentContractValidator()
 
     def _path(self, run_id: str) -> Path:
