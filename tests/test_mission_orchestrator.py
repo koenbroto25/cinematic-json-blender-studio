@@ -75,5 +75,8 @@ class MissionOrchestratorTests(unittest.TestCase):
                "tasks": [{"task_id": "task-a", "depends_on": []}]}
         service = MissionOrchestrator(Path(self.temp.name) / "context", self.provider)
         service.create_mission(dag, [envelope(mission="mission-context")])
-        service.dispatch_ready("mission-context", context_by_task={"task-a": "approved brief"})
-        self.assertFalse(self.provider.calls[0][1]["approved_external_context"])
+        with self.assertRaises(MissionError):
+            service.dispatch_ready("mission-context", context_by_task={"task-a": "private brief"})
+        self.assertEqual([], self.provider.calls)
+        service.dispatch_ready("mission-context", context_by_task={"task-a": "approved brief"}, external_context_approved=True)
+        self.assertTrue(self.provider.calls[0][1]["approved_external_context"])
