@@ -1013,10 +1013,10 @@ Contract/interface decisions are locked at the architectural level; R0 may be co
 ## R1–R8 feature test and acceptance matrix — 2026-12-25
 
 The CI workflow includes distinct feature groups:
-- R1–R2: `tests/test_nemotron_provider.py`, `tests/test_mission_orchestrator.py`.
-- R3–R4: `tests/test_tool_gateway.py`, `tests/test_asset_catalog.py`.
+- R1–R2: `tests/test_nemotron_provider.py`, `tests/test_mission_orchestrator.py` (including cancellation and stale-dependency gates).
+- R3–R4: `tests/test_tool_gateway.py`, `tests/test_asset_catalog.py`, `tests/test_polyhaven_provider.py`.
 - R5–R6: `tests/test_asset_scene_composer.py`, `tests/test_render_quality.py`.
-- R7–R8: `tests/test_control_center.py`, `tests/test_product_acceptance.py`.
+- R7–R8: `tests/test_control_center.py`, `tests/test_product_acceptance.py` (including owner-reviewed patch lifecycle).
 - Existing Production JSON, rendering, audio, security, UI and Blender worker regression tests remain required.
 
 Required non-mock acceptance evidence remains separate from CI:
@@ -1026,5 +1026,7 @@ Required non-mock acceptance evidence remains separate from CI:
 4. Frame/video/audio QA plus human visual and listening review.
 5. Windows/Linux regression, clean project reopen, cancellation/recovery and target-machine CPU/RAM/render benchmark.
 6. Explicit final owner acceptance; no automated score or CI job may substitute for this decision.
+
+The external CC0 source is used under its published asset licence; the app sends an identifying User-Agent/Referer and displays source credit as required by its API terms. See the official [asset licence](https://polyhaven.com/license) and [API terms](https://github.com/Poly-Haven/Public-API/blob/master/ToS.md).
 
 The `acceptance-report` CLI produces a BLOCKED report until each required gate has hash-bound evidence. A local provider configuration or a mocked provider response does not count as live NIM evidence. A generated Blender script or unit test does not count as a real render. Final release remains false unless the owner separately authorizes it.
