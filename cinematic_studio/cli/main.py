@@ -19,7 +19,7 @@ from cinematic_studio.core.project import create_project, open_project  # noqa: 
 from cinematic_studio.core.schema import ProductionContract  # noqa: E402
 from cinematic_studio.ai.prompts import PromptComposer, ResponseImporter  # noqa: E402
 from cinematic_studio.ai.workflow import AgentRunStore  # noqa: E402
-from cinematic_studio.ai.standards import get_task_contract, load_standards  # noqa: E402
+from cinematic_studio.ai.standards import get_task_contract, load_task_schema, load_standards  # noqa: E402
 from cinematic_studio.renderers.blender_worker import BlenderWorker, BlenderJob  # noqa: E402
 from cinematic_studio.renderers.svg_renderer import SVGRenderer, SVGFrame  # noqa: E402
 from cinematic_studio.timeline import Timeline, Scene, Shot  # noqa: E402
@@ -76,8 +76,16 @@ def cmd_compose_layered_prompt(args: argparse.Namespace) -> int:
     composer = PromptComposer(schema_path)
     if args.task_id:
         task_contract = get_task_contract(args.task_id, args.task_version)
+        task_contract = {
+            **task_contract,
+            "output_schema": load_task_schema(args.task_id, args.task_version),
+        }
     elif args.task_contract:
         task_contract = json.loads(Path(args.task_contract).read_text(encoding="utf-8"))
+        schema_file = task_contract.get("schema_file")
+        if schema_file:
+            schema_path = Path(args.task_contract).resolve().parent / schema_file
+            task_contract["output_schema"] = json.loads(schema_path.read_text(encoding="utf-8"))
     else:
         raise ValueError("Provide either --task-id or --task-contract")
     approved_context = (
