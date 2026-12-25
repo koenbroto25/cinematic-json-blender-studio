@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "$id": "scene-specification.v1",
+  "title": "Declarative Scene Specification",
+  "required": [
+    "scene_id",
+    "frame_rate",
+    "duration_frames",
+    "assets",
+    "objects",
+    "operations"
+  ],
+  "properties": {
+    "scene_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "frame_rate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "numerator",
+        "denominator"
+      ],
+      "properties": {
+        "numerator": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "denominator": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "duration_frames": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "asset_id",
+          "source_reference",
+          "license_status"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string"
+          },
+          "source_reference": {
+            "type": "string"
+          },
+          "license_status": {
+            "enum": [
+              "verified",
+              "user_supplied",
+              "unknown",
+              "not_applicable"
+            ]
+          }
+        }
+      }
+    },
+    "objects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "object_id",
+          "primitive",
+          "properties"
+        ],
+        "properties": {
+          "object_id": {
+            "type": "string"
+          },
+          "primitive": {
+            "enum": [
+              "cube",
+              "sphere",
+              "cylinder",
+              "plane",
+              "text",
+              "camera",
+              "light",
+              "mesh_reference",
+              "svg_layer"
+            ]
+          },
+          "properties": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "operations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "operation_id",
+          "adapter",
+          "target_id",
+          "start_frame",
+          "end_frame",
+          "parameters"
+        ],
+        "properties": {
+          "operation_id": {
+            "type": "string"
+          },
+          "adapter": {
+            "enum": [
+              "blender.create_primitive",
+              "blender.set_transform",
+              "blender.set_material",
+              "blender.animate_transform",
+              "blender.set_camera",
+              "blender.set_light",
+              "svg.place_layer"
+            ]
+          },
+          "target_id": {
+            "type": "string"
+          },
+          "start_frame": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end_frame": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "parameters": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}
