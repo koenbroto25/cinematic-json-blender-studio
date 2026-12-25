@@ -262,6 +262,22 @@ def _project_output_format(project_root: str | None) -> dict[str, object] | None
     return matches[0]
 
 
+
+def _require_approved_production(path: str) -> dict[str, object]:
+    """Require valid Production JSON and explicit human approvals before final output."""
+    result = ProductionContract().load_and_validate(Path(path))
+    if not result.get("valid"):
+        errors = result.get("schema", []) + result.get("semantic", [])
+        raise ValueError("Production JSON is invalid: " + "; ".join(errors))
+    data = result["data"]
+    approval = data.get("approval", {})
+    if approval.get("facts_approved") is not True:
+        raise ValueError("Render blocked: facts_approved must be true in Production JSON")
+    if approval.get("storyboard_approved") is not True:
+        raise ValueError("Render blocked: storyboard_approved must be true in Production JSON")
+    if data.get("audio") is not None and approval.get("audio_approved") is not True:
+        raise ValueError("Render blocked: audio is present but audio_approved is not true")
+    return data
 def _gemini_key_by_slot(slot: int):
     from cinematic_studio.audio.gemini_config import get_api_key_by_slot
     return get_api_key_by_slot(slot)
@@ -272,7 +288,7 @@ def cmd_list_tts_options(args: argparse.Namespace) -> int:
         load_local_environment(args.env_file, override=args.env_override)
     keys, duplicates = inspect_api_keys()
     result = {
-        "provider": "Gemini Interactions API",
+        "provider": "Gemini Developer API",
         "models": list(GEMINI_TTS_MODELS),
         "voices": [{"id": voice, "style": style} for voice, style in GEMINI_TTS_VOICES],
         "key_count": len(keys),
@@ -401,6 +417,7 @@ def cmd_mux_audio(args: argparse.Namespace) -> int:
 
 
 def cmd_render_blender(args: argparse.Namespace) -> int:
+    _require_approved_production(args.production_json)
     worker = BlenderWorker()
     info = worker.detect()
     print(json.dumps(info, indent=2))
@@ -426,6 +443,7 @@ def cmd_render_blender(args: argparse.Namespace) -> int:
 
 
 def cmd_render_svg(args: argparse.Namespace) -> int:
+    _require_approved_production(args.production_json)
     renderer = SVGRenderer()
     info = renderer.detect()
     print(json.dumps(info, indent=2))
@@ -442,6 +460,7 @@ def cmd_render_svg(args: argparse.Namespace) -> int:
 
 
 def cmd_export(args: argparse.Namespace) -> int:
+    _require_approved_production(args.production_json)
     pipeline = FFmpegPipeline()
     pipeline.detect()
     output_format = _project_output_format(getattr(args, "project", None))
@@ -618,6 +637,7 @@ def main() -> None:
     p.add_argument("--end", type=int, default=23)
     p.add_argument("--output", required=True)
     p.add_argument("--project", default=None, help="Optional project root; applies its registered output format")
+    p.add_argument("--production-json", required=True, help="Approved Production JSON manifest")
     p.set_defaults(func=cmd_render_blender)
 
     # render-svg
@@ -626,6 +646,7 @@ def main() -> None:
     p.add_argument("--frames", type=int, default=24)
     p.add_argument("--output", required=True)
     p.add_argument("--project", default=None, help="Optional project root; applies its registered output format")
+    p.add_argument("--production-json", required=True, help="Approved Production JSON manifest")
     p.set_defaults(func=cmd_render_svg)
 
     # export
@@ -638,6 +659,7 @@ def main() -> None:
     p.add_argument("--fps-den", type=int, default=1)
     p.add_argument("--start", type=int, default=0)
     p.add_argument("--project", default=None, help="Optional project root; applies its registered output format")
+    p.add_argument("--production-json", required=True, help="Approved Production JSON manifest")
     p.set_defaults(func=cmd_export)
 
     args = parser.parse_args()
