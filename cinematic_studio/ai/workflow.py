@@ -124,7 +124,7 @@ class AgentRunStore:
             "revision_number": revision_number,
             "parent_response_sha256": parent.get("raw_response_sha256"),
             "parent_decision": parent.get("decision"),
-            "revision_note": revision_note.strip(),
+            "revision_note": revision_note,
             "raw_response": None,
             "raw_response_sha256": None,
             "output": None,
@@ -141,6 +141,11 @@ class AgentRunStore:
                         import_result: dict[str, Any]) -> dict[str, Any]:
         data = self._read()
         run = self._find(data, run_id)
+        if run.get("status") not in {"READY", "RUNNING"}:
+            raise WorkflowError(
+                "A response can only be imported once into a READY or RUNNING run; "
+                "create a new revision run instead of overwriting history"
+            )
         run["raw_response"] = raw_response
         run["raw_response_sha256"] = self._digest(raw_response)
         run["output"] = import_result.get("data")
