@@ -419,3 +419,13 @@ No task may omit the Constitution. A style profile is required for visual-direct
 - Production JSON has an optional `audio` contract for narration, music beds, sound effects and mix parameters. Semantic validation checks cue ID uniqueness, asset reference resolution, integer frame bounds and audio approval gating.
 - The `voice_id` is an operator-supplied label; the selected ONNX model path is the actual synthesis input. Model identity and commercial-use rights must be checked against the model's own metadata/licence.
 - Multi-track mix, voice/music ducking, loudness normalization, true-peak measurement and full audio preview remain future work; do not describe the current single-track mux as a complete audio post-production suite.
+## Gemini TTS integration adapted from CADAS Voice Studio — 2026-12-25
+
+- The primary online narration adapter is now Gemini TTS through the Google Generative Language Interactions API. The adapter, model/voice registry, 152-slot key parser, duplicate-slot detection, SRT parser/grouping and timestamped WAV compositor are adapted from `saintmi/cadas-voice-studio`.
+- Supported configured model choices in the imported source registry: `gemini-3.8-flash-lite-tts` and `gemini-3.8-flash-tts`. The source repository lists 30 prebuilt voice IDs; the studio exposes these as selectable options. Runtime API support and availability must be verified against the account/model region before actual production.
+- Credentials are read from local/server environment variables `GOOGLE_API_KEY_1` through `GOOGLE_API_KEY_152`, with `GEMINI_API_KEYS_JSON` compatibility. No key values are returned by the CLI, printed in logs, embedded in prompt packets, or committed. Duplicate values are detected and later slots marked duplicate.
+- Every synthesis command requires an explicit credential slot. A quota/429 error stops the job; no automatic rotation or fallback to another project/key is performed.
+- `gemini-narrate` produces a WAV from an approved UTF-8 script. `gemini-voiceover` reads SRT, groups adjacent subtitles while respecting long pauses, synthesizes each group and lays WAV clips onto the original time range; it rejects overlong blocks rather than truncating the source text.
+- `list-tts-options` reports model/voice registry and configured slot numbers only. It never emits secret values.
+- Existing local Piper adapter remains optional/offline; Gemini TTS is the primary selectable provider direction. Human listening approval remains mandatory.
+- The source Voice Studio is private/read-only from the current GitHub connection and remains independent; only the needed service logic is adapted. No external service is called from a browser client in this studio.
