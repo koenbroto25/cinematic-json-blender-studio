@@ -114,6 +114,31 @@ class SemanticValidationTests(unittest.TestCase):
         errors = v.validate()
         self.assertTrue(any("Duplicate fact IDs" in e for e in errors))
 
+    def test_audio_contract_and_approval_gate(self):
+        x = copy.deepcopy(FIXTURES["valid_minimal"])
+        x["assets"] = [{"id": "narration-asset", "source_id": "src-001", "treatment": "preserve", "path": "assets/audio/narration.wav", "sha256": None}]
+        x["audio"] = {
+            "narration": [{"id": "narr-01", "text": "Exact approved script.", "voice_id": "en_US_voice", "language": "en-US", "start_frame": 0, "end_frame": 23, "asset_id": "narration-asset", "approval_status": "NOT_APPROVED"}],
+            "music_beds": [], "sound_effects": [],
+            "mix": {"sample_rate": 48000, "channels": 2, "loudness_target_lufs": -16, "true_peak_limit_dbtp": -1}
+        }
+        self.assertEqual([], list(self.validator.iter_errors(x)))
+        self.assertEqual([], SemanticValidator(x).validate())
+        x["approval"]["audio_approved"] = True
+        errors = SemanticValidator(x).validate()
+        self.assertTrue(any("not approved" in error for error in errors))
+
+    def test_audio_cue_must_resolve_asset_and_stay_inside_output(self):
+        x = copy.deepcopy(FIXTURES["valid_minimal"])
+        x["audio"] = {
+            "narration": [{"id": "narr-01", "text": "Script", "voice_id": "voice", "language": "id-ID", "start_frame": 0, "end_frame": 24, "asset_id": "missing", "approval_status": "NOT_APPROVED"}],
+            "music_beds": [], "sound_effects": [],
+            "mix": {"sample_rate": 48000, "channels": 2, "loudness_target_lufs": -16, "true_peak_limit_dbtp": -1}
+        }
+        errors = SemanticValidator(x).validate()
+        self.assertTrue(any("unknown asset_id" in error for error in errors))
+        self.assertTrue(any("outside output frame range" in error for error in errors))
+
     def test_duplicate_scene_id_rejected(self):
         x = copy.deepcopy(FIXTURES["valid_minimal"])
         x["scenes"].append(copy.deepcopy(x["scenes"][0]))
