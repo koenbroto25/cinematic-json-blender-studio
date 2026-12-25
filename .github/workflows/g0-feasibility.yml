@@ -40,6 +40,12 @@ jobs:
         run: python -m unittest tests/test_mission_orchestrator.py -k provider_absence -v
       - name: R2 external context approval
         run: python -m unittest tests/test_mission_orchestrator.py -k task_context -v
+      - name: R2 owner cancellation blocks dependent tasks
+        run: python -m unittest tests/test_mission_orchestrator.py -k owner_cancellation -v
+      - name: R2 review-held task cancellation
+        run: python -m unittest tests/test_mission_orchestrator.py -k cancel_review_held -v
+      - name: R2 stale approved task invalidation
+        run: python -m unittest tests/test_mission_orchestrator.py -k stale_approved -v
       - name: R3-R4 ToolGateway and Asset Studio tests
         run: python -m unittest tests/test_tool_gateway.py tests/test_asset_catalog.py -v
       - name: R5-R6 Blender Scene Composer and Visual QA tests
@@ -88,6 +94,12 @@ jobs:
         run: python -m unittest tests/test_mission_orchestrator.py -k provider_absence -v
       - name: R2 external context approval
         run: python -m unittest tests/test_mission_orchestrator.py -k task_context -v
+      - name: R2 owner cancellation blocks dependent tasks
+        run: python -m unittest tests/test_mission_orchestrator.py -k owner_cancellation -v
+      - name: R2 review-held task cancellation
+        run: python -m unittest tests/test_mission_orchestrator.py -k cancel_review_held -v
+      - name: R2 stale approved task invalidation
+        run: python -m unittest tests/test_mission_orchestrator.py -k stale_approved -v
       - name: R3-R4 ToolGateway and Asset Studio tests
         run: python -m unittest tests/test_tool_gateway.py tests/test_asset_catalog.py -v
       - name: R5-R6 Blender Scene Composer and Visual QA tests
