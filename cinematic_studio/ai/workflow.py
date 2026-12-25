@@ -27,6 +27,8 @@ class AgentRunStore:
 
     def __init__(self, project_root: Path):
         self.root = Path(project_root).resolve()
+        if not (self.root / "project.json").is_file():
+            raise WorkflowError(f"Not a valid Cinematic Studio project: {self.root}")
         self.directory = self.root / "manifests" / "ai_workforce"
         self.directory.mkdir(parents=True, exist_ok=True)
         self.path = self.directory / "runs.json"
