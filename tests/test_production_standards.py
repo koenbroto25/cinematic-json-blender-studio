@@ -43,6 +43,21 @@ class ProductionStandardsTests(unittest.TestCase):
                     )
                     self.assertEqual(len(packet["layers"]), 8)
 
+    def test_every_style_is_composed_for_every_output_format(self):
+        standards = load_standards()
+        type_by_kind = {"3d": "cinematic_3d", "2d": "illustrated_2d", "hybrid": "hybrid_2d_3d"}
+        for style in standards["styles"]["profiles"]:
+            for output_format in standards["formats"]["formats"]:
+                packet = compose_standard_layers(
+                    production_type=type_by_kind[style["kind"]],
+                    style_id=style["id"],
+                    format_id=output_format["id"],
+                    task_contract=TASK,
+                )
+                self.assertEqual(style["id"], packet["style_id"])
+                self.assertEqual(output_format["id"], packet["format_id"])
+                self.assertEqual(8, len(packet["layers"]))
+
     def test_incompatible_pair_fails_closed(self):
         with self.assertRaises(StandardsError):
             compose_standard_layers(
