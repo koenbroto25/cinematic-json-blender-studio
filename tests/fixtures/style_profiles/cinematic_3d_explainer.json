@@ -1,0 +1,46 @@
+{
+  "id": "cinematic_3d_explainer",
+  "name": "Cinematic 3D Explainer",
+  "priority": false,
+  "kind": "3d",
+  "palette": [
+    "#0a0a0a",
+    "#ffffff",
+    "#4a90e2",
+    "#ff6b6b",
+    "#4ecdc4"
+  ],
+  "materials": [
+    "metallic",
+    "roughness",
+    "subsurface_scattering"
+  ],
+  "lighting": "cinematic_key_fill_back",
+  "camera_grammar": "dolly_truck_arc_orbit",
+  "motion_principles": [
+    "ease_in_out",
+    "slow_in_slow_out",
+    "follow_through"
+  ],
+  "composition": "depth_layers_rule_of_thirds",
+  "transitions": [
+    "fade_to_black",
+    "dissolve",
+    "camera_rack_focus"
+  ],
+  "typography": "cinematic_display_legible",
+  "graphic_treatment": "minimal_hud_clean_labels",
+  "asset_guidance": "procedural_geometry_on_demand_models",
+  "quality_checks": [
+    "frame_count",
+    "alpha_channel",
+    "exact_text_preservation",
+    "lighting_parity"
+  ],
+  "blender_engine": "CYCLES",
+  "blender_samples": 128,
+  "svg_font_family": "DejaVu Sans",
+  "svg_font_size": 48,
+  "valid": true,
+  "validation_errors": []
+}

@@ -1,0 +1,69 @@
+# Manual LLM First Validation Prompt Packet
+
+**Task:** creative_brief  
+**Template ID:** D  
+**Template Version:** 1.0.0  
+**Schema:** schemas/production.schema.json (Draft 2020-12, v1.0.0)  
+**Response Source:** manual_llm  
+**Correlation ID:** llm-validation-001
+
+## Project Constraints
+
+- Style: hybrid_2d_3d_cinematic
+- Resolution: 1920x1080
+- Frame rate: 24 fps (fps_num=24, fps_den=1)
+- Duration: 15 seconds (360 frames, frame_start=0, frame_end=359)
+- Color space: sRGB
+- Display transform: AgX
+- Alpha mode: straight
+- Local-first, no AI API calls, no external upload
+
+## Source Facts (must be preserved exactly)
+
+| Fact ID | Source | Display String | Unit | Locale | Verification |
+|---------|--------|---------------|------|--------|--------------|
+| fact-001 | csv-001 | Rp1.250.000 | IDR | id-ID | source_verified |
+| fact-002 | csv-001 | 12,75% | percent | id-ID | source_verified |
+| fact-003 | csv-001 | 0,005 | null | id-ID | source_verified |
+| fact-004 | csv-001 | 01/02/2026 | null | id-ID | source_verified |
+
+## Required Output Structure
+
+Return ONLY valid JSON conforming to schemas/production.schema.json. No explanatory text before or after the JSON.
+
+Required top-level fields: schema_version, project, output, sources, facts, assets, scenes, provenance, approval.
+
+Rules:
+1. schema_version must be "1.0.0"
+2. project.id and project.title required (minLength 1)
+3. output: width=1920, height=1080, fps_num=24, fps_den=1, frame_start=0, frame_end=359, color_space="sRGB", display_transform="AgX", alpha_mode="straight"
+4. facts: each fact must have id, source_id, source_locator, display_string, verification
+5. Every factual graphic must reference source fact IDs via shot.fact_ids
+6. display_string values must match source facts EXACTLY (byte/Unicode-codepoint exact)
+7. No execute_python, no JavaScript, no shell commands, no arbitrary code
+8. No invented facts; every fact must have a source_id
+9. approval.storyboard_approved and approval.facts_approved must be boolean
+10. provenance.response_source must be "manual_llm", "external_json", or "local_authoring"
+
+## Invalid Response Handling
+
+The application will reject responses that:
+- Are not valid JSON
+- Contain unknown top-level fields (e.g., execute_python)
+- Have duplicate IDs
+- Reference unknown fact_ids or source_ids
+- Have unresolved facts with facts_approved=true
+- Have invalid frame ranges (frame_start > frame_end)
+- Have fps_den = 0
+
+## User Instructions
+
+1. Copy the entire prompt packet above
+2. Paste it into your chosen LLM interface (Provider 1)
+3. Do NOT attach any images or files unless explicitly requested
+4. Send the prompt and wait for the response
+5. Save the raw response as a JSON file
+6. Import the JSON into the local validator (tests/semantic_validator.py)
+7. Record the result in docs/evidence/manual-llm-validation.md
+8. Repeat with Provider 2
+9. Compare validity rates between providers

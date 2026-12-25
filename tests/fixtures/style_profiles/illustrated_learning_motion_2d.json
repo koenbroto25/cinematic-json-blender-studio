@@ -1,0 +1,46 @@
+{
+  "id": "illustrated_learning_motion_2d",
+  "name": "Illustrated Learning Motion (2D)",
+  "priority": true,
+  "kind": "2d",
+  "palette": [
+    "#ffffff",
+    "#101827",
+    "#22a6b3",
+    "#f5a623",
+    "#e74c3c"
+  ],
+  "materials": [
+    "flat_vector",
+    "gradient_fill",
+    "solid_stroke"
+  ],
+  "lighting": "even_flat_no_shadows",
+  "camera_grammar": "static_frame_pan_zoom",
+  "motion_principles": [
+    "ease_in_out",
+    "squash_and_stretch",
+    "secondary_motion"
+  ],
+  "composition": "grid_based_safe_area",
+  "transitions": [
+    "slide",
+    "wipe",
+    "fade"
+  ],
+  "typography": "clear_legible_display",
+  "graphic_treatment": "diagrams_charts_labels_exact_text",
+  "asset_guidance": "svg_vector_assets_inkscape_rasterization",
+  "quality_checks": [
+    "exact_text_preservation",
+    "alpha_channel",
+    "frame_count",
+    "unicode_preservation"
+  ],
+  "blender_engine": "BLENDER_EEVEE",
+  "blender_samples": 32,
+  "svg_font_family": "DejaVu Sans",
+  "svg_font_size": 56,
+  "valid": true,
+  "validation_errors": []
+}

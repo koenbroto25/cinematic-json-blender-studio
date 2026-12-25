@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0.0",
+  "project": {"id": "invalid-framerange-001", "title": "Invalid Frame Range"},
+  "output": {"width": 1920, "height": 1080, "fps_num": 24, "fps_den": 1, "frame_start": 100, "frame_end": 0, "color_space": "sRGB", "display_transform": "AgX", "alpha_mode": "straight"},
+  "sources": [],
+  "facts": [],
+  "assets": [],
+  "scenes": [{"id": "scene-01", "frame_start": 100, "frame_end": 0, "shots": [{"id": "shot-01", "frame_start": 100, "frame_end": 0, "visual_layers": ["blender_3d"], "fact_ids": []}]}],
+  "provenance": {"prompt_template_id": "D", "prompt_template_version": "1.0.0", "response_source": "manual_llm", "provider_label": null, "model_label": null},
+  "approval": {"storyboard_approved": true, "facts_approved": true}
+}

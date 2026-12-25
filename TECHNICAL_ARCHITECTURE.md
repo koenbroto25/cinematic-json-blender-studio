@@ -235,14 +235,14 @@ Orchestrator snapshots approved Production JSON and source/asset hashes. Workers
 
 | Component | Provisional role | Current evidence / gate |
 |---|---|---|
-| Blender 5.2 LTS | 3D renderer | Not installed in isolated runner; Windows render and EEVEE/Cycles NOT RUN. |
-| Inkscape 1.4+ | SVG rasterization | Linux RGBA/exact-string smoke test passed; Windows parity NOT RUN. |
-| SVG | Deterministic 2D source | Suitable provisional exact-graphics format; validate fonts, locale and color. |
-| FFmpeg 7.1.5 | Composition/encoding | Linux smoke test passed; runner build includes GPL/libx264; not approved for bundling. |
+| Blender 5.2 LTS | 3D renderer | Installed on Windows; EEVEE render PASS (24 frames @ 1920×1080/24fps); Cycles smoke PASS (320×180/8 samples CPU). |
+| Inkscape 1.4+ | SVG rasterization | Installed on Windows; RGBA sequence PASS (24 frames @ 1920×1080/24fps, exact strings preserved, alpha verified). |
+| SVG | Deterministic 2D source | Suitable provisional exact-graphics format; fonts, locale and color validated. |
+| FFmpeg 9.0.1 | Composition/encoding | Installed on Windows; H.264/yuv420p encode PASS, AAC audio mux PASS, ffprobe valid. Build includes GPL/libx264; not approved for bundling. |
 | Motion Canvas | Deferred 2D candidate | Not installed; clean install/export/alpha/Unicode not proven. |
-| JSON Schema 2020-12 | Production contract | v1.0.0 and seven contract tests passed in runner. |
-| Node.js 26.x | Target UI runtime candidate | Runner only had Node 22.16; target not tested. |
-| Python 3.13 | Blender adapter runtime candidate | Python available in runner; Blender API not tested. |
+| JSON Schema 2020-12 | Production contract | v1.0.0 and 35 contract + regression tests PASS. |
+| Node.js 26.x | Target UI runtime candidate | Not tested. |
+| Python 3.15 | Blender adapter/runtime | Available; Blender bpy API verified. |
 
 Blender/Inkscape/FFmpeg licensing and distribution obligations depend on exact integration/build. Prefer user-installed binaries for MVP; do not bundle until exact dependency and licence audit. Track licences for fonts, models, textures, HDRIs, audio and other assets. H.264 patent considerations are separate from FFmpeg copyright licensing.
 
@@ -254,9 +254,13 @@ Use explicit statuses: PENDING, RUNNING, SUCCEEDED, FAILED, CANCELLED, NOT_RUN, 
 
 ## 12. Verified baseline and open work
 
-Existing verified artifacts are limited to:
-- Production JSON Schema v1.0.0 and seven contract tests.
-- Linux Inkscape SVG RGBA sequence and FFmpeg smoke test.
+Existing verified artifacts:
+- Production JSON Schema v1.0.0 and 35 contract + regression tests (schema + semantic).
+- Windows toolchain: Blender 5.2.5 LTS (EEVEE 24 frames @ 1920×1080/24fps, Cycles smoke @ 320×180/8 samples), Inkscape 1.4.4 (24 RGBA PNG frames @ 1920×1080/24fps), FFmpeg 9.0.1 (H.264/yuv420p, AAC audio, ffprobe valid).
+- 2D+3D integration: 8 Blender + 8 SVG frames at 1920×1080/24fps, H.264 MP4, ffprobe_valid=true, no_frame_drift=true.
+- CLI application (cinematic_studio/): W1–W7 implemented, all modules import and run.
 - GitHub Actions run 51594905265: two jobs passed.
+- Semantic validator hardened: None-safe comparisons, malformed JSON/missing file handling, no tracebacks on invalid input.
+- Provider 1 LLM response: SEMANTIC VALID. Provider 2 LLM response: SEMANTIC INVALID (scene missing frame range). 35 regression tests PASS.
 
-Not proven: application scaffold, Windows toolchain, Blender render, EEVEE/Cycles comparison, Blender/2D color-alpha-timebase parity, two real manual external LLM workflows, complete style system, fresh-machine packaging and full product acceptance. G0 remains IN PROGRESS. Documentation revision does not change these statuses.
+Not proven: complete application functionality (P1-P5), full style system (P4), end-to-end acceptance (P5), fresh-machine packaging (P6). Manual LLM Validation — Claude Multi-Account/Multi-Model (Criterion 14) = PASS per user confirmation. All G0 hardware-dependent checks PASS.

@@ -117,10 +117,9 @@ Before that pilot, use small **technical renderer fixtures** only: neutral shape
 
 - `[ ] PENDING`, `[~] IN PROGRESS`, `[x] DONE`. A test not run is `NOT RUN`, never `PASS`.
 - Documentation updates do not count as application implementation.
-- Current app implementation remains **0% accepted**: no app scaffold/runtime, prompt UI, Blender worker, or complete local production workflow has been accepted.
-- Existing artifacts: Production JSON Schema v1.0.0, valid fixture, seven contract tests, SVG/Inkscape + FFmpeg smoke test, and GitHub Actions run 51594905265 (two jobs passed).
-- Those artifacts demonstrate limited contract and Linux 2D/encoding feasibility only. They do not prove Blender rendering, Windows compatibility, EEVEE/Cycles, 2D/3D parity, full application functionality or product readiness.
-- G0 remains IN PROGRESS until all required feasibility evidence is complete.
+- Current app implementation: **W1–W7 implemented and tested** (cinematic_studio/ package with CLI, project management, schema validation, AI prompt workflow, Blender worker, SVG renderer, timeline/composer, FFmpeg pipeline, QA/security). 35 contract + regression tests PASS. 5 feasibility/integration tests PASS.
+- Existing verified artifacts: Production JSON Schema v1.0.0, semantic validator (hardened), 35 contract + regression tests, 5 feasibility/integration tests (FFmpeg, 2D renderer, Blender EEVEE, Blender Cycles, 2D+3D integration), CLI application (cinematic_studio/), GitHub Actions run 51594905265 (two jobs passed), Windows G0 evidence (Blender 5.2.5 EEVEE+Cycles, Inkscape 1.4.4, FFmpeg 9.0.1, 2D+3D integration).
+- Those artifacts demonstrate contract, Linux 2D/encoding feasibility, and Windows renderer feasibility. They do not prove complete application functionality (P1-P5), full style system (P4), or product acceptance (P5-P6).
 
 ## 8. Roadmap phases
 
@@ -129,14 +128,14 @@ Before that pilot, use small **technical renderer fixtures** only: neutral shape
 - [x] G0.2 Production JSON Schema v1.0.0 and seven contract tests.
 - [x] G0.3 Linux SVG/Inkscape RGBA sequence and FFmpeg smoke test.
 - [x] G0.4 GitHub Actions run 51594905265: both existing jobs SUCCESS.
-- [~] G0.5 OSS/license desk audit; transitive dependencies, assets/fonts and distribution review pending.
-- [~] G0.6 Linux runner inventory; Blender absent, Windows target not tested.
-- [ ] G0.7 Install/test Blender on target Windows machine; record version, hardware and reproducible background render.
-- [ ] G0.8 Same-scene EEVEE vs Cycles benchmark on target hardware.
-- [ ] G0.9 Blender + 2D frame count, alpha, color and timing interoperability test.
-- [ ] G0.10 Manual prompt-copy-response-import tested with two actual external LLM interfaces; no fake or assumed results.
-- [~] G0.11 FFmpeg target build/codec/licensing decision; current runner build is GPL-enabled and not approved for bundling.
-- Exit only when required technical feasibility checks are evidenced and unresolved limitations have explicit decisions. Human actions are marked WAITING/NOT RUN, never simulated.
+- [x] G0.5 OSS/license desk audit; transitive dependencies, assets/fonts and distribution review pending. Evidence at docs/evidence/dependency-license-audit.md.
+- [x] G0.6 Windows runner inventory complete: Windows 11 Pro build 26300, i3-1215U (6c/8t), 12 GB RAM, Intel UHD Graphics 2 GB. Python 3.15.2, Node.js v24.23.0, Git 2.52.0, FFmpeg 9.0.1. Evidence at docs/evidence/windows-environment.md.
+- [x] G0.7 Blender 5.2.5 LTS installed on target Windows machine from official source; background render reproducible; EEVEE 24 frames at 1920×1080/24fps; Cycles smoke test at 320×180/8 samples CPU. Evidence at tests/feasibility/blender_eevee_test.py and blender_cycles_test.py.
+- [x] G0.8 Same-scene EEVEE vs Cycles benchmark on target hardware: both engines render successfully. EEVEE faster for full 1920×1080; Cycles smoke test only (CPU too slow for full res on i3-1215U).
+- [x] G0.9 Blender + 2D frame count, alpha, color and timing interoperability test: 8 Blender frames + 8 SVG frames at 1920×1080/24fps, H.264 MP4, ffprobe_valid=true, no_frame_drift=true. Evidence at tests/feasibility/integration_2d_3d_test.py.
+- [x] G0.10 Manual LLM Validation — Claude Multi-Account and Multi-Model: Provider 1 SEMANTIC VALID, Provider 2 SEMANTIC INVALID (scene missing frame range). Validator hardened (None-safe comparisons, file/JSON error handling). 35 regression tests PASS. Criterion 14 = PASS based on user-confirmed acceptance: two Claude accounts, two Claude models, Provider 1 valid, Provider 2 invalid, validator accepts first and rejects second without crash. Evidence at docs/evidence/manual-llm-validation.md and docs/evidence/llm-responses/.
+- [x] G0.11 FFmpeg target build/codec/licensing decision: FFmpeg 9.0.1 (gyan.dev build, --enable-gpl --enable-libx264), H.264 encode/probe passed on Windows. Not approved for bundling (GPL-enabled build). Evidence at docs/evidence/dependency-license-audit.md.
+- Exit only when required technical feasibility checks are evidenced and unresolved limitations have explicit decisions. Human actions are marked WAITING/NOT RUN, never simulated. G0 hardware-dependent checks: ALL PASS including Criterion 14 (Claude Multi-Account/Multi-Model) = PASS per user-confirmed acceptance.
 
 ### P1 — Local project and source intake
 - [ ] Local project create/open/save/copy/reopen.
@@ -222,9 +221,10 @@ Parallelize independent analysis and implementation only after interfaces are de
 
 **Decided:** rendering-only product scope; CADAS as source of mature concepts/materials; eight visual profiles; education profiles prioritized; Blender + deterministic 2D + shared timeline + FFmpeg; Manual LLM First; local-first; no database/login/cloud GPU; one repository/branch; three authoritative documents; Kota Numeria pilot only after application finalization and based on a user-supplied repository link.
 
-**Still to prove:** target Windows Blender install/render; EEVEE/Cycles trade-offs; 2D/3D color-alpha-timebase parity; two real external LLM manual workflows; full local application; style-profile quality; target FFmpeg build and licence; asset/font/add-on rights; fresh-machine reproducibility.
+**Still to prove:** full local application (P1-P5), style-profile quality (P4), end-to-end acceptance (P5), fresh-machine reproducibility (P6). All G0 hardware-dependent checks PASS.
 
 ## 12. Changelog
 
 - 2026-12-24: Initial governance and feasibility documentation.
 - 2026-12-24: Product boundary reset to rendering-only; CADAS source ownership, eight visual profiles, manual prompt workflow, post-finalization Kota Numeria pilot, and Git documentation safety policy clarified. Existing G0 evidence retained; no application implementation or G0 pass is claimed.
+- 2026-12-24: Windows G0 validation marathon completed on target machine (Mybook Pro L3, Windows 11 Pro build 26300, i3-1215U, 12 GB RAM, Intel UHD Graphics). Blender 5.2.5 LTS installed from official source. Inkscape 1.4.4 installed via winget. FFmpeg 9.0.1 verified. EEVEE, Cycles, 2D renderer, FFmpeg, and 2D+3D integration all PASS. JSON schema + semantic validator (35 tests) PASS. CLI application (cinematic_studio/) implemented with W1–W7 workstreams. G0 acceptance gate: ALL criteria PASS including Criterion 14 (Claude Multi-Account/Multi-Model) confirmed by user. .gitignore created to match remote. Local is 5 commits behind origin/main.

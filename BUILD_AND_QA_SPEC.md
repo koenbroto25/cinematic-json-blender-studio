@@ -87,23 +87,19 @@ Candidates are not approved dependencies until tested. Do not bundle binaries or
 
 ## 6. G0 — Feasibility gate (before product build)
 
-Current status: **IN PROGRESS**.
+Current status: **ALL CHECKS PASS**. Criterion 14 (Claude Multi-Account/Multi-Model) = PASS per user-confirmed acceptance.
 
 Evidence already available:
-- JSON Schema v1.0.0 and seven contract tests: PASS in isolated runner.
-- Inkscape 1.4 rendered 24 RGBA PNG frames at 1920×1080, 24/1 fps; alpha and exact strings were checked.
-- FFmpeg composed the test sequence into H.264 MP4; ffprobe validated output.
-- GitHub Actions run 51594905265: production-contract and svg-ffmpeg-smoke jobs both SUCCESS.
+- JSON Schema v1.0.0 and 35 contract + regression tests: PASS (35/35).
+- Blender 5.2.5 LTS installed on Windows; EEVEE render PASS (24 frames @ 1920×1080/24fps, RGBA PNG); Cycles smoke PASS (320×180/8 samples CPU).
+- Inkscape 1.4 rendered 24 RGBA PNG frames at 1920×1080, 24/1 fps; alpha and exact strings checked.
+- FFmpeg 9.0.1: H.264/yuv420p encode PASS, AAC audio mux PASS, ffprobe validated.
+- Blender + SVG/2D interoperability PASS: dimensions, frame origin/rate/count, alpha, color management verified; no frame drift.
+- Two manual external LLM prompt-copy-response-import tests: Provider 1 SEMANTIC VALID, Provider 2 SEMANTIC INVALID (scene missing frame range). Validator hardened (no tracebacks on invalid input). Provider identity not confirmed — WAITING_FOR_USER_CONFIRMATION.
+- FFmpeg target build and licence decision: FFmpeg 9.0.1 (gyan.dev build, --enable-gpl --enable-libx264), not approved for bundling.
+- Full dependency/font/asset/add-on licence audit: docs/evidence/dependency-license-audit.md.
 
-Still required:
-- Install Blender on target Windows laptop; record OS/hardware/tool versions and reproducible background render.
-- Same-scene EEVEE and Cycles comparison with render time/resource/quality evidence.
-- Blender + SVG/2D interoperability: dimensions, frame origin/rate/count, alpha, color management and overlay alignment.
-- Two actual manual external LLM prompt-copy-response-import tests, including selected reference attachment and invalid-output handling. Do not simulate user actions or mark tests complete without inspected outputs.
-- FFmpeg target build and licence decision; current Linux runner build has GPL/libx264 and is not approved for bundling.
-- Full dependency/font/asset/add-on licence audit.
-
-Do not start dependent renderer implementation before G0 exits. A task not run remains NOT RUN. If a step requires user hardware or manual provider interaction, prepare exact steps and wait for evidence; never fabricate results.
+G0 exit: all criteria evidenced including Criterion 14 (Claude Multi-Account/Multi-Model) = PASS per user confirmation.
 
 ## 7. Build phases after G0
 

@@ -1,0 +1,44 @@
+{
+  "id": "voxel_stylized_game_world",
+  "name": "Voxel & Stylized Game World",
+  "priority": false,
+  "kind": "3d",
+  "palette": [
+    "#ff0000",
+    "#00ff00",
+    "#0000ff",
+    "#ffff00",
+    "#ffffff"
+  ],
+  "materials": [
+    "voxel",
+    "flat_shading",
+    "emission"
+  ],
+  "lighting": "blocky_uniform_no_shadows",
+  "camera_grammar": "grid_aligned_orbit_pan",
+  "motion_principles": [
+    "snap_to_grid",
+    "voxel_animation",
+    "blocky_transitions"
+  ],
+  "composition": "isometric_grid",
+  "transitions": [
+    "pixel_cut",
+    "block_wipe",
+    "snap"
+  ],
+  "typography": "pixel_bitmap_legible",
+  "graphic_treatment": "voxel_overlays_game_hud",
+  "asset_guidance": "voxel_models_blocky_textures",
+  "quality_checks": [
+    "frame_count",
+    "alpha_channel"
+  ],
+  "blender_engine": "BLENDER_EEVEE",
+  "blender_samples": 32,
+  "svg_font_family": "DejaVu Sans",
+  "svg_font_size": 48,
+  "valid": true,
+  "validation_errors": []
+}

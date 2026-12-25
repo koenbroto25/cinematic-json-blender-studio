@@ -1,0 +1,45 @@
+{
+  "id": "editorial_kinetic_typography",
+  "name": "Editorial & Kinetic Typography",
+  "priority": false,
+  "kind": "2d",
+  "palette": [
+    "#ffffff",
+    "#000000",
+    "#ff0000",
+    "#0000ff",
+    "#ffff00"
+  ],
+  "materials": [
+    "flat_fill",
+    "solid_stroke"
+  ],
+  "lighting": "even_flat_no_shadows",
+  "camera_grammar": "static_frame_text_focused",
+  "motion_principles": [
+    "kinetic_typography",
+    "ease_in_out",
+    "rhythmic_motion"
+  ],
+  "composition": "typography_centered_safe_area",
+  "transitions": [
+    "cut",
+    "slide",
+    "fade"
+  ],
+  "typography": "expressive_kinetic_hierarchy",
+  "graphic_treatment": "text_as_primary_visual_element",
+  "asset_guidance": "svg_typography_vector_lettering",
+  "quality_checks": [
+    "exact_text_preservation",
+    "unicode_preservation",
+    "frame_count",
+    "typography_legibility"
+  ],
+  "blender_engine": "BLENDER_EEVEE",
+  "blender_samples": 32,
+  "svg_font_family": "DejaVu Sans",
+  "svg_font_size": 72,
+  "valid": true,
+  "validation_errors": []
+}

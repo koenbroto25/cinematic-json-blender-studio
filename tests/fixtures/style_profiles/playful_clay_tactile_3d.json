@@ -1,0 +1,45 @@
+{
+  "id": "playful_clay_tactile_3d",
+  "name": "Playful Clay & Tactile 3D",
+  "priority": false,
+  "kind": "3d",
+  "palette": [
+    "#ff6b6b",
+    "#4ecdc4",
+    "#45b7d1",
+    "#f7fff7",
+    "#ff9ff3"
+  ],
+  "materials": [
+    "clay",
+    "subsurface_scattering",
+    "roughness"
+  ],
+  "lighting": "soft_diffused_key_fill",
+  "camera_grammar": "gentle_orbit_soft_dolly",
+  "motion_principles": [
+    "squash_and_stretch",
+    "bounce",
+    "secondary_motion"
+  ],
+  "composition": "centered_playful",
+  "transitions": [
+    "bounce",
+    "morph",
+    "soft_fade"
+  ],
+  "typography": "rounded_riendly_legible",
+  "graphic_treatment": "handcrafted_tactile_overlays",
+  "asset_guidance": "procedural_clay_shapes_tactile_textures",
+  "quality_checks": [
+    "frame_count",
+    "alpha_channel",
+    "exact_text_preservation"
+  ],
+  "blender_engine": "CYCLES",
+  "blender_samples": 96,
+  "svg_font_family": "DejaVu Sans",
+  "svg_font_size": 56,
+  "valid": true,
+  "validation_errors": []
+}

@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0.0",
+  "project": {"id": "complex-001", "title": "Complex Hybrid Production"},
+  "output": {"width": 1920, "height": 1080, "fps_num": 24, "fps_den": 1, "frame_start": 0, "frame_end": 359, "color_space": "sRGB", "display_transform": "AgX", "alpha_mode": "straight"},
+  "sources": [
+    {"id": "csv-001", "kind": "csv", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "locator": "row:1"},
+    {"id": "img-001", "kind": "image", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "locator": null},
+    {"id": "json-001", "kind": "json", "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "locator": null}
+  ],
+  "facts": [
+    {"id": "fact-amount", "source_id": "csv-001", "source_locator": "row:1/amount", "display_string": "Rp1.250.000", "unit": "IDR", "locale": "id-ID", "verification": "source_verified"},
+    {"id": "fact-ratio", "source_id": "csv-001", "source_locator": "row:1/ratio", "display_string": "12,75%", "unit": "percent", "locale": "id-ID", "verification": "source_verified"},
+    {"id": "fact-decimal", "source_id": "csv-001", "source_locator": "row:1/decimal", "display_string": "0,005", "unit": null, "locale": "id-ID", "verification": "source_verified"},
+    {"id": "fact-date", "source_id": "csv-001", "source_locator": "row:1/date", "display_string": "01/02/2026", "unit": null, "locale": "id-ID", "verification": "user_confirmed"},
+    {"id": "fact-note", "source_id": "json-001", "source_locator": "/notes/0", "display_string": "Januari–Desember 2026", "unit": null, "locale": "id-ID", "verification": "source_verified"}
+  ],
+  "assets": [
+    {"id": "asset-bg", "source_id": "img-001", "treatment": "preserve", "path": "sources/references/city.jpg", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+    {"id": "asset-logo", "source_id": "json-001", "treatment": "recreate", "path": null, "sha256": null}
+  ],
+  "scenes": [
+    {"id": "scene-opening", "frame_start": 0, "frame_end": 119, "shots": [
+      {"id": "shot-open-01", "frame_start": 0, "frame_end": 59, "visual_layers": ["blender_3d"], "fact_ids": []},
+      {"id": "shot-open-02", "frame_start": 60, "frame_end": 119, "visual_layers": ["svg_2d"], "fact_ids": ["fact-amount"]}
+    ]},
+    {"id": "scene-data", "frame_start": 120, "frame_end": 239, "shots": [
+      {"id": "shot-data-01", "frame_start": 120, "frame_end": 179, "visual_layers": ["blender_3d", "svg_2d"], "fact_ids": ["fact-ratio", "fact-decimal"]},
+      {"id": "shot-data-02", "frame_start": 180, "frame_end": 239, "visual_layers": ["svg_2d", "reference_image"], "fact_ids": ["fact-date", "fact-note"]}
+    ]},
+    {"id": "scene-closing", "frame_start": 240, "frame_end": 359, "shots": [
+      {"id": "shot-close-01", "frame_start": 240, "frame_end": 359, "visual_layers": ["blender_3d", "svg_2d"], "fact_ids": []}
+    ]}
+  ],
+  "provenance": {"prompt_template_id": "D", "prompt_template_version": "1.0.0", "response_source": "manual_llm", "provider_label": "ExampleProvider", "model_label": "example-model-1"},
+  "approval": {"storyboard_approved": true, "facts_approved": true}
+}

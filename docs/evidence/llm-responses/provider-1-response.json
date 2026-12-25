@@ -1,0 +1,124 @@
+{
+  "schema_version": "1.0.0",
+  "project": {
+    "id": "proj-llm-validation-001",
+    "title": "Manual LLM First Validation — Creative Brief D"
+  },
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps_num": 24,
+    "fps_den": 1,
+    "frame_start": 0,
+    "frame_end": 359,
+    "color_space": "sRGB",
+    "display_transform": "AgX",
+    "alpha_mode": "straight"
+  },
+  "sources": [
+    {
+      "id": "csv-001",
+      "type": "csv",
+      "description": "Source spreadsheet containing financial and date facts (id-ID locale)"
+    }
+  ],
+  "facts": [
+    {
+      "id": "fact-001",
+      "source_id": "csv-001",
+      "source_locator": "csv-001",
+      "display_string": "Rp1.250.000",
+      "unit": "IDR",
+      "locale": "id-ID",
+      "verification": "source_verified"
+    },
+    {
+      "id": "fact-002",
+      "source_id": "csv-001",
+      "source_locator": "csv-001",
+      "display_string": "12,75%",
+      "unit": "percent",
+      "locale": "id-ID",
+      "verification": "source_verified"
+    },
+    {
+      "id": "fact-003",
+      "source_id": "csv-001",
+      "source_locator": "csv-001",
+      "display_string": "0,005",
+      "unit": null,
+      "locale": "id-ID",
+      "verification": "source_verified"
+    },
+    {
+      "id": "fact-004",
+      "source_id": "csv-001",
+      "source_locator": "csv-001",
+      "display_string": "01/02/2026",
+      "unit": null,
+      "locale": "id-ID",
+      "verification": "source_verified"
+    }
+  ],
+  "assets": [],
+  "scenes": [
+    {
+      "id": "scene-001",
+      "title": "Opening — Key Metric Reveal",
+      "frame_start": 0,
+      "frame_end": 119,
+      "shots": [
+        {
+          "id": "shot-001",
+          "frame_start": 0,
+          "frame_end": 59,
+          "description": "Hybrid 2D/3D cinematic reveal of the primary value, AgX display transform, sRGB working space.",
+          "fact_ids": ["fact-001"]
+        },
+        {
+          "id": "shot-002",
+          "frame_start": 60,
+          "frame_end": 119,
+          "description": "Secondary metric overlay showing percentage growth figure.",
+          "fact_ids": ["fact-002"]
+        }
+      ]
+    },
+    {
+      "id": "scene-002",
+      "title": "Supporting Detail — Rate and Date",
+      "frame_start": 120,
+      "frame_end": 359,
+      "shots": [
+        {
+          "id": "shot-003",
+          "frame_start": 120,
+          "frame_end": 239,
+          "description": "Detail card showing the supplementary decimal figure.",
+          "fact_ids": ["fact-003"]
+        },
+        {
+          "id": "shot-004",
+          "frame_start": 240,
+          "frame_end": 359,
+          "description": "Closing card showing the reference date, straight alpha composite over background plate.",
+          "fact_ids": ["fact-004"]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "response_source": "manual_llm",
+    "correlation_id": "llm-validation-001",
+    "template_id": "D",
+    "template_version": "1.0.0",
+    "schema_ref": "schemas/production.schema.json",
+    "local_first": true,
+    "ai_api_calls": false,
+    "external_upload": false
+  },
+  "approval": {
+    "storyboard_approved": false,
+    "facts_approved": false
+  }
+}

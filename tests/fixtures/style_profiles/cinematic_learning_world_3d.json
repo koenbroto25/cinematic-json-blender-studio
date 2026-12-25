@@ -1,0 +1,46 @@
+{
+  "id": "cinematic_learning_world_3d",
+  "name": "Cinematic Learning World (3D)",
+  "priority": true,
+  "kind": "3d",
+  "palette": [
+    "#101827",
+    "#22a6b3",
+    "#ffffff",
+    "#f5a623",
+    "#7ed6df"
+  ],
+  "materials": [
+    "principled_bsdf",
+    "emission",
+    "diffuse"
+  ],
+  "lighting": "three_point_key_fill_rim",
+  "camera_grammar": "slow_dolly_smooth_pan",
+  "motion_principles": [
+    "ease_in_out",
+    "secondary_motion",
+    "anticipation"
+  ],
+  "composition": "rule_of_thirds_centered_subject",
+  "transitions": [
+    "fade",
+    "dissolve",
+    "camera_cut"
+  ],
+  "typography": "sans-serif_legible_safe_area",
+  "graphic_treatment": "clean_overlays_minimal_chrome",
+  "asset_guidance": "procedural_primitives_on_demand_assets",
+  "quality_checks": [
+    "frame_count",
+    "alpha_channel",
+    "exact_text_preservation",
+    "color_parity"
+  ],
+  "blender_engine": "BLENDER_EEVEE",
+  "blender_samples": 64,
+  "svg_font_family": "DejaVu Sans",
+  "svg_font_size": 56,
+  "valid": true,
+  "validation_errors": []
+}

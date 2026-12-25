@@ -1,0 +1,237 @@
+"""FFmpeg modules — W6 FFmpeg Export Pipeline.
+
+Intermediate sequence management, compositing, audio muxing,
+encoding presets, MP4 export, output metadata verification.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import tempfile
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+
+class FFmpegError(Exception):
+    pass
+
+
+@dataclass
+class ExportSpec:
+    width: int = 1920
+    height: int = 1080
+    fps_num: int = 24
+    fps_den: int = 1
+    codec: str = "libx264"
+    pix_fmt: str = "yuv420p"
+    crf: int = 18
+    preset: str = "medium"
+    faststart: bool = True
+    audio_codec: str | None = None
+    audio_bitrate: str = "128k"
+
+    @classmethod
+    def preview(cls) -> "ExportSpec":
+        """Preview quality: faster encode, lower resolution-friendly."""
+        return cls(crf=28, preset="fast")
+
+    @classmethod
+    def final(cls) -> "ExportSpec":
+        """Final quality: high fidelity, slower encode."""
+        return cls(crf=18, preset="medium")
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "width": self.width,
+            "height": self.height,
+            "fps_num": self.fps_num,
+            "fps_den": self.fps_den,
+            "codec": self.codec,
+            "pix_fmt": self.pix_fmt,
+            "crf": self.crf,
+            "preset": self.preset,
+            "faststart": self.faststart,
+            "audio_codec": self.audio_codec,
+            "audio_bitrate": self.audio_bitrate,
+        }
+
+
+class FFmpegPipeline:
+    """Encodes image sequences to final MP4 via FFmpeg."""
+
+    def __init__(self):
+        self._checked = False
+
+    def detect(self) -> dict[str, Any]:
+        for binary in ("ffmpeg", "ffprobe"):
+            if not shutil.which(binary):
+                raise FFmpegError(f"Required executable not found: {binary}")
+        ver = subprocess.run(
+            ["ffmpeg", "-version"], capture_output=True, text=True
+        ).stdout.splitlines()[0]
+        self._checked = True
+        return {"ffmpeg": ver, "ffprobe_available": True}
+
+    def encode_sequence(
+        self,
+        input_pattern: str,
+        output_path: Path,
+        spec: ExportSpec,
+        start_frame: int = 0,
+    ) -> dict[str, Any]:
+        """Encode a numbered PNG sequence to MP4."""
+        output_path = Path(output_path)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+
+        cmd = [
+            "ffmpeg", "-hide_banner", "-loglevel", "error",
+            "-framerate", f"{spec.fps_num}/{spec.fps_den}",
+            "-start_number", str(start_frame),
+            "-i", input_pattern,
+            "-frames:v", str(spec.width and 1),  # placeholder, overridden below
+        ]
+        # We'll set frame count separately if needed
+        cmd = [
+            "ffmpeg", "-hide_banner", "-loglevel", "error",
+            "-framerate", f"{spec.fps_num}/{spec.fps_den}",
+            "-start_number", str(start_frame),
+            "-i", input_pattern,
+            "-c:v", spec.codec,
+            "-pix_fmt", spec.pix_fmt,
+            "-crf", str(spec.crf),
+            "-preset", spec.preset,
+        ]
+        if spec.faststart:
+            cmd += ["-movflags", "+faststart"]
+        cmd += [str(output_path), "-y"]
+
+        result = subprocess.run(cmd, capture_output=True, text=True)
+        if result.returncode != 0:
+            raise FFmpegError(f"FFmpeg encode failed: {result.stderr}")
+
+        return {
+            "status": "success",
+            "output": str(output_path),
+            "spec": spec.to_dict(),
+        }
+
+    def compose_overlay(
+        self,
+        background: Path,
+        overlay_seq: str,
+        output_path: Path,
+        spec: ExportSpec,
+        frame_count: int,
+    ) -> dict[str, Any]:
+        """Composite overlay sequence over background, encode to MP4."""
+        output_path = Path(output_path)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+
+        cmd = [
+            "ffmpeg", "-hide_banner", "-loglevel", "error",
+            "-loop", "1", "-framerate", f"{spec.fps_num}/{spec.fps_den}",
+            "-i", str(background),
+            "-framerate", f"{spec.fps_num}/{spec.fps_den}",
+            "-i", overlay_seq,
+            "-filter_complex",
+            "[0:v][1:v]overlay=shortest=1:format=auto,format=yuv420p[v]",
+            "-map", "[v]",
+            "-frames:v", str(frame_count),
+            "-c:v", spec.codec,
+            "-pix_fmt", spec.pix_fmt,
+            "-crf", str(spec.crf),
+            "-preset", spec.preset,
+        ]
+        if spec.faststart:
+            cmd += ["-movflags", "+faststart"]
+        cmd += [str(output_path), "-y"]
+
+        result = subprocess.run(cmd, capture_output=True, text=True)
+        if result.returncode != 0:
+            raise FFmpegError(f"FFmpeg compose failed: {result.stderr}")
+
+        return {
+            "status": "success",
+            "output": str(output_path),
+            "frame_count": frame_count,
+            "spec": spec.to_dict(),
+        }
+
+    def mux_audio(
+        self,
+        video_path: Path,
+        audio_path: Path,
+        output_path: Path,
+    ) -> dict[str, Any]:
+        """Mux audio track into video."""
+        output_path = Path(output_path)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+
+        cmd = [
+            "ffmpeg", "-hide_banner", "-loglevel", "error",
+            "-i", str(video_path),
+            "-i", str(audio_path),
+            "-c:v", "copy",
+            "-c:a", "aac",
+            "-b:a", "128k",
+            "-shortest",
+            str(output_path), "-y",
+        ]
+        result = subprocess.run(cmd, capture_output=True, text=True)
+        if result.returncode != 0:
+            raise FFmpegError(f"FFmpeg audio mux failed: {result.stderr}")
+
+        return {"status": "success", "output": str(output_path)}
+
+    def probe(self, path: Path) -> dict[str, Any]:
+        """Run ffprobe and return stream/format info."""
+        out = subprocess.check_output(
+            [
+                "ffprobe", "-v", "error",
+                "-show_format", "-show_streams",
+                "-of", "json", str(path),
+            ],
+            text=True,
+        )
+        return json.loads(out)
+
+    def validate_output(
+        self,
+        path: Path,
+        expected_width: int,
+        expected_height: int,
+        expected_fps_num: int,
+        expected_fps_den: int,
+        expected_frames: int,
+    ) -> dict[str, Any]:
+        """Validate encoded output matches expected parameters."""
+        info = self.probe(path)
+        video_streams = [
+            s for s in info.get("streams", [])
+            if s.get("codec_type") == "video"
+        ]
+        if not video_streams:
+            raise FFmpegError("No video stream found")
+        stream = video_streams[0]
+        errors: list[str] = []
+        if stream.get("width") != expected_width:
+            errors.append(f"Width mismatch: {stream.get('width')} != {expected_width}")
+        if stream.get("height") != expected_height:
+            errors.append(f"Height mismatch: {stream.get('height')} != {expected_height}")
+        if stream.get("r_frame_rate") != f"{expected_fps_num}/{expected_fps_den}":
+            errors.append(
+                f"FPS mismatch: {stream.get('r_frame_rate')} != {expected_fps_num}/{expected_fps_den}"
+            )
+        if int(stream.get("nb_frames", 0)) != expected_frames:
+            errors.append(
+                f"Frame count mismatch: {stream.get('nb_frames')} != {expected_frames}"
+            )
+        return {
+            "valid": len(errors) == 0,
+            "errors": errors,
+            "stream": stream,
+            "format": info.get("format", {}),
+        }

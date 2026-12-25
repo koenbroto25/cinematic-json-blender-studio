@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0.0",
+  "project": {"id": "invalid-sourceref-001", "title": "Invalid Source Reference"},
+  "output": {"width": 1920, "height": 1080, "fps_num": 24, "fps_den": 1, "frame_start": 0, "frame_end": 23, "color_space": "sRGB", "display_transform": "AgX", "alpha_mode": "straight"},
+  "sources": [{"id": "src-001", "kind": "csv", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "locator": null}],
+  "facts": [{"id": "fact-001", "source_id": "nonexistent-source", "source_locator": "row:1", "display_string": "Rp1.250.000", "unit": "IDR", "locale": "id-ID", "verification": "source_verified"}],
+  "assets": [],
+  "scenes": [{"id": "scene-01", "frame_start": 0, "frame_end": 23, "shots": [{"id": "shot-01", "frame_start": 0, "frame_end": 23, "visual_layers": ["blender_3d"], "fact_ids": ["fact-001"]}]}],
+  "provenance": {"prompt_template_id": "D", "prompt_template_version": "1.0.0", "response_source": "manual_llm", "provider_label": null, "model_label": null},
+  "approval": {"storyboard_approved": true, "facts_approved": true}
+}

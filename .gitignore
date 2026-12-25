@@ -39,3 +39,6 @@ temp/
 Thumbs.db
 .vscode/
 .idea/
+
+# Large local downloads and installers (do not commit binaries)
+downloads/

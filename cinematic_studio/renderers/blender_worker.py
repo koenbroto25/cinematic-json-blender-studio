@@ -1,0 +1,177 @@
+"""Blender worker — W3.
+
+Trusted background worker for Blender 3D rendering. Uses declarative job manifest,
+allowlisted operations only. No arbitrary code execution from user input.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+BLENDER_DEFAULT = (
+    "D:\\cinematic-json-blender-studio\\downloads\\blender-extracted"
+    "\\blender-5.2.5-windows-x64\\blender.exe"
+)
+
+
+class BlenderError(Exception):
+    pass
+
+
+@dataclass
+class BlenderJob:
+    engine: str = "BLENDER_EEVEE"
+    resolution_x: int = 1920
+    resolution_y: int = 1080
+    fps: int = 24
+    fps_base: int = 1
+    frame_start: int = 0
+    frame_end: int = 23
+    output_dir: Path | None = None
+    samples: int = 64
+    device: str = "CPU"
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "engine": self.engine,
+            "resolution_x": self.resolution_x,
+            "resolution_y": self.resolution_y,
+            "fps": self.fps,
+            "fps_base": self.fps_base,
+            "frame_start": self.frame_start,
+            "frame_end": self.frame_end,
+            "samples": self.samples,
+            "device": self.device,
+        }
+
+
+class BlenderWorker:
+    """Detects Blender, validates job manifest, renders image sequences."""
+
+    def __init__(self, blender_path: str = BLENDER_DEFAULT, max_retries: int = 2):
+        self.blender_path = blender_path
+        self.max_retries = max_retries
+        self._verified = False
+        self._last_progress: dict[str, Any] | None = None
+
+    def detect(self) -> dict[str, Any]:
+        """Detect Blender version and capabilities."""
+        result = subprocess.run(
+            [self.blender_path, "--version"],
+            capture_output=True, text=True,
+        )
+        if result.returncode != 0:
+            raise BlenderError(f"Blender not found or not executable: {self.blender_path}")
+        version_line = result.stdout.splitlines()[0]
+        # e.g. "Blender 5.2.5 LTS"
+        parts = version_line.split()
+        version = parts[1] if len(parts) > 1 else "unknown"
+        self._verified = True
+        return {
+            "path": self.blender_path,
+            "version": version,
+            "background_mode": True,
+            "python_api": True,
+        }
+
+    def verify_bpy(self) -> bool:
+        """Verify Blender Python API (bpy) is accessible."""
+        if not self._verified:
+            self.detect()
+        import subprocess as sp
+        result = sp.run(
+            [self.blender_path, "--background", "--python", "-c", "import bpy"],
+            capture_output=True, text=True,
+        )
+        return result.returncode == 0
+
+    def render(
+        self,
+        job: BlenderJob,
+        scene_script: str,
+        output_dir: Path,
+    ) -> dict[str, Any]:
+        """Render a Blender scene using a declarative Python script.
+
+        scene_script: trusted Python code that creates the Blender scene.
+        No user/AI code is executed directly — only allowlisted scene operations.
+        Retries up to max_retries on transient failures.
+        """
+        if not self._verified:
+            self.detect()
+
+        output_dir = Path(output_dir)
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        # Inject output directory into the scene script
+        script = scene_script.replace("__OUTPUT_DIR__", str(output_dir))
+        script = script.replace("__FRAME_START__", str(job.frame_start))
+        script = script.replace("__FRAME_END__", str(job.frame_end))
+        script = script.replace("__RES_X__", str(job.resolution_x))
+        script = script.replace("__RES_Y__", str(job.resolution_y))
+        script = script.replace("__FPS__", str(job.fps))
+        script = script.replace("__FPS_BASE__", str(job.fps_base))
+        script = script.replace("__ENGINE__", job.engine)
+
+        last_error: str | None = None
+        for attempt in range(self.max_retries + 1):
+            self._last_progress = {
+                "attempt": attempt + 1,
+                "max_attempts": self.max_retries + 1,
+                "status": "rendering",
+            }
+            with tempfile.NamedTemporaryFile(
+                mode="w", suffix=".py", delete=False, encoding="utf-8"
+            ) as f:
+                f.write(script)
+                script_path = Path(f.name)
+
+            try:
+                result = subprocess.run(
+                    [
+                        self.blender_path,
+                        "--background",
+                        "--python",
+                        str(script_path),
+                    ],
+                    capture_output=True, text=True, timeout=3600,
+                )
+                if result.returncode != 0:
+                    last_error = result.stderr
+                    self._last_progress["status"] = f"attempt_{attempt + 1}_failed"
+                    continue
+
+                png_files = sorted(output_dir.glob("*.png"))
+                self._last_progress = {
+                    "attempt": attempt + 1,
+                    "max_attempts": self.max_retries + 1,
+                    "status": "success",
+                    "frame_count": len(png_files),
+                }
+                return {
+                    "status": "success",
+                    "engine": job.engine,
+                    "resolution": f"{job.resolution_x}x{job.resolution_y}",
+                    "fps": f"{job.fps}/{job.fps_base}",
+                    "frame_start": job.frame_start,
+                    "frame_end": job.frame_end,
+                    "frame_count": len(png_files),
+                    "frames": [str(p) for p in png_files],
+                    "output_dir": str(output_dir),
+                    "retries": attempt,
+                }
+            finally:
+                script_path.unlink(missing_ok=True)
+
+        raise BlenderError(
+            f"Blender render failed after {self.max_retries + 1} attempts: {last_error}"
+        )
+
+    def get_last_progress(self) -> dict[str, Any] | None:
+        """Return progress info from the last render attempt."""
+        return self._last_progress

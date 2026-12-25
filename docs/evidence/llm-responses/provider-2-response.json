@@ -1,0 +1,104 @@
+{
+  "schema_version": "1.0.0",
+  "project": {
+    "id": "llm-validation-001",
+    "title": "Creative Brief Validation 001"
+  },
+  "output": {
+    "width": 1920,
+    "height": 1080,
+    "fps_num": 24,
+    "fps_den": 1,
+    "frame_start": 0,
+    "frame_end": 359,
+    "color_space": "sRGB",
+    "display_transform": "AgX",
+    "alpha_mode": "straight"
+  },
+  "sources": [
+    {
+      "id": "csv-001",
+      "type": "csv"
+    }
+  ],
+  "facts": [
+    {
+      "id": "fact-001",
+      "source_id": "csv-001",
+      "source_locator": "fact-001",
+      "display_string": "Rp1.250.000",
+      "unit": "IDR",
+      "locale": "id-ID",
+      "verification": "source_verified"
+    },
+    {
+      "id": "fact-002",
+      "source_id": "csv-001",
+      "source_locator": "fact-002",
+      "display_string": "12,75%",
+      "unit": "percent",
+      "locale": "id-ID",
+      "verification": "source_verified"
+    },
+    {
+      "id": "fact-003",
+      "source_id": "csv-001",
+      "source_locator": "fact-003",
+      "display_string": "0,005",
+      "unit": null,
+      "locale": "id-ID",
+      "verification": "source_verified"
+    },
+    {
+      "id": "fact-004",
+      "source_id": "csv-001",
+      "source_locator": "fact-004",
+      "display_string": "01/02/2026",
+      "unit": null,
+      "locale": "id-ID",
+      "verification": "source_verified"
+    }
+  ],
+  "assets": [],
+  "scenes": [
+    {
+      "id": "scene-001",
+      "shots": [
+        {
+          "id": "shot-001",
+          "frame_start": 0,
+          "frame_end": 89,
+          "fact_ids": ["fact-001"]
+        },
+        {
+          "id": "shot-002",
+          "frame_start": 90,
+          "frame_end": 179,
+          "fact_ids": ["fact-002"]
+        },
+        {
+          "id": "shot-003",
+          "frame_start": 180,
+          "frame_end": 269,
+          "fact_ids": ["fact-003"]
+        },
+        {
+          "id": "shot-004",
+          "frame_start": 270,
+          "frame_end": 359,
+          "fact_ids": ["fact-004"]
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "response_source": "manual_llm",
+    "correlation_id": "llm-validation-001",
+    "template_id": "D",
+    "template_version": "1.0.0"
+  },
+  "approval": {
+    "storyboard_approved": false,
+    "facts_approved": false
+  }
+}

@@ -1,0 +1,184 @@
+"""CLI entry point — W1 Application Shell.
+
+Command-line interface for project management, rendering, and export.
+Can be wrapped in a GUI later (Node.js UI runtime target).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+# Add repo root to path
+REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT))
+
+from cinematic_studio.core.project import create_project, open_project  # noqa: E402
+from cinematic_studio.core.schema import ProductionContract  # noqa: E402
+from cinematic_studio.ai.prompts import PromptComposer  # noqa: E402
+from cinematic_studio.renderers.blender_worker import BlenderWorker, BlenderJob  # noqa: E402
+from cinematic_studio.renderers.svg_renderer import SVGRenderer, SVGFrame  # noqa: E402
+from cinematic_studio.timeline import Timeline, Scene, Shot  # noqa: E402
+from cinematic_studio.timeline.composer import Composer  # noqa: E402
+from cinematic_studio.ffmpeg import FFmpegPipeline, ExportSpec  # noqa: E402
+from cinematic_studio.qa.security import validate_path_safe, validate_no_executable_code  # noqa: E402
+
+
+def cmd_new_project(args: argparse.Namespace) -> int:
+    root = Path(args.root)
+    proj = create_project(root, args.id)
+    print(f"Project created: {proj.root}")
+    print(f"Project ID: {proj.project_id}")
+    return 0
+
+
+def cmd_open_project(args: argparse.Namespace) -> int:
+    root = Path(args.root)
+    proj = open_project(root)
+    data = proj.load()
+    print(json.dumps(data, indent=2))
+    return 0
+
+
+def cmd_validate(args: argparse.Namespace) -> int:
+    contract = ProductionContract()
+    path = Path(args.file)
+    result = contract.load_and_validate(path)
+    print(json.dumps(result, indent=2))
+    return 0 if result["valid"] else 1
+
+
+def cmd_compose_prompt(args: argparse.Namespace) -> int:
+    schema_path = REPO_ROOT / "schemas" / "production.schema.json"
+    composer = PromptComposer(schema_path)
+    packet = composer.compose_packet(
+        task_id=args.task or "D",
+        project_constraints={"style": "hybrid_2d_3d_cinematic"},
+        approved_context={},
+        source_facts=[],
+        reference_ids=[],
+    )
+    out = Path(args.output)
+    composer.save_text(packet, out)
+    print(f"Prompt packet saved to: {out}")
+    return 0
+
+
+def cmd_render_blender(args: argparse.Namespace) -> int:
+    worker = BlenderWorker()
+    info = worker.detect()
+    print(json.dumps(info, indent=2))
+
+    job = BlenderJob(
+        engine=args.engine,
+        resolution_x=args.width,
+        resolution_y=args.height,
+        fps=args.fps,
+        frame_start=args.start,
+        frame_end=args.end,
+    )
+
+    scene_script = args.script
+    output_dir = Path(args.output)
+    result = worker.render(job, scene_script, output_dir)
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+def cmd_render_svg(args: argparse.Namespace) -> int:
+    renderer = SVGRenderer()
+    info = renderer.detect()
+    print(json.dumps(info, indent=2))
+
+    frames = [
+        SVGFrame(index=i, svg_content=args.svg_template.format(i=i))
+        for i in range(args.frames)
+    ]
+    result = renderer.render_sequence(frames, Path(args.output))
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+def cmd_export(args: argparse.Namespace) -> int:
+    pipeline = FFmpegPipeline()
+    pipeline.detect()
+    spec = ExportSpec(
+        width=args.width,
+        height=args.height,
+        fps_num=args.fps_num,
+        fps_den=args.fps_den,
+    )
+    result = pipeline.encode_sequence(
+        args.input, Path(args.output), spec, start_frame=args.start
+    )
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        prog="cinematic-studio",
+        description="Cinematic JSON Blender Studio — CLI",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    # new-project
+    p = sub.add_parser("new-project", help="Create a new project")
+    p.add_argument("--root", required=True)
+    p.add_argument("--id", default=None)
+    p.set_defaults(func=cmd_new_project)
+
+    # open-project
+    p = sub.add_parser("open-project", help="Open an existing project")
+    p.add_argument("--root", required=True)
+    p.set_defaults(func=cmd_open_project)
+
+    # validate
+    p = sub.add_parser("validate", help="Validate production JSON")
+    p.add_argument("--file", required=True)
+    p.set_defaults(func=cmd_validate)
+
+    # compose-prompt
+    p = sub.add_parser("compose-prompt", help="Compose manual LLM prompt packet")
+    p.add_argument("--task", default="D")
+    p.add_argument("--output", required=True)
+    p.set_defaults(func=cmd_compose_prompt)
+
+    # render-blender
+    p = sub.add_parser("render-blender", help="Render with Blender")
+    p.add_argument("--script", required=True, help="Blender Python script path or inline")
+    p.add_argument("--engine", default="BLENDER_EEVEE")
+    p.add_argument("--width", type=int, default=1920)
+    p.add_argument("--height", type=int, default=1080)
+    p.add_argument("--fps", type=int, default=24)
+    p.add_argument("--start", type=int, default=0)
+    p.add_argument("--end", type=int, default=23)
+    p.add_argument("--output", required=True)
+    p.set_defaults(func=cmd_render_blender)
+
+    # render-svg
+    p = sub.add_parser("render-svg", help="Render SVG sequence with Inkscape")
+    p.add_argument("--svg-template", required=True)
+    p.add_argument("--frames", type=int, default=24)
+    p.add_argument("--output", required=True)
+    p.set_defaults(func=cmd_render_svg)
+
+    # export
+    p = sub.add_parser("export", help="Encode sequence to MP4 via FFmpeg")
+    p.add_argument("--input", required=True)
+    p.add_argument("--output", required=True)
+    p.add_argument("--width", type=int, default=1920)
+    p.add_argument("--height", type=int, default=1080)
+    p.add_argument("--fps-num", type=int, default=24)
+    p.add_argument("--fps-den", type=int, default=1)
+    p.add_argument("--start", type=int, default=0)
+    p.set_defaults(func=cmd_export)
+
+    args = parser.parse_args()
+    sys.exit(args.func(args))
+
+
+if __name__ == "__main__":
+    main()

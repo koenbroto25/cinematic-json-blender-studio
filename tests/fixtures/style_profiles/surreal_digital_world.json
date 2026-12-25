@@ -1,0 +1,45 @@
+{
+  "id": "surreal_digital_world",
+  "name": "Surreal Digital World",
+  "priority": false,
+  "kind": "3d",
+  "palette": [
+    "#000000",
+    "#00ff00",
+    "#ff00ff",
+    "#00ffff",
+    "#ffffff"
+  ],
+  "materials": [
+    "emission",
+    "glassy",
+    "neon"
+  ],
+  "lighting": "volumetric_glow_practical",
+  "camera_grammar": "fluid_camera_dynamic_angles",
+  "motion_principles": [
+    "exaggerated_motion",
+    "morphing",
+    "unexpected_transitions"
+  ],
+  "composition": "abstract_asymmetrical",
+  "transitions": [
+    "morph",
+    "glitch",
+    "flash"
+  ],
+  "typography": "glitchy_display_experimental",
+  "graphic_treatment": "abstract_overlays_digital_artifacts",
+  "asset_guidance": "procedural_abstract_geometry",
+  "quality_checks": [
+    "frame_count",
+    "alpha_channel",
+    "color_parity"
+  ],
+  "blender_engine": "CYCLES",
+  "blender_samples": 96,
+  "svg_font_family": "DejaVu Sans",
+  "svg_font_size": 48,
+  "valid": true,
+  "validation_errors": []
+}
