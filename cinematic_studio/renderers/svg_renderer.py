@@ -7,6 +7,8 @@ charts, tables, diagrams, and labels to RGBA PNG frames.
 from __future__ import annotations
 
 import hashlib
+import os
+import shutil
 import re
 import html
 import subprocess
@@ -47,8 +49,8 @@ class SVGFrame:
 class SVGRenderer:
     """Renders SVG documents to RGBA PNG sequence via Inkscape CLI."""
 
-    def __init__(self, inkscape_path: str = INKSCAPE_DEFAULT):
-        self.inkscape_path = inkscape_path
+    def __init__(self, inkscape_path: str | None = None):
+        self.inkscape_path = inkscape_path or os.environ.get("INKSCAPE_PATH") or shutil.which("inkscape") or INKSCAPE_DEFAULT
 
     def detect(self) -> dict[str, Any]:
         result = subprocess.run(

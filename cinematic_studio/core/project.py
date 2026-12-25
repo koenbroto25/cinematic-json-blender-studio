@@ -250,7 +250,11 @@ class Project:
                 mode="wb", dir=self.sources_dir, prefix=f".{source_id}-", suffix=".tmp", delete=False
             ) as target_stream:
                 temp_path = Path(target_stream.name)
+                copied_bytes = 0
                 while chunk := source_stream.read(1024 * 1024):
+                    copied_bytes += len(chunk)
+                    if copied_bytes > 1024 * 1024 * 1024:
+                        raise ProjectError("Source grew beyond the 1 GiB import limit during copying")
                     digest.update(chunk)
                     target_stream.write(chunk)
                 target_stream.flush()

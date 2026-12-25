@@ -166,3 +166,9 @@ The procedural Blender adapter also selects a registered base geometry, material
 treatment, camera placement and lighting variation from the selected style
 profile. These are deterministic starting treatments, not a claim that all
 eight styles have passed final visual acceptance.
+
+
+Tool discovery: the renderer workers prefer BLENDER_PATH and INKSCAPE_PATH
+environment overrides, then executable discovery on PATH, then the legacy
+Windows fallback paths. The unified CLI also accepts explicit --blender and
+--inkscape arguments.

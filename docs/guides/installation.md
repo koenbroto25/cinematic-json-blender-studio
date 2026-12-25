@@ -77,3 +77,11 @@ binaries, and redistribution approval remain open release gates.
 ## Optional desktop operator shell
 
 Run `cinematic-studio-gui` on a Windows desktop with Tkinter available. It only validates the supplied manifest and launches the existing CLI; it cannot approve facts/storyboards/audio or resume a cancelled render. A cancelled run may leave partial frames, so select a fresh frames directory before rerunning.
+
+
+## Executable discovery
+
+The application checks BLENDER_PATH / INKSCAPE_PATH first, then PATH, then
+legacy Windows fallback paths. Explicit --blender and --inkscape CLI arguments
+take precedence. Do not put secrets in these environment variables; they are
+executable paths only.

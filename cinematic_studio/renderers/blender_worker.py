@@ -7,6 +7,8 @@ allowlisted operations only. No arbitrary code execution from user input.
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import subprocess
 import tempfile
 from dataclasses import dataclass
@@ -53,8 +55,8 @@ class BlenderJob:
 class BlenderWorker:
     """Detects Blender, validates job manifest, renders image sequences."""
 
-    def __init__(self, blender_path: str = BLENDER_DEFAULT, max_retries: int = 2):
-        self.blender_path = blender_path
+    def __init__(self, blender_path: str | None = None, max_retries: int = 2):
+        self.blender_path = blender_path or os.environ.get("BLENDER_PATH") or shutil.which("blender") or BLENDER_DEFAULT
         self.max_retries = max_retries
         self._verified = False
         self._last_progress: dict[str, Any] | None = None

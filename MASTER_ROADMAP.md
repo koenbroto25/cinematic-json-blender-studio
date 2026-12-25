@@ -694,3 +694,13 @@ that run completes.
   encoded into the trusted scene template.
 - This is a style-aware procedural baseline. The eight-style gallery, nuanced
   animation/material treatment and human visual acceptance remain OPEN.
+
+
+## Source/tool discovery hardening — 2026-12-25
+
+- Source intake enforces the 1 GiB cap while streaming, not only from the
+  initial file stat, and cleans up partial temporary copies on failure.
+- Blender and Inkscape executable resolution now checks explicit environment
+  overrides, PATH discovery, then legacy Windows fallback paths.
+- Added cross-platform tests for executable resolution and source-copy limit
+  behavior is enforced in the streaming loop.

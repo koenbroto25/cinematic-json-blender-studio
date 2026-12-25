@@ -590,3 +590,11 @@ camera, lighting and motion treatments. The profile cannot inject Blender
 Python code or arbitrary operators. These variations provide a common
 renderer foundation; they do not replace the eight-style visual gallery or
 per-style human acceptance.
+
+
+## Local renderer executable resolution
+
+BlenderWorker and SVGRenderer resolve executables in this order:
+explicit constructor/CLI path, BLENDER_PATH or INKSCAPE_PATH environment
+override, PATH discovery, then the legacy Windows fallback. The application
+does not download or bundle these executables.
