@@ -5,7 +5,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
-from cinematic_studio.ai.standards import StandardsError, get_task_contract, load_task_schema, load_standards
+from cinematic_studio.ai.standards import get_task_contract, load_task_schema, load_standards
 
 
 class TaskValidationError(ValueError):
@@ -97,5 +97,6 @@ class TaskOutputValidator:
             "task_version": contract["version"],
             "schema_id": schema["$id"],
             "errors": errors,
-            "approval_status": "REVIEW_REQUIRED" if not errors else "REVIEW_REQUIRED",
+            "status": "REVIEW_REQUIRED" if not errors else "VALIDATION_FAILED",
+            "approval_status": "REVIEW_REQUIRED",
         }
