@@ -5,6 +5,7 @@ Repository: https://github.com/koenbroto25/cinematic-json-blender-studio
 Authoritative branch: `main`
 
 ## W0–W7 execution status — 2026-12-25
+
 ## Latest repository audit and CI verification — 2026-12-25 (after audio changes)
 
 - Audited authoritative branch `main`; repository default branch is `main`; no other branch was returned by branch search. No open PRs or issues were found.
@@ -12,10 +13,10 @@ Authoritative branch: `main`
 - Latest workflow run: [51731527614](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51731527614) — SUCCESS, 3/3 jobs: `production-contract`, `windows-contract`, `svg-ffmpeg-smoke`. Both contract jobs ran 142 unittest tests; the SVG/FFmpeg smoke test passed.
 - Immediately preceding failures `51731447994` and `51731425041` were caused by an overly strict test assertion checking for the exact token `loudnorm=I=-16.0:TP=-1.0`, while the correct FFmpeg filter argument includes `:LRA=11.0:print_format=json`. The assertion was corrected to check the filter prefix, and latest run passed on Linux and Windows. This is a test-only correction; the filter implementation was not changed in that fix.
 - Audio implementation now includes FFmpeg loudness/true-peak measurement and CLI command `measure-loudness`. The measurement result explicitly stays `NOT_APPROVED`; human listening approval is still mandatory.
-- CI scope limitation: current workflow runs contract suites on Linux/Windows and SVG+FFmpeg smoke on Linux. It does not run the full `tests/e2e/test_e2e.py` suite or a real Blender render on hosted CI. These remain explicit acceptance gaps.
+- CI scope limitation: current workflow runs contract suites on Linux/Windows and SVG+FFmpeg smoke on Linux. It does not run the full `tests/e2e/test_e2e.py` suite or a real Blender render on hosted CI. These remain explicit acceptance gaps. The latest successful run was on the code HEAD `ae54ccd`; the following commit `014ba1c` changes this roadmap only, so its documentation change does not itself have a new CI run.
 - The root has no `README.md`; user-facing setup/how-to-run instructions currently exist in `docs/guides/installation.md` and CLI/operator guides. A concise root README should be added in a future docs batch.
 - The three authoritative planning/specification documents remain tracked. No deployment, branch creation, database action, or release action was performed.
-- **Current conclusion:** CI is green at HEAD for the configured checks, but the product is not release-complete. Do not mark W1–W7 complete until phase exit criteria and human/Windows/visual gates are evidenced.
+- **Current conclusion:** CI is green for code HEAD `ae54ccd` for the configured checks, but product completion is not release-ready. Do not mark W1–W7 complete until phase exit criteria and human/Windows/visual gates are evidenced.
 
 
 Latest execution is recorded against `main`. Code commit: `8734a348e18ef8fc1f6b9e501190870380d59d3c`; approval tests: `0a559e46d6c8dcc30939f533b13faaf05cbbda68`; CI workflow commit: `9b027f58398bdd4303ba51e11f5eb9db77ae4043`. GitHub Actions run `51729710434` completed SUCCESS: production-contract, windows-contract and svg-ffmpeg-smoke (3/3).
