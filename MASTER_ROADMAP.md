@@ -348,3 +348,14 @@ Latest implementation batch is on `main` (current head recorded separately after
 - [ ] Integration of selected format/profile into the normal project configuration and renderer pipeline: NOT IMPLEMENTED; the new composer is currently an explicit API, not yet a mandatory production workflow gate.
 
 Do not mark PS1–PS7 complete based on this batch. The next work must add task schemas and a full prompt/format fixture matrix, expose revision through CLI, integrate the selected production type/style/format with project manifests, then run full local and CI regressions. All unrun tests remain NOT RUN.
+
+
+### Follow-up implementation batch — CLI revision and matrix coverage
+
+- [x] Added `agent-revise --project --run-id --note --output` to create a new manual Kilo Code revision packet from a parent run that has an explicit REQUEST_REVISION decision.
+- [x] Revision packet carries forward approved context, constraints, source facts and reference IDs, plus parent response, response checksum and the exact human note.
+- [x] Added a full deterministic prompt-composition matrix test: each of the eight core style profiles is composed against each of the three registered output formats (24 combinations).
+- [x] Existing compatibility matrix tests reject incompatible production-type/style combinations.
+- [ ] Execute local tests and CLI smoke tests after laptop sync: NOT RUN.
+- [ ] CI: no workflow run or commit status was returned for latest commit `9e7b6cac4d133c0fa9488a14c057aebe3d68cc48`; this is NOT RUN/NOT DETECTED, not PASS. No workflow-dispatch capability is available through the connected GitHub actions.
+- [ ] The new revision command and matrix must be tested on the laptop; fix any failures and rerun full regression before advancing.
