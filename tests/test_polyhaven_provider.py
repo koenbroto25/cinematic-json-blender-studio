@@ -62,6 +62,8 @@ class PolyHavenProviderTests(unittest.TestCase):
 
 
     def test_search_filters_restricted_asset_categories(self):
+        with self.assertRaises(PolyHavenError):
+            self.provider.search("restricted asset query", asset_type="models")
         self.responses["/v2/search"] = {"data": {"results": [
             {"id": "oak_tree", "name": "Oak Tree", "type": "models", "category": "Nature"},
             {"id": "restricted_asset", "name": "Restricted Prop", "type": "models", "category": "Weapons",
