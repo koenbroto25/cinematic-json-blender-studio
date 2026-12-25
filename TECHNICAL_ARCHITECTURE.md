@@ -429,3 +429,7 @@ No task may omit the Constitution. A style profile is required for visual-direct
 - `list-tts-options` reports model/voice registry and configured slot numbers only. It never emits secret values.
 - Existing local Piper adapter remains optional/offline; Gemini TTS is the primary selectable provider direction. Human listening approval remains mandatory.
 - The source Voice Studio is private/read-only from the current GitHub connection and remains independent; only the needed service logic is adapted. No external service is called from a browser client in this studio.
+
+### Audio mixing adapter
+
+`FFmpegPipeline.mix_audio_tracks` combines one or more narration tracks and optional music tracks into a voice-priority PCM/AAC mix. Music is gain-staged and side-chain compressed against the narration bus; the combined output passes through an FFmpeg limiter. The current filter graph is deterministic and configurable through CLI gain/sample-rate arguments. This is a baseline mix adapter—not an EBU R128 loudness analyzer or a replacement for listening QA.
