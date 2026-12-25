@@ -740,3 +740,14 @@ that run completes.
 - Fix commits: `b5850cfbdeae7cd7d0a0f09001c6ef257da83be8` (packet fields) and `20441e4645fcd25da3cb5573f2cf523b8e56392d` (regression assertion).
 - **Verification status for this correction: NOT RUN on the workstation yet.** The full suite is not declared green until the user pulls these commits and reruns it. Gemini live API/TTS remains untested; no credentials or secret values were requested or exposed.
 - No deployment, release, or Kota Numeria pilot was performed or authorized.
+
+
+## Windows full-regression and CI checkpoint — 2026-12-25
+
+- User workstation pulled through roadmap commit `02db12e`; focused prompt/schema E2E test: **PASS**.
+- Full Windows unittest discovery: **194 tests, OK, 1 skipped**, duration 60.885 seconds. The skipped symlink-escape test reports that symlink creation is not permitted on this runner.
+- Real workstation E2E checks in the uploaded log: Blender EEVEE render **PASS**; FFmpeg composition **PASS**; SVG/Inkscape render **PASS**; path traversal/security E2E **PASS**; prompt/schema E2E **PASS**.
+- GitHub Actions run [51749851039](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51749851039), triggered for test commit `20441e4645fcd25da3cb5573f2cf523b8e56392d`: **SUCCESS, 3/3 jobs** (`production-contract`, `windows-contract`, `svg-ffmpeg-smoke`).
+- CI scope remains narrower than local discovery: the two contract jobs execute the selected contract/regression list, while the smoke job covers SVG/FFmpeg. The full 194-test discovery and actual Blender EEVEE render are evidenced by the user's local Windows log, not by hosted CI.
+- This closes the immediate regression blocker for the prompt packet/schema correction. It does **not** close product acceptance: all-eight-style visual gallery and human review, complete integrated workflow, live Gemini TTS and listening review, clean-machine install, adversarial acceptance, licensing/packaging and owner release approval remain open.
+- Gemini API/TTS was not live-tested in this checkpoint. No secret values were exposed. No deployment, release or Kota Numeria pilot was performed.
