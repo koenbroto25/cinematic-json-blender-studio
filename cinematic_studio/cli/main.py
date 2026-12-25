@@ -38,6 +38,17 @@ def cmd_new_project(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_project_set_production(args: argparse.Namespace) -> int:
+    project = open_project(Path(args.root))
+    selection = project.set_production_direction(
+        production_type=args.production_type,
+        style_id=args.style,
+        format_id=args.format,
+    )
+    print(json.dumps(selection, indent=2))
+    return 0
+
+
 def cmd_open_project(args: argparse.Namespace) -> int:
     root = Path(args.root)
     proj = open_project(root)
@@ -308,6 +319,14 @@ def main() -> None:
     p = sub.add_parser("open-project", help="Open an existing project")
     p.add_argument("--root", required=True)
     p.set_defaults(func=cmd_open_project)
+
+    # configure project production direction
+    p = sub.add_parser("project-set-production", help="Set a validated style and output profile for a project")
+    p.add_argument("--root", required=True)
+    p.add_argument("--production-type", required=True)
+    p.add_argument("--style", required=True)
+    p.add_argument("--format", required=True)
+    p.set_defaults(func=cmd_project_set_production)
 
     # validate
     p = sub.add_parser("validate", help="Validate production JSON")
