@@ -611,3 +611,31 @@ Current implementation boundaries, based on the operator handoff and repository 
 - Trust boundary: AI/imported content remains declarative untrusted data. Continue to use fixed application-owned renderer code and validated allowlisted values; never execute AI-generated Python.
 
 The operator reports 194 local unit tests with one skip and nine E2E tests passing. GitHub Actions run 51757524398 passed 3/3 configured jobs. CI contract jobs execute selected test modules, not full unittest discovery; hosted CI does not prove local Blender render, live Gemini TTS or human visual/audio acceptance. Product status remains PARTIAL/NOT COMPLETE across the applicable waves; no release approval is implied.
+
+## Durable production orchestration and desktop workspace — 2026-12-25
+
+### Orchestration boundary
+
+`ProductionOrchestrator` starts after the manual LLM workflow has produced a valid, human-approved Production JSON document. It does not invoke an LLM or fabricate approvals. The stages are:
+
+1. Hash and validate the immutable Production JSON input; compile it with approval enforcement before renderer startup.
+2. Acquire a cross-platform OS advisory lock for the job UUID and persist RUNNING state.
+3. Allocate a unique attempt directory; never reuse an existing attempt directory or partial frame output.
+4. Run the trusted Blender/SVG/compositor backend with explicit executable overrides when supplied.
+5. Verify a non-empty staged MP4, atomically promote it to the requested final path, and write output SHA-256 plus render manifest.
+6. Persist SUCCEEDED or FAILED state and retain attempt history.
+
+Retry is an explicit fresh-attempt operation. `--resume` accepts FAILED, CANCELLED or RUNNING (the latter only after the prior process no longer owns the OS lock), requires the same source SHA-256 and output destination, and increments the attempt number. It does not promise frame-level resume. A process killed by the OS releases the advisory lock; the next invocation marks the previous attempt INTERRUPTED.
+
+The job state is JSON with atomic replacement. Job IDs are canonical UUIDs and are checked before path construction. The source file hash is checked before compilation. Final output is staged in the isolated attempt directory and moved only after the renderer returns a non-empty file. Existing outputs are protected unless overwrite was explicitly allowed on initial creation.
+
+### Desktop workspace
+
+The Tkinter app provides project create/open, source import, source manifest listing, Production JSON editor and validation, and a child-process render workspace connected to `run-production`. It displays structured job events and captures the generated job UUID for retry. The UI uses argv lists and `shell=False`; it does not set approval flags or execute AI code. The desktop GUI remains a local operator application, not a web deployment.
+
+### Explicit limitations
+
+- Manual model execution and human review remain separate; no LLM network call is introduced.
+- Resume restarts a failed/interrupted render in a new attempt rather than resuming at a Blender frame boundary.
+- The UI does not yet provide a visual timeline/storyboard canvas, 3D viewport, waveform editor or full scene authoring controls.
+- Real Blender/FFmpeg runtime, physical GUI interaction, live Gemini TTS, listening and visual acceptance still require workstation/operator evidence.
