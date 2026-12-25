@@ -723,3 +723,11 @@ that run completes.
 - The chosen credential remains fixed for the whole generation, including SRT duration retry. Quota/network/provider failures stop the job; there is no mid-job key hopping.
 - `--credential-slot N` remains an optional diagnostic override. Omitting it enables random selection. Duplicate slots and placeholders are excluded by the existing key inspection logic.
 - Added regression tests for duplicate exclusion, per-invocation selection, and empty configuration. GitHub Actions validation is pending for the implementation commits; no live Gemini request was made and no real audio acceptance is claimed.
+
+
+## Local Windows regression follow-up — 2026-12-25
+
+- User workstation ran the focused Gemini random-selection suite: **3/3 PASS**. CLI help confirmed both Gemini generation commands expose `--credential-slot` as optional.
+- Full local regression run: **194 tests, 2 failures/errors, 1 skipped**. Failures were stale end-to-end expectations: task ID `D` is no longer a registered prompt task (current supported task is `BRIEF_ANALYSIS`), and Blender test pinned exact version `5.2.5` despite installed Blender `5.3.1`.
+- Updated `tests/e2e/test_e2e.py` to use `BRIEF_ANALYSIS` and validate the supported Blender 5.x version format instead of a hard-coded patch version. This does not claim render success; rerun on the Windows workstation is required to verify the actual EEVEE render and full suite.
+- No production Gemini API request was made. No deployment/release action was performed.
