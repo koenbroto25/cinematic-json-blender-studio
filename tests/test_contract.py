@@ -1,9 +1,8 @@
-import copy, json, pathlib, sys, tempfile, unittest
+import copy, json, pathlib, tempfile, unittest
 from jsonschema import Draft202012Validator
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tests"))
-from semantic_validator import SemanticValidator, validate_file  # noqa: E402
+from cinematic_studio.core.semantic import SemanticValidator, validate_file
 
 SCHEMA = json.loads((ROOT / "schemas/production.schema.json").read_text(encoding="utf-8"))
 
