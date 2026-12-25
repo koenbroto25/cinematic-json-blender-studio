@@ -31,6 +31,14 @@ def envelope(mission="mission-1", task="task-a", agent="python_engineer", deps=N
     }
 
 
+def mission_plan(mission="mission-1"):
+    dag = {"mission_id": mission, "concurrency_limit": 2, "fail_fast": True,
+           "tasks": [{"task_id": "task-a", "depends_on": []},
+                     {"task_id": "task-b", "depends_on": ["task-a"]}]}
+    return dag, [envelope(mission=mission, task="task-a"),
+                 envelope(mission=mission, task="task-b", deps=["task-a"])]
+
+
 class MissionOrchestratorTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -39,18 +47,26 @@ class MissionOrchestratorTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def test_dag_dispatch_and_owner_review_gate(self):
-        dag = {"mission_id": "mission-1", "concurrency_limit": 2, "fail_fast": True,
-               "tasks": [{"task_id": "task-a", "depends_on": []},
-                         {"task_id": "task-b", "depends_on": ["task-a"]}]}
-        self.service.create_mission(dag, [envelope(task="task-a"), envelope(task="task-b", deps=["task-a"])])
+    def test_create_mission_and_dependency_readiness(self):
+        dag, tasks = mission_plan()
+        self.service.create_mission(dag, tasks)
         self.assertEqual(["task-a"], self.service.ready_tasks("mission-1"))
+
+    def test_dispatch_records_proposal_and_waits_for_owner_review(self):
+        dag, tasks = mission_plan()
+        self.service.create_mission(dag, tasks)
         record = self.service.dispatch_ready("mission-1")
         self.assertEqual("review", record["tasks"]["task-a"]["state"])
+        self.assertEqual("waiting_approval", self.service.runs.get("run-task-a")["state"])
         self.assertEqual([], self.service.ready_tasks("mission-1"))
+
+    def test_owner_approval_unlocks_dependent_task(self):
+        dag, tasks = mission_plan()
+        self.service.create_mission(dag, tasks)
+        self.service.dispatch_ready("mission-1")
         self.service.decide_task("mission-1", "task-a", "approve", reviewer_id="owner", note="Reviewed")
-        self.assertEqual(["task-b"], self.service.ready_tasks("mission-1"))
         self.assertEqual("succeeded", self.service.runs.get("run-task-a")["state"])
+        self.assertEqual(["task-b"], self.service.ready_tasks("mission-1"))
 
     def test_mission_rejects_invalid_dag_and_unregistered_agent(self):
         with self.assertRaises(MissionError):
