@@ -7,15 +7,12 @@ plus semantic constraints via SemanticValidator.
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 from typing import Any
 
 from jsonschema import Draft202012Validator
 
-# Import semantic validator from tests package
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tests"))
-from semantic_validator import SemanticValidator  # noqa: E402
+from cinematic_studio.core.semantic import SemanticValidator
 
 
 class SchemaError(Exception):
