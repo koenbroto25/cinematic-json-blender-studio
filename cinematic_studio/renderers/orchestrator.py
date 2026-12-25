@@ -52,6 +52,39 @@ def _atomic_json(path: Path, value: dict[str, Any]) -> None:
             os.unlink(temp_name)
 
 
+def _acquire_job_lock(path: Path):
+    """Acquire an OS-released advisory lock, including after forced termination."""
+    handle = path.open("a+b")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            handle.seek(0, os.SEEK_END)
+            if handle.tell() == 0:
+                handle.write(b"0")
+                handle.flush()
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return handle
+    except OSError as exc:
+        handle.close()
+        raise OrchestrationError("This production job is currently running in another process") from exc
+
+
+def _release_job_lock(handle) -> None:
+    try:
+        if os.name == "nt":
+            import msvcrt
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+    finally:
+        handle.close()
+
 class ProductionOrchestrator:
     """Persistent job state with isolated, retryable render attempts."""
 
@@ -91,11 +124,7 @@ class ProductionOrchestrator:
         job_dir.mkdir(parents=True, exist_ok=True)
         state_path = job_dir / "job.json"
         lock_path = job_dir / ".lock"
-        try:
-            lock_fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-        except FileExistsError as exc:
-            raise OrchestrationError("This job is already running or has a stale lock; inspect before retrying") from exc
-        os.close(lock_fd)
+        lock_handle = _acquire_job_lock(lock_path)
 
         def emit(event: str, **details: Any) -> None:
             payload = {"event": event, "job_id": identifier, "at": _now(), **details}
@@ -115,8 +144,10 @@ class ProductionOrchestrator:
                     if not Path(state.get("output", "")).is_file():
                         raise OrchestrationError("Job says SUCCEEDED but its final output is missing")
                     return state
-                if state.get("status") not in {"FAILED", "CANCELLED"}:
+                if state.get("status") not in {"FAILED", "CANCELLED", "RUNNING"}:
                     raise OrchestrationError(f"Cannot resume job from state {state.get('status')!r}")
+                if state.get("status") == "RUNNING" and state.get("attempts"):
+                    state["attempts"][-1].update({"status": "INTERRUPTED", "finished_at": _now(), "note": "Previous process ended without a terminal checkpoint"})
                 if Path(state.get("output", "")).resolve() != target:
                     raise OrchestrationError("Cannot resume: output destination differs from the original job")
                 attempt = int(state.get("attempt", 0)) + 1
@@ -200,7 +231,7 @@ class ProductionOrchestrator:
             emit("FAILED", error_type=type(exc).__name__, error=str(exc))
             raise
         finally:
-            lock_path.unlink(missing_ok=True)
+            _release_job_lock(lock_handle)
 
     def inspect(self, job_id: str) -> dict[str, Any]:
         if not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", job_id, re.I):
