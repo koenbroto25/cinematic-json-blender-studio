@@ -76,14 +76,24 @@ jobs:
       - run: python -m py_compile cinematic_studio/ui/desktop.py cinematic_studio/renderers/orchestrator.py cinematic_studio/ai/nemotron.py cinematic_studio/ai/orchestrator.py cinematic_studio/ai/tool_gateway.py cinematic_studio/assets/catalog.py cinematic_studio/renderers/asset_scene_composer.py cinematic_studio/qa/render_quality.py cinematic_studio/qa/acceptance.py cinematic_studio/ui/control_center.py cinematic_studio/cli/main.py
       - name: R1 Nemotron provider tests
         run: python -m unittest tests/test_nemotron_provider.py -v
-      - name: R2 DAG scheduling and approval test
-        run: python -m unittest tests/test_mission_orchestrator.py -k dag_dispatch -v
-      - name: R2 invalid DAG and agent rejection test
+      - name: R2 mission persistence and dependency readiness
+        run: python -m unittest tests/test_mission_orchestrator.py -k create_mission -v
+      - name: R2 bounded agent dispatch and review hold
+        run: python -m unittest tests/test_mission_orchestrator.py -k dispatch_records -v
+      - name: R2 owner approval and dependency release
+        run: python -m unittest tests/test_mission_orchestrator.py -k owner_approval -v
+      - name: R2 invalid DAG and agent rejection
         run: python -m unittest tests/test_mission_orchestrator.py -k mission_rejects -v
-      - name: R2 no-provider fail-closed test
+      - name: R2 no-provider fail-closed behavior
         run: python -m unittest tests/test_mission_orchestrator.py -k provider_absence -v
-      - name: R2 external context approval test
+      - name: R2 external context approval
         run: python -m unittest tests/test_mission_orchestrator.py -k task_context -v
+      - name: R3-R4 ToolGateway and Asset Studio tests
+        run: python -m unittest tests/test_tool_gateway.py tests/test_asset_catalog.py -v
+      - name: R5-R6 Blender Scene Composer and Visual QA tests
+        run: python -m unittest tests/test_asset_scene_composer.py tests/test_render_quality.py -v
+      - name: R7-R8 Control Center and acceptance tests
+        run: python -m unittest tests/test_control_center.py tests/test_product_acceptance.py -v
       - name: R3-R4 ToolGateway and Asset Studio tests
         run: python -m unittest tests/test_tool_gateway.py tests/test_asset_catalog.py -v
       - name: R5-R6 Blender Scene Composer and Visual QA tests
