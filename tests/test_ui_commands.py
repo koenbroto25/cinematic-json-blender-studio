@@ -24,7 +24,7 @@ class RenderCommandTests(unittest.TestCase):
         self.assertIn("--workspace", command)
         self.assertIn(str(Path("project/jobs")), command)
         self.assertIn("--resume", command)
-        self.assertIn("C:/Program Files/Blender/blender.exe", command)
+        self.assertIn(str(Path("C:/Program Files/Blender/blender.exe")), command)
 
 if __name__ == "__main__":
     unittest.main()
