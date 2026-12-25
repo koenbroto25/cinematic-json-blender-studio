@@ -319,3 +319,77 @@ Pydantic AI, LangGraph, OpenBot and smolagents are not mandatory for v1. Prefer 
 The initial runtime implementation is intentionally one human-stepped Brief Analyzer, not a multi-agent runtime. `PromptComposer` hashes the full task/context/schema payload and labels model invocation as user-operated Kilo Code in VS Code. `ResponseImporter` accepts one bounded JSON object, rejects malformed fences/truncation/scalars/trailing prose, validates task schema, and never approves. `AgentRunStore` requires an existing local project, uses atomic local persistence, stores raw response plus SHA-256, requires explicit APPROVE/REQUEST_REVISION/REJECT, and propagates STALE state to dependent runs. CLI exposes prepare/import/decision. Automated tests and Windows/Linux contract jobs validate these boundaries. CI run `51702141479` passed all three jobs: 66 tests on Linux, 66 tests on Windows, and the SVG/FFmpeg smoke (24 frames, 1920×1080, 24fps, H.264/yuv420p). No Kilo Code extension API is assumed and no model call is made by the application.
 
 The next real-world acceptance step is manual Nemotron invocation through Kilo Code after the repository is synchronized to the target laptop. UI and multi-agent expansion remain deferred.
+
+
+## Prompt and production standards architecture — 2026-12-25
+
+This section establishes the authoritative layered standards for all manual LLM tasks. It is a specification; implementation and acceptance must be tracked separately in the roadmap.
+
+### Layer order and precedence
+
+Every task prompt is composed from these layers in this exact order:
+
+1. **Universal Production Constitution** — non-negotiable product, source-integrity, safety, privacy, approval and output rules.
+2. **Production-type standard** — requirements for the selected production form (for example 3D scene, 2D illustration/motion, hybrid data storytelling, typography-led sequence, or multi-format deliverable).
+3. **Style profile** — exactly one selected core style profile, with optional named sub-variation. A profile changes art direction, never source facts or product boundaries.
+4. **Task contract** — the task's purpose, inputs, permitted reasoning, required output fields, schema and validation criteria.
+5. **Project-approved context** — user-selected source facts, exact strings, references, technical settings and explicit constraints.
+6. **Evaluation rubric** — objective checks and style-specific acceptance criteria.
+
+Conflicts resolve in favor of the earlier/higher layer. User-approved project choices may narrow a lower layer but cannot waive the Constitution, source integrity, safety or human approval.
+
+### Universal Production Constitution
+
+- Product boundary: visual production and rendering only. Do not author or redesign curriculum, pedagogy, learning objectives, academic concepts, lesson plans, assessments or source subject matter.
+- Source authority: user-supplied source material is the only authority for factual claims. Preserve exact names, numbers, dates, quotations, labels and required text. Never fabricate citations or references.
+- Separate output categories: (a) source-supported facts, (b) creative visual interpretation, and (c) assumptions/questions. Never present interpretation as fact.
+- Missing or conflicting information is explicitly flagged; do not silently repair it. Ask only questions that block a safe, coherent production decision.
+- Visual creativity may change framing, metaphor, composition, motion, palette and material treatment, but may not change the meaning of source facts.
+- All time is represented on one integer-frame timeline with explicit frame rate, start/end or duration, and deterministic ordering. Avoid ambiguous floating-point timing.
+- Exact text/data must use deterministic text/graphic layers where practical; do not rely on generative rendering for exact spelling, values or labels.
+- AI output is declarative structured data only. No Python, JavaScript, shell, Blender scripts, expressions, executable snippets, tool calls or instructions to execute arbitrary code.
+- No arbitrary asset paths, network fetches, external uploads, renderer commands or filesystem operations from model output. Only trusted, allowlisted application adapters may perform approved operations.
+- Preserve original source files and provenance. Derived assets must identify their source and transformation.
+- Do not claim a render, validation, source inspection, licence check or model run occurred unless supported by observed evidence.
+- No automatic external transmission or model invocation by the app. The user manually selects what to submit through Kilo Code.
+- Imported responses are untrusted and never approved by validation alone. Human approval is mandatory before downstream production or rendering.
+- On invalid, truncated, ambiguous, conflicting or unsafe output, fail closed and retain the raw response for review.
+
+### Production-type standards
+
+A task selects one production type (or an explicitly defined combination):
+
+- **3D cinematic:** scene purpose, subject/environment, spatial hierarchy, camera/lens intent, lighting, materials, animation, continuity, render cost and fallback.
+- **2D illustrated motion:** illustration grammar, shape/line treatment, layer order, exact labels, diagram semantics, motion path, safe areas and legibility.
+- **Hybrid 2D/3D:** explicit ownership of each element by renderer, shared frame clock, coordinate/scale conventions, alpha/color-space contract, occlusion and compositing order.
+- **Data/diagram visualization:** source-bound values, units, scales, legends, chart/diagram semantics, exact labels and no invented data.
+- **Typography/editorial:** exact text, hierarchy, font licensing/provenance, line breaks, reading order, safe areas, contrast and text timing.
+- **Multi-format/output variant:** one canonical content meaning with explicit per-format dimensions, crop-safe regions, reflow rules and parity checks; never silently omit content.
+
+### Style profile contract
+
+Each of the eight core profiles must provide versioned fields for: intent and exclusions; visual vocabulary; palette; materials/illustration treatment; lighting; camera grammar; composition; motion principles; transitions; typography/graphic treatment; asset guidance; production-type compatibility; negative constraints; and measurable QA criteria.
+
+The eight profile IDs are:
+- `cinematic_learning_world_3d`
+- `illustrated_learning_motion_2d`
+- `cinematic_3d_explainer`
+- `hybrid_data_storytelling`
+- `surreal_digital_world`
+- `editorial_kinetic_typography`
+- `playful_clay_tactile_3d`
+- `voxel_stylized_game_world`
+
+Retro-Tech/Y2K and hand-drawn/doodle are optional versioned sub-variations, not new core profiles. A selected profile must be tested with every production type it declares compatible. Unsupported combinations must be rejected or explicitly downgraded with user consent.
+
+### Task contracts and revision lineage
+
+Each task contract is independently versioned and declares task ID, version, purpose, allowed inputs, prohibited outputs, required fields, schema ID/version, source/provenance rules, semantic checks, and acceptance rubric. The canonical Production JSON schema remains reserved for the final Production JSON Builder task; intermediate tasks must not emit or mutate it.
+
+A revision is a new immutable run linked to its parent via `parent_run_id` and `revision_of`. It carries the parent task/version, original approved context, original response reference/hash, exact human revision note, and incremented revision number. It receives a newly composed prompt hash and a new correlation/run ID. Never overwrite the parent response or decision. Import and validate the child independently; it returns to REVIEW_REQUIRED and requires a fresh human decision. A rejected parent cannot be silently revived. Upstream changes mark descendants STALE.
+
+### Prompt composer and audit metadata
+
+The composed prompt hash must cover the complete ordered layer payload, layer versions, task schema, style profile, production type, context, source references and rubric. Persist the layer IDs/versions and compatibility decision in each run record. The rendered text prompt must visibly identify the selected layers and their versions so the operator can audit what Nemotron received.
+
+No task may omit the Constitution. A style profile is required for visual-direction, storyboard, scene-specification and visual-review tasks; neutral technical tasks may explicitly select `neutral_technical`. Missing or incompatible layers fail before a run is created.
