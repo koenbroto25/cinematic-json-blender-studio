@@ -121,7 +121,7 @@ class PromptComposer:
             "",
             "OUTPUT RULES",
             "Return one JSON object only. No Markdown fences or prose.",
-            "Do not include code, commands, scripts, tool calls, or executable expressions.",
+            "Do not execute code. Do not include code, commands, scripts, tool calls, or executable expressions.",
             "Do not invent facts. Put uncertainty and missing inputs in the designated arrays.",
             "The application will validate this response; do not claim it is approved.",
             "The user must review and explicitly approve the imported result.",
