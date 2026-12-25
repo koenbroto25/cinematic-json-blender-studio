@@ -192,7 +192,13 @@ class AgentContractValidator:
             if not _safe_relative_path(path):
                 result["errors"].append(f"workspace_scope: unsafe path {path!r}")
         for requested in requested_paths:
-            if not any(requested == allowed or requested.startswith(allowed.rstrip("/") + "/") for allowed in authorized_paths):
+            # Resolve path scope by path components, not string prefixes
+            # (e.g. "assets-escape/file" must not match "assets").
+            requested_parts = PurePosixPath(requested).parts
+            if not any(
+                requested_parts[:len(PurePosixPath(allowed).parts)] == PurePosixPath(allowed).parts
+                for allowed in authorized_paths
+            ):
                 result["errors"].append(f"workspace_scope: {requested!r} is outside task-authorized paths")
         result["valid"] = not result["errors"]
         return result
