@@ -499,4 +499,7 @@ Additional implementation on `main`:
 - Fixed FFmpeg image-sequence export: output dimensions are normalized with scale/pad, overwrite flag is placed before the output target, invalid dimensions are rejected, and empty/missing output is detected with SHA-256 evidence.
 - Added regression tests for style preview uniqueness, hybrid layers, path confinement and FFmpeg export; Windows and Linux contract suites now include these tests.
 
-Latest implementation is pending final CI at the time this section was written. Remaining non-CI acceptance includes full 3D style scene adapters, actual eight-style render gallery, production manifest-to-scene compiler, end-to-end orchestration, GUI, live Gemini TTS and human audio/visual review, clean-machine installation, and adversarial security review. Do not mark W1–W7 closed until these gates are evidenced.
+Final CI for implementation commit `2e587274ef9c4ca3860ec9e077fbdbedbd34a658` completed SUCCESS: `production-contract`, `windows-contract`, and `svg-ffmpeg-smoke` all passed in run `51730595849`. Remaining non-CI acceptance includes full 3D style scene adapters, actual eight-style render gallery, production manifest-to-scene compiler, end-to-end orchestration, GUI, live Gemini TTS and human audio/visual review, clean-machine installation, and adversarial security review. Do not mark W1–W7 closed until these gates are evidenced.
+
+
+CI closure evidence: run `51730595849` on code commit `2e587274ef9c4ca3860ec9e077fbdbedbd34a658` — 3/3 jobs PASS (Linux production contract, Windows contract, SVG/FFmpeg smoke). Documentation commits following this run do not change the tested code.
