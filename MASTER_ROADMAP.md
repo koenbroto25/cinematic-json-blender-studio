@@ -605,3 +605,12 @@ No release, deployment, external account access or Kota Numeria pilot is authori
 Wave 1 remains PARTIAL (project/source intake hardening and contract foundations implemented; real Gemini/operator acceptance remains open). Wave 2 remains PARTIAL (deterministic Production JSON compiler and hardened SVG ingestion implemented; production renderer adapters consuming RenderPlan and full eight-style rendered gallery remain open). Wave 3 NOT COMPLETE (no single integrated source-to-final-video orchestrator). Wave 4 PARTIAL (CI green on Linux and Windows for configured contracts and SVG/FFmpeg smoke; full E2E, real Blender, live TTS, visual/audio and physical-device acceptance remain open). Wave 5 NOT COMPLETE (clean-machine acceptance, license decisions, packaging and owner sign-off remain open).
 
 The successful CI result is not a release approval. Do not claim 100% completion or release readiness.
+
+
+## Execution checkpoint — SVG production runner
+
+- Implemented a deterministic Production JSON → SVG frame sequence → FFmpeg MP4 path for approved **SVG-only** shots.
+- Added frame coverage/overlap checks, exact fact-label rendering, provenance manifest, and explicit pending audio/visual/release states.
+- Mixed/Blender shots fail closed; the Blender production adapter and cross-backend orchestration remain open.
+- CLI: `render-production-svg` (see README).
+- CI run for current implementation: [51736220623](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51736220623) — pending at time of this update.

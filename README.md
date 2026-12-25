@@ -122,3 +122,23 @@ Real Gemini calls, physical renderer checks, listening/visual review and clean-m
 Wave 1 remains PARTIAL (project/source intake hardening and contract foundations implemented; real Gemini/operator acceptance remains open). Wave 2 remains PARTIAL (deterministic Production JSON compiler and hardened SVG ingestion implemented; production renderer adapters consuming RenderPlan and full eight-style rendered gallery remain open). Wave 3 NOT COMPLETE (no single integrated source-to-final-video orchestrator). Wave 4 PARTIAL (CI green on Linux and Windows for configured contracts and SVG/FFmpeg smoke; full E2E, real Blender, live TTS, visual/audio and physical-device acceptance remain open). Wave 5 NOT COMPLETE (clean-machine acceptance, license decisions, packaging and owner sign-off remain open).
 
 The successful CI result is not a release approval. Do not claim 100% completion or release readiness.
+
+
+## Approved SVG production render (limited backend)
+
+For an approved Production JSON manifest containing **SVG-only shots**, the
+production runner can now render a numbered PNG sequence with Inkscape and
+encode it to MP4 with FFmpeg:
+
+```bash
+python -m cinematic_studio render-production-svg \
+  --file production.json \
+  --frames-dir build/frames \
+  --output build/final.mp4
+```
+
+The command requires valid Production JSON and explicit facts/storyboard
+approval (and audio approval when audio is present). It fails closed if any
+shot requires Blender or mixed 2D/3D layers. It does not synthesize or mux
+audio, approve the visual result, or declare release acceptance. Review the
+generated `*.render-manifest.json` and complete the remaining human/device QA.
