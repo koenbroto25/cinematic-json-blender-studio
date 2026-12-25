@@ -85,11 +85,15 @@ class ControlCenterService:
 
 
     def stage_asset(self, asset_id: str, version: str, source_path: Path, *, reviewer_id: str) -> dict[str, Any]:
+        if not reviewer_id.strip():
+            raise ControlCenterError("Owner identity is required for asset staging")
         approval_id = "desktop-asset-stage-" + uuid.uuid4().hex
         return self.assets.stage_install(asset_id, version, source_path,
                                          owner_approved=True, approval_id=approval_id)
 
     def install_staged_asset(self, asset_id: str, version: str, *, reviewer_id: str) -> dict[str, Any]:
+        if not reviewer_id.strip():
+            raise ControlCenterError("Owner identity is required for asset installation")
         approval_id = "desktop-asset-install-" + uuid.uuid4().hex
         return self.assets.install_staged(asset_id, version,
                                           owner_approved=True, approval_id=approval_id)
