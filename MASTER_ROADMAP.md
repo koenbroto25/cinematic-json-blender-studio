@@ -421,3 +421,22 @@ Do not mark PS1–PS7 complete based on this batch. The next work must add task 
 - [ ] Product release remains NOT ACCEPTED. No deployment and no Kota Numeria pilot.
 
 The code batch above is CI-green, but the application must not be declared 100% finalized until the remaining visual, local hardware, real-model and owner-approval gates are evidenced.
+## 19. Local narration and audio contract — 2026-12-25
+
+### Implemented in repository
+- [x] Selected Piper local neural TTS as the default narration adapter to preserve local-first operation. No hosted TTS API, app-side network request, API key or automatic model download.
+- [x] Added `cinematic_studio/audio/narration.py` with local executable/model checks, WAV validation, duration/sample-rate/channel metadata and SHA-256 provenance for both script and audio.
+- [x] Added `narrate` CLI for approved UTF-8 text + user-supplied local Piper ONNX voice model, and optional provenance manifest output.
+- [x] Added `mux-audio` CLI using the existing FFmpeg audio muxer for one reviewed audio track.
+- [x] Extended final Production JSON with optional narration, music-bed, sound-effect and mix contracts plus explicit `audio_approved` gate.
+- [x] Extended semantic validation to reject duplicate audio cue IDs, unresolved audio assets, invalid/out-of-output frame ranges, and audio approval while any cue is not approved.
+- [x] Added mocked narration tests and audio schema/semantic tests.
+- [x] Added `docs/NARRATION_AUDIO_WORKFLOW.md` and updated architecture/QA specifications.
+
+### Audio acceptance still open
+- [ ] Real Piper runtime and voice model execution on Windows: NOT RUN.
+- [ ] Indonesian voice quality/pronunciation and any other required languages: NOT REVIEWED. Voice availability and licensing depend on the selected model; the operator must inspect its licence.
+- [ ] Multi-track mix, voice/music ducking, loudness normalization, true-peak measurement and audio preview: NOT IMPLEMENTED.
+- [ ] Real narration/video sync, listening and human approval: NOT RUN.
+
+This implementation answers the narration-engine question with Piper as the default local TTS adapter, not as an assertion that a real voice has already been rendered or accepted.
