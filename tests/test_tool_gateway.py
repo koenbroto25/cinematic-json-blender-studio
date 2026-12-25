@@ -25,7 +25,7 @@ class ToolGatewayTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         (self.root / "tests").mkdir()
         (self.root / "tests" / "sample.txt").write_text("approved text", encoding="utf-8")
-        self.gateway = ToolGateway(self.root)
+        self.gateway = ToolGateway(self.root, approval_verifier=lambda grant: grant.get("grant_id") == "owner-grant-1")
     def tearDown(self):
         self.temp.cleanup()
 
@@ -42,6 +42,37 @@ class ToolGatewayTests(unittest.TestCase):
         self.assertFalse(result["data"]["applied"])
         self.assertEqual("approved text", (self.root / "tests/sample.txt").read_text())
         self.assertTrue((self.root / result["data"]["artifact"]).is_file())
+
+
+    def test_patch_apply_and_rollback_require_verified_owner_grants(self):
+        patch_text = "--- a/tests/sample.txt\\n+++ b/tests/sample.txt\\n@@ -1 +1 @@\\n-approved text\\n+approved text changed\\n"
+        self.gateway.execute(request("patch.propose", ["tests/sample.txt"],
+                                     {"path": "tests/sample.txt", "patch_text": patch_text}))
+        apply_request = request("patch.apply", ["tests/sample.txt"], {"patch_id": "request-1"})
+        apply_request["authorization"] = {"principal_type": "agent", "owner_approved": True,
+                                          "grant_id": "owner-grant-1", "approved_by": "owner",
+                                          "approved_at": "2026-12-25T12:00:00Z"}
+        result = self.gateway.execute(apply_request)
+        self.assertEqual("applied", result["status"])
+        self.assertEqual("approved text changed", (self.root / "tests/sample.txt").read_text())
+        rollback_request = request("patch.rollback", ["tests/sample.txt"], {"patch_id": "request-1"})
+        rollback_request["authorization"] = dict(apply_request["authorization"])
+        rolled_back = self.gateway.execute(rollback_request)
+        self.assertEqual("reverted", rolled_back["status"])
+        self.assertEqual("approved text", (self.root / "tests/sample.txt").read_text())
+
+    def test_patch_apply_rejects_stale_target_and_unverified_grant(self):
+        patch_text = "--- a/tests/sample.txt\\n+++ b/tests/sample.txt\\n@@ -1 +1 @@\\n-approved text\\n+approved text changed\\n"
+        self.gateway.execute(request("patch.propose", ["tests/sample.txt"],
+                                     {"path": "tests/sample.txt", "patch_text": patch_text}))
+        (self.root / "tests/sample.txt").write_text("changed by another process", encoding="utf-8")
+        apply_request = request("patch.apply", ["tests/sample.txt"], {"patch_id": "request-1"})
+        apply_request["authorization"] = {"principal_type": "agent", "owner_approved": True,
+                                          "grant_id": "unverified", "approved_by": "owner",
+                                          "approved_at": "2026-12-25T12:00:00Z"}
+        with self.assertRaises(ToolGatewayError):
+            self.gateway.execute(apply_request)
+        self.assertEqual("changed by another process", (self.root / "tests/sample.txt").read_text())
 
     def test_path_traversal_and_unregistered_operations_fail_closed(self):
         with self.assertRaises(ToolGatewayError):
