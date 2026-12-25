@@ -654,3 +654,10 @@ The pre-existing untracked `brief-analysis-response.json` was left untouched. Th
 - Review visual style outputs, listen to live Gemini TTS output, and complete Cycles/clean-machine/packaging checks.
 
 Automated tests and CI are not substitutes for the Windows desktop/renderer acceptance above. The product is not release-ready until these gates and owner approval are complete.
+
+
+### Desktop manual LLM and audio controls — 2026-12-25
+- Manual prompt preparation, response import and human decision controls are wired to the existing CLI commands; no automatic external model invocation is introduced.
+- Gemini narration UI delegates to the existing CLI, accepts a local environment file path without displaying its contents, and uses the configured random credential selection. The generated WAV remains NOT_APPROVED until a human reviews it.
+- WAV review opens the file in the system player; no listening approval is inferred from file creation or launch.
+- CI run 51761012587 passed 3/3 selected contract/smoke jobs for the GUI/audio implementation. This does not replace manual Windows GUI, live Gemini, or listening acceptance.
