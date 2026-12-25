@@ -22,7 +22,7 @@ class RenderCommandTests(unittest.TestCase):
         )
         self.assertEqual("run-production", command[3])
         self.assertIn("--workspace", command)
-        self.assertIn("project/jobs", command)
+        self.assertIn(str(Path("project/jobs")), command)
         self.assertIn("--resume", command)
         self.assertIn("C:/Program Files/Blender/blender.exe", command)
 
