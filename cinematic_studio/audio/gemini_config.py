@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import secrets
 from dataclasses import dataclass
 from typing import Mapping
 
@@ -122,3 +123,11 @@ def resolve_model(value: str | None = None) -> str:
 
 def resolve_voice(value: str | None = None) -> str:
     return value if value and is_gemini_voice(value) else DEFAULT_VOICE
+
+
+def select_random_api_key(env: Mapping[str, str | None] | None = None) -> ApiKeyEntry:
+    """Select one configured, unique Gemini key uniformly for one generation job."""
+    keys, _duplicates = inspect_api_keys(env)
+    if not keys:
+        raise GeminiTTSConfigError("No Gemini API keys are configured")
+    return secrets.choice(keys)
