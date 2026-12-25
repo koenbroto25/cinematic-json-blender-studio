@@ -93,6 +93,28 @@ class AgentContractTests(unittest.TestCase):
         self.assertFalse(result["valid"])
         self.assertIn("outside task-authorized paths"," ".join(result["errors"]))
 
+    def test_task_scope_rejects_directory_prefix_confusion(self):
+        payload = {
+            "request_id":"r-prefix","correlation_id":"c-prefix","agent_id":"python_engineer","operation":"patch.propose",
+            "workspace_scope":{"workspace_id":"w-prefix","relative_paths":["assets-escape/payload.py"],"authorized_paths":["assets"]},
+            "arguments":{"patch_ref":"patch-prefix"},
+            "authorization":{"principal_type":"agent","owner_approved":False,"grant_id":None,"approved_by":None,"approved_at":None},
+            "requested_at":"2026-12-25T12:00:00Z"
+        }
+        result = self.v.validate_tool_request(payload)
+        self.assertFalse(result["valid"])
+        self.assertIn("outside task-authorized paths"," ".join(result["errors"]))
+
+    def test_task_scope_accepts_descendant_component_only(self):
+        payload = {
+            "request_id":"r-child","correlation_id":"c-child","agent_id":"python_engineer","operation":"patch.propose",
+            "workspace_scope":{"workspace_id":"w-child","relative_paths":["assets/models/tree/model.glb"],"authorized_paths":["assets/models"]},
+            "arguments":{"patch_ref":"patch-child"},
+            "authorization":{"principal_type":"agent","owner_approved":False,"grant_id":None,"approved_by":None,"approved_at":None},
+            "requested_at":"2026-12-25T12:00:00Z"
+        }
+        self.assertTrue(self.v.validate_tool_request(payload)["valid"])
+
     def test_tool_gateway_rejects_executable_and_secret_keys(self):
         payload = {"request_id":"r1","correlation_id":"c1","agent_id":"python_engineer","operation":"patch.propose",
           "workspace_scope":{"workspace_id":"w1","relative_paths":["cinematic_studio/ai/agent_contracts.py"],"authorized_paths":["cinematic_studio/ai"]},
