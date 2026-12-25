@@ -639,3 +639,10 @@ The Tkinter app provides project create/open, source import, source manifest lis
 - Resume restarts a failed/interrupted render in a new attempt rather than resuming at a Blender frame boundary.
 - The UI does not yet provide a visual timeline/storyboard canvas, 3D viewport, waveform editor or full scene authoring controls.
 - Real Blender/FFmpeg runtime, physical GUI interaction, live Gemini TTS, listening and visual acceptance still require workstation/operator evidence.
+
+
+### Manual LLM and audio operator controls — 2026-12-25
+
+The project workspace exposes the existing local agent-prepare, agent-import and agent-decide commands through explicit UI controls. The prompt is saved to the project and opened manually in Kilo Code/VS Code by the operator. The UI never invokes a model provider or auto-approves imported output.
+
+The render workspace also exposes gemini-narrate using an optional operator-selected local environment file. Credential selection remains random per generation, fixed for the job, and secret values are not shown. Generated WAV provenance is retained with approval_status NOT_APPROVED. The UI may open the WAV in the operating system player; listening review and approval remain human gates.
