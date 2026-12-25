@@ -401,3 +401,12 @@ A revision is a new immutable run linked to its parent via `parent_run_id` and `
 The composed prompt hash must cover the complete ordered layer payload, layer versions, task schema, style profile, production type, context, source references and rubric. Persist the layer IDs/versions and compatibility decision in each run record. The rendered text prompt must visibly identify the selected layers and their versions so the operator can audit what Nemotron received.
 
 No task may omit the Constitution. A style profile is required for visual-direction, storyboard, scene-specification and visual-review tasks; neutral technical tasks may explicitly select `neutral_technical`. Missing or incompatible layers fail before a run is created.
+
+## Implementation addendum — task schemas and project production profiles (2026-12-25)
+
+- The seven intermediate visual-production tasks each have a dedicated Draft 2020-12 JSON Schema under `schemas/tasks/`; the task registry maps each task ID/version to its schema filename and schema ID. These intermediate schemas do not replace or mutate `schemas/production.schema.json`.
+- `cinematic_studio.ai.standards.load_task_schema` resolves only a registered task/version, constrains schema filenames to the task schema directory, meta-validates the schema, and checks the schema `$id` against the registry.
+- Registered task prompt packets embed the corresponding output schema in the task-contract layer. The complete prompt layer hash therefore covers the schema content delivered to the operator.
+- `TaskOutputValidator` runs JSON Schema and task-specific semantic checks. It rejects untrusted executable/tool-invocation keys, unresolved source/object references, duplicate IDs, invalid frame ranges and unregistered style IDs where applicable. A valid result remains `REVIEW_REQUIRED` and `NOT_APPROVED`; validation never approves or starts a renderer.
+- New project manifests store `production_direction` with production type, style ID, output format ID, schema version and `NOT_APPROVED` status. Existing legacy `style` values remain readable; profile selection is additive.
+- `project-set-production` validates the selected registry IDs and type/style compatibility. `render-blender`, `render-svg`, and `export` accept optional `--project` and apply that project's registered dimensions and frame rate. Style-specific artistic execution still requires renderer-adapter and visual-acceptance work; storing a style ID does not itself prove the style is rendered correctly.
