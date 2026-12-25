@@ -8,6 +8,7 @@ from jsonschema import Draft202012Validator
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACT_PATH = ROOT / "schemas" / "agents" / "agent-contracts.v1.json"
 REGISTRY_PATH = ROOT / "schemas" / "agents" / "agent-registry.v1.json"
+PERMISSION_POLICY_PATH = ROOT / "schemas" / "agents" / "permission-policy.v1.json"
 FORBIDDEN_KEYS = {"code","script","python","javascript","shell","command","commands","cmd","powershell","bash","exec","eval","expression","tool_call","tool_calls","credential_value","api_key","access_token","password","secret","private_key"}
 CONTRACTS = {
  "agent_registry":"agentRegistry","task_envelope":"taskEnvelope","task_dag":"taskDag",
@@ -15,7 +16,7 @@ CONTRACTS = {
  "agent_run_state":"agentRunState","asset_metadata":"assetMetadata",
  "project_asset_manifest":"projectAssetManifest","blender_scene":"blenderScene",
  "nemotron_profile":"nemotronProfile","inference_request":"inferenceRequest","inference_response":"inferenceResponse","model_registry":"modelRegistry",
- "patch_artifact":"patchArtifact","asset_install_result":"assetInstallResult","evidence_report":"evidenceReport"
+ "patch_artifact":"patchArtifact","asset_install_result":"assetInstallResult","evidence_report":"evidenceReport","permission_policy":"permissionPolicy"
 }
 
 class AgentContractError(ValueError):
@@ -128,16 +129,63 @@ class AgentContractValidator:
         result["valid"] = not result["errors"]
         return result
 
+    def load_permission_policy(self) -> dict[str, Any]:
+        try:
+            policy = json.loads(PERMISSION_POLICY_PATH.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise AgentContractError(f"Cannot read permission policy: {exc}") from exc
+        self.require_valid("permission_policy", policy)
+        registry = self.load_agent_registry()
+        roles = {agent["agent_id"]: set(agent["allowed_operations"]) for agent in registry["agents"]}
+        seen = set()
+        for rule in policy["operations"]:
+            operation = rule["operation"]
+            if operation in seen:
+                raise AgentContractError(f"Duplicate permission rule: {operation}")
+            seen.add(operation)
+            permitted = set(rule["allowed_agent_ids"])
+            if not permitted or not permitted.issubset(roles):
+                raise AgentContractError(f"Permission rule has unknown/empty roles: {operation}")
+            if any(operation not in roles[agent_id] for agent_id in permitted):
+                raise AgentContractError(f"Permission rule exceeds agent registry: {operation}")
+            registry_permitted = {agent_id for agent_id, allowed in roles.items() if operation in allowed}
+            if permitted != registry_permitted:
+                raise AgentContractError(f"Permission rule and role registry disagree: {operation}")
+        all_operations = {operation for allowed in roles.values() for operation in allowed}
+        if seen != all_operations:
+            raise AgentContractError(f"Permission policy coverage mismatch: missing={sorted(all_operations-seen)}, extra={sorted(seen-all_operations)}")
+        return policy
+
     def validate_tool_request(self, payload: Any) -> dict[str, Any]:
         result = self.validate("toolgateway_request", payload)
         if not result["valid"]:
             return result
         registry = self.load_agent_registry()
+        policy = self.load_permission_policy()
         agent = next((item for item in registry["agents"] if item["agent_id"] == payload["agent_id"]), None)
-        if agent is None:
-            result["errors"].append("agent_id: not registered")
-        elif payload["operation"] not in agent["allowed_operations"]:
-            result["errors"].append(f"operation: {payload['agent_id']} cannot use {payload['operation']}")
+        rule = next((item for item in policy["operations"] if item["operation"] == payload["operation"]), None)
+        if agent is None or rule is None:
+            result["errors"].append("agent_id/operation: not registered in permission policy")
+            result["valid"] = False
+            return result
+        if payload["operation"] not in agent["allowed_operations"] or payload["agent_id"] not in rule["allowed_agent_ids"]:
+            result["errors"].append(f"operation: {payload['agent_id']} is not authorized for {payload['operation']}")
+        access = agent["workspace_access"]
+        tier_access = {
+            "read_only": {"read_only","scoped_patch","test_execution","asset_staging","mission_control","documentation_patch"},
+            "scoped_patch": {"scoped_patch","documentation_patch"},
+            "test_execution": {"test_execution","scoped_patch"},
+            "asset_staging": {"asset_staging"},
+            "orchestrator_control": {"mission_control"}
+        }
+        if access not in tier_access[rule["permission_tier"]]:
+            result["errors"].append(f"workspace_access: {access} cannot exercise {rule['permission_tier']}")
+        authorization = payload["authorization"]
+        if rule["owner_approval_required"]:
+            if not authorization["owner_approved"] or not authorization.get("grant_id") or not authorization.get("approved_by") or not authorization.get("approved_at"):
+                result["errors"].append(f"authorization: {payload['operation']} requires an owner approval grant")
+        elif authorization["owner_approved"] and not authorization.get("grant_id"):
+            result["errors"].append("authorization: an owner-approved request requires a grant_id")
         for path in payload["workspace_scope"]["relative_paths"]:
             if not _safe_relative_path(path):
                 result["errors"].append(f"workspace_scope: unsafe path {path!r}")

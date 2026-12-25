@@ -394,7 +394,8 @@
         "operation",
         "workspace_scope",
         "arguments",
-        "requested_at"
+        "requested_at",
+        "authorization"
       ],
       "properties": {
         "request_id": {
@@ -452,6 +453,46 @@
         "requested_at": {
           "type": "string",
           "minLength": 20
+        },
+        "authorization": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "principal_type",
+            "owner_approved",
+            "grant_id",
+            "approved_by",
+            "approved_at"
+          ],
+          "properties": {
+            "principal_type": {
+              "const": "agent"
+            },
+            "owner_approved": {
+              "type": "boolean"
+            },
+            "grant_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 128
+            },
+            "approved_by": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 128
+            },
+            "approved_at": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 40
+            }
+          }
         }
       }
     },
@@ -582,7 +623,8 @@
         "created_at",
         "updated_at",
         "decision",
-        "event_log"
+        "event_log",
+        "approval_required"
       ],
       "properties": {
         "run_id": {
@@ -707,6 +749,9 @@
               }
             }
           }
+        },
+        "approval_required": {
+          "type": "boolean"
         }
       }
     },
@@ -2123,6 +2168,75 @@
             "partial",
             "not_run"
           ]
+        }
+      }
+    },
+    "permissionPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policy_version",
+        "operations"
+      ],
+      "properties": {
+        "policy_version": {
+          "const": "1.0.0"
+        },
+        "operations": {
+          "type": "array",
+          "minItems": 14,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "operation",
+              "permission_tier",
+              "allowed_agent_ids",
+              "owner_approval_required"
+            ],
+            "properties": {
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "asset.catalog.search",
+                  "asset.install.stage",
+                  "asset.metadata.read",
+                  "blender.scene.validate",
+                  "docs.propose",
+                  "mission.read",
+                  "patch.propose",
+                  "qa.report",
+                  "repository.read",
+                  "run.inspect",
+                  "security.scan",
+                  "task.cancel",
+                  "task.dispatch",
+                  "tests.run"
+                ]
+              },
+              "permission_tier": {
+                "type": "string",
+                "enum": [
+                  "read_only",
+                  "scoped_patch",
+                  "test_execution",
+                  "asset_staging",
+                  "orchestrator_control"
+                ]
+              },
+              "allowed_agent_ids": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/agent/properties/agent_id"
+                }
+              },
+              "owner_approval_required": {
+                "type": "boolean"
+              }
+            }
+          }
         }
       }
     }

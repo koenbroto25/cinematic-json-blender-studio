@@ -8,7 +8,7 @@ class AgentContractTests(unittest.TestCase):
         self.v = AgentContractValidator()
 
     def test_all_contract_definitions_are_valid_schemas(self):
-        for name in ("agent_registry","task_envelope","task_dag","toolgateway_request","toolgateway_result","agent_run_state","asset_metadata","project_asset_manifest","blender_scene","nemotron_profile","inference_request","inference_response","model_registry","patch_artifact","asset_install_result","evidence_report"):
+        for name in ("agent_registry","task_envelope","task_dag","toolgateway_request","toolgateway_result","agent_run_state","asset_metadata","project_asset_manifest","blender_scene","nemotron_profile","inference_request","inference_response","model_registry","patch_artifact","asset_install_result","evidence_report","permission_policy"):
             self.assertTrue(self.v.validate(name, {})["schema_id"])
 
     def test_registry_has_unique_specialist_agents(self):
@@ -47,6 +47,27 @@ class AgentContractTests(unittest.TestCase):
         self.assertIn("unknown dependency"," ".join(result["errors"]))
         self.assertIn("cycle"," ".join(result["errors"]))
 
+
+    def test_permission_policy_has_complete_coverage_and_blocks_unapproved_asset_stage(self):
+        policy = self.v.load_permission_policy()
+        self.assertEqual(14,len(policy["operations"]))
+        payload = {
+            "request_id":"asset-stage-1","correlation_id":"mission-1","agent_id":"asset_lifecycle",
+            "operation":"asset.install.stage",
+            "workspace_scope":{"workspace_id":"workspace-1","relative_paths":["assets/quarantine"]},
+            "arguments":{"asset_id":"asset-1"},
+            "authorization":{"principal_type":"agent","owner_approved":False,"grant_id":None,"approved_by":None,"approved_at":None},
+            "requested_at":"2026-12-25T12:00:00Z"
+        }
+        denied = self.v.validate_tool_request(payload)
+        self.assertFalse(denied["valid"])
+        self.assertIn("requires an owner approval grant"," ".join(denied["errors"]))
+        payload["authorization"] = {
+            "principal_type":"agent","owner_approved":True,"grant_id":"grant-1",
+            "approved_by":"project-owner","approved_at":"2026-12-25T12:01:00Z"
+        }
+        self.assertTrue(self.v.validate_tool_request(payload)["valid"])
+
     def test_tool_gateway_checks_agent_capabilities(self):
         payload = {"request_id":"r1","correlation_id":"c1","agent_id":"python_engineer","operation":"tests.run",
           "workspace_scope":{"workspace_id":"w1","relative_paths":["tests"]},"arguments":{"test_paths":["tests"]},
@@ -58,7 +79,9 @@ class AgentContractTests(unittest.TestCase):
     def test_tool_gateway_rejects_executable_and_secret_keys(self):
         payload = {"request_id":"r1","correlation_id":"c1","agent_id":"python_engineer","operation":"patch.propose",
           "workspace_scope":{"workspace_id":"w1","relative_paths":["cinematic_studio/ai"]},
-          "arguments":{"script":"print(1)"},"requested_at":"2026-12-25T12:00:00Z"}
+          "arguments":{"script":"print(1)"},
+          "authorization":{"principal_type":"agent","owner_approved":False,"grant_id":None,"approved_by":None,"approved_at":None},
+          "requested_at":"2026-12-25T12:00:00Z"}
         self.assertFalse(self.v.validate_tool_request(payload)["valid"])
 
     def test_scene_requires_resolved_assets_and_animation_targets(self):

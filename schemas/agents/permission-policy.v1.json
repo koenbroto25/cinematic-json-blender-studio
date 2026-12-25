@@ -1,0 +1,143 @@
+{
+  "policy_version": "1.0.0",
+  "operations": [
+    {
+      "operation": "asset.catalog.search",
+      "permission_tier": "read_only",
+      "allowed_agent_ids": [
+        "asset_lifecycle"
+      ],
+      "owner_approval_required": false
+    },
+    {
+      "operation": "asset.install.stage",
+      "permission_tier": "asset_staging",
+      "allowed_agent_ids": [
+        "asset_lifecycle"
+      ],
+      "owner_approval_required": true
+    },
+    {
+      "operation": "asset.metadata.read",
+      "permission_tier": "read_only",
+      "allowed_agent_ids": [
+        "asset_lifecycle",
+        "scene_composer"
+      ],
+      "owner_approval_required": false
+    },
+    {
+      "operation": "blender.scene.validate",
+      "permission_tier": "read_only",
+      "allowed_agent_ids": [
+        "blender_engineer",
+        "scene_composer",
+        "animation_camera_director",
+        "test_qa",
+        "visual_art_director"
+      ],
+      "owner_approval_required": false
+    },
+    {
+      "operation": "docs.propose",
+      "permission_tier": "scoped_patch",
+      "allowed_agent_ids": [
+        "documentation_roadmap"
+      ],
+      "owner_approval_required": false
+    },
+    {
+      "operation": "mission.read",
+      "permission_tier": "read_only",
+      "allowed_agent_ids": [
+        "studio_orchestrator",
+        "technical_planner",
+        "storyboard_editorial",
+        "product_repository_architect",
+        "narration_editorial"
+      ],
+      "owner_approval_required": false
+    },
+    {
+      "operation": "patch.propose",
+      "permission_tier": "scoped_patch",
+      "allowed_agent_ids": [
+        "python_engineer",
+        "blender_engineer"
+      ],
+      "owner_approval_required": false
+    },
+    {
+      "operation": "qa.report",
+      "permission_tier": "read_only",
+      "allowed_agent_ids": [
+        "test_qa",
+        "security_reviewer"
+      ],
+      "owner_approval_required": false
+    },
+    {
+      "operation": "repository.read",
+      "permission_tier": "read_only",
+      "allowed_agent_ids": [
+        "technical_planner",
+        "python_engineer",
+        "blender_engineer",
+        "scene_composer",
+        "animation_camera_director",
+        "test_qa",
+        "security_reviewer",
+        "documentation_roadmap",
+        "visual_art_director",
+        "storyboard_editorial",
+        "product_repository_architect",
+        "narration_editorial"
+      ],
+      "owner_approval_required": false
+    },
+    {
+      "operation": "run.inspect",
+      "permission_tier": "read_only",
+      "allowed_agent_ids": [
+        "studio_orchestrator",
+        "technical_planner",
+        "product_repository_architect"
+      ],
+      "owner_approval_required": false
+    },
+    {
+      "operation": "security.scan",
+      "permission_tier": "read_only",
+      "allowed_agent_ids": [
+        "security_reviewer"
+      ],
+      "owner_approval_required": false
+    },
+    {
+      "operation": "task.cancel",
+      "permission_tier": "orchestrator_control",
+      "allowed_agent_ids": [
+        "studio_orchestrator"
+      ],
+      "owner_approval_required": false
+    },
+    {
+      "operation": "task.dispatch",
+      "permission_tier": "orchestrator_control",
+      "allowed_agent_ids": [
+        "studio_orchestrator"
+      ],
+      "owner_approval_required": false
+    },
+    {
+      "operation": "tests.run",
+      "permission_tier": "test_execution",
+      "allowed_agent_ids": [
+        "python_engineer",
+        "blender_engineer",
+        "test_qa"
+      ],
+      "owner_approval_required": false
+    }
+  ]
+}
