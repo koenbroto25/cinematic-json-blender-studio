@@ -132,7 +132,11 @@ Before that pilot, use small **technical renderer fixtures** only: neutral shape
 - [x] Hardened run history: a response can only be imported once into a READY/RUNNING run; subsequent changes require a new revision run. Revision notes are preserved exactly, and revision prompts carry the original raw parent response plus validated output and decision.
 - [x] Added tests for immutable response history and exact revision lineage.
 - [x] Extended GitHub Actions contract jobs to run the production standards matrix on Linux and Windows.
-- [ ] GitHub Actions final run after the latest hardening commit: PENDING; previous run exposed a stale in-memory test reference (not a runtime defect); test assertion corrected to compare the persisted parent record.
+- [x] GitHub Actions run 51721689542: SUCCESS on Linux contract, Windows contract, and SVG/FFmpeg smoke jobs after correcting the revision-lineage test assertion.
+- [x] GitHub Actions run 51721813958: SUCCESS on Linux contract, Windows contract, and SVG/FFmpeg smoke jobs, including the layered prompt CLI integration test.
+- [x] Added versioned registry of seven visual-production task contracts (visual brief, reference analysis, storyboard/shot plan, scene specification, visual QA advisory, style bible, style adaptation), with allowed/prohibited inputs and outputs, schema identifiers, provenance rules, semantic checks and acceptance rubrics.
+- [x] Added strict contract-registry loader and versioned lookup; unknown task IDs/versions fail closed.
+- [ ] CI for task-contract registry loader and tests: PENDING.
 - [ ] Laptop sync and local Windows test suite: NOT RUN.
 - [ ] Real Nemotron/Kilo Code acceptance, style visual review, task-specific schema expansion, and renderer/project-config integration: NOT RUN / INCOMPLETE.
 
