@@ -111,7 +111,7 @@ class EndToEndTests(unittest.TestCase):
         """W3: Blender EEVEE render end-to-end."""
         worker = BlenderWorker()
         detect_info = worker.detect()
-        self.assertRegex(detect_info["version"], r"^5\\.\\d+\\.\\d+$")
+        self.assertRegex(detect_info["version"], r"^5\.\d+\.\d+$")
 
         job = BlenderJob(
             engine="BLENDER_EEVEE",
