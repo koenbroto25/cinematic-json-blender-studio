@@ -177,7 +177,10 @@ class ProductionStandardsTests(unittest.TestCase):
                 packet_output=None,
             ))
             self.assertEqual(0, result)
-            self.assertIn("scene-specification.v1", output.read_text(encoding="utf-8"))
+            rendered = output.read_text(encoding="utf-8")
+            self.assertIn("scene-specification.v1", rendered)
+            self.assertIn("output_schema", rendered)
+            self.assertIn("duration_frames", rendered)
 
     def test_prompt_render_discloses_layers_and_approval(self):
         packet = compose_standard_layers(
