@@ -189,3 +189,10 @@ Blender EEVEE/Cycles rendering or human visual/audio acceptance.
 W1–W5 remain PARTIAL. Release is NOT READY until real Blender and eight-style
 visual acceptance, live TTS/audio review, clean-machine setup, project licence,
 standalone packaging and owner signoff are complete.
+
+
+## Post-orchestration implementation update — 2026-12-25
+
+The durable production job runner and expanded Tkinter operator workspace have been implemented on main. The runner records persistent job/attempt state and provenance, uses isolated retry attempts and crash-released advisory locks, validates immutable source hashes, and promotes a staged MP4 only after a successful render. The UI now covers project/source management, manual LLM handoff, JSON editing/validation, render job control and Gemini narration/audio review launch.
+
+Release remains **NOT READY**. The latest local Windows acceptance for the expanded UI and orchestrator has not yet been performed. CI for the most recent GUI/audio changes is pending. Real Gemini TTS, listening approval, human review of all eight visual styles, Cycles production benchmark, clean-machine packaging, licensing/SBOM and owner release sign-off remain open. No deployment/release/pilot has been performed.
