@@ -43,7 +43,9 @@
       "allowed_operations": [
         "repository.read",
         "patch.propose",
-        "tests.run"
+        "tests.run",
+        "patch.apply",
+        "patch.rollback"
       ],
       "workspace_access": "scoped_patch",
       "max_parallel_tasks": 2
@@ -59,7 +61,9 @@
         "repository.read",
         "patch.propose",
         "tests.run",
-        "blender.scene.validate"
+        "blender.scene.validate",
+        "patch.apply",
+        "patch.rollback"
       ],
       "workspace_access": "scoped_patch",
       "max_parallel_tasks": 2
