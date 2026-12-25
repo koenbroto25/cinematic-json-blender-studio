@@ -153,7 +153,7 @@ Asset categories include rigged characters, character actions, modular environme
 
 Each asset record must include a stable asset ID, version, title, category, tags, source URL, author, exact licence, attribution obligations, allowed usage, format, size, dependencies, Blender compatibility, checksum, thumbnail, installation path, validation status and project pin status.
 
-Candidate sources include Quaternius, Poly Haven, Mixamo, Sketchfab and the native Blender Asset Browser. A provider/domain or marketplace is not blanket approval: every asset/package is individually checked. Unknown, non-commercial, attribution-required, or redistribution-restricted items must be clearly identified and excluded from packs where rights are unsuitable.
+No external marketplace or asset-search provider is connected. Use only locally supplied, licence-documented assets in the approved safe categories; the application must not expose external discovery links.
 
 The starter library must be intentionally small, visually coherent and usable on the target workstation. Large packs are on-demand. Projects pin exact asset versions and retain local copies or reproducible acquisition metadata for offline reopen.
 
