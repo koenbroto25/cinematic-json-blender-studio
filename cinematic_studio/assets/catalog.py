@@ -36,6 +36,10 @@ class AssetCatalog:
 
     MAX_ARCHIVE_BYTES = 500 * 1024 * 1024
     MAX_FILES = 2000
+    SAFE_CATEGORIES = {"environment", "character", "material", "texture", "animation", "audio", "font", "image"}
+    RESTRICTED_TERMS = ("weapon", "firearm", "gun", "rifle", "pistol", "shotgun", "knife", "sword",
+                        "blade", "ammunition", "explosive", "grenade", "self-defense", "pepper spray",
+                        "mace", "drug", "cannabis", "alcohol", "tobacco", "vape")
 
     def __init__(self, project_root: Path, project_id: str,
                  *, contracts: AgentContractValidator | None = None):
@@ -76,7 +80,24 @@ class AssetCatalog:
             if os.path.exists(temporary):
                 os.unlink(temporary)
 
+    @classmethod
+    def _assert_safe_metadata(cls, metadata: dict[str, Any]) -> None:
+        category = str(metadata.get("category", "")).casefold()
+        if category not in cls.SAFE_CATEGORIES:
+            raise AssetCatalogError("This asset category is not available in the local catalog")
+        files = metadata.get("files", [])
+        text = " ".join([
+            str(metadata.get("title", "")), str(metadata.get("source_url", "")),
+            " ".join(str(tag) for tag in metadata.get("tags", [])),
+            " ".join(str(item.get("filename", "")) for item in files if isinstance(item, dict)),
+            " ".join(str(item) for item in metadata.get("dependencies", [])),
+            str(metadata.get("license", {}).get("attribution_text", "")),
+        ]).casefold()
+        if any(term in text for term in cls.RESTRICTED_TERMS):
+            raise AssetCatalogError("This asset metadata is not available in the local catalog")
+
     def add(self, metadata: dict[str, Any]) -> dict[str, Any]:
+        self._assert_safe_metadata(metadata)
         result = self.contracts.validate_asset_metadata(metadata)
         if not result.get("valid"):
             raise AssetCatalogError("Invalid asset metadata: " + "; ".join(result.get("errors", [])))
@@ -92,6 +113,10 @@ class AssetCatalog:
         terms = [term.casefold() for term in query.split() if term]
         matches = []
         for item in self._read_catalog():
+            try:
+                self._assert_safe_metadata(item)
+            except AssetCatalogError:
+                continue
             haystack = " ".join([item["title"], item["category"], *item.get("tags", [])]).casefold()
             if terms and not all(term in haystack for term in terms):
                 continue
@@ -112,6 +137,7 @@ class AssetCatalog:
     def _get(self, asset_id: str, version: str) -> dict[str, Any]:
         for item in self._read_catalog():
             if item["asset_id"] == asset_id and item["version"] == version:
+                self._assert_safe_metadata(item)
                 return item
         raise AssetCatalogError("Asset version is not present in the local catalog")
 
