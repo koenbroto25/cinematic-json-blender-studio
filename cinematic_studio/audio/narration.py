@@ -53,6 +53,16 @@ class PiperNarrator:
         output = Path(request.output_path).expanduser().resolve()
         if not model.is_file() or model.suffix.lower() != ".onnx":
             raise NarrationError("A local Piper .onnx voice model file is required")
+        model_config = Path(str(model) + ".json")
+        if not model_config.is_file():
+            raise NarrationError("The Piper .onnx.json voice configuration sidecar is required")
+        try:
+            config_data = json.loads(model_config.read_text(encoding="utf-8"))
+            model_sample_rate = int(config_data["audio"]["sample_rate"])
+        except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+            raise NarrationError(f"Invalid Piper voice configuration sidecar: {exc}") from exc
+        if model_sample_rate < 8000 or model_sample_rate > 96000:
+            raise NarrationError("Piper voice configuration has an unsupported sample rate")
         if not output.parent.exists():
             output.parent.mkdir(parents=True, exist_ok=True)
         executable = shutil.which(self.executable)
@@ -85,6 +95,9 @@ class PiperNarrator:
             "language": request.language,
             "text_sha256": hashlib.sha256(request.text.encode("utf-8")).hexdigest(),
             "audio_sha256": digest,
+            "model_sha256": hashlib.sha256(model.read_bytes()).hexdigest(),
+            "model_config_sha256": hashlib.sha256(model_config.read_bytes()).hexdigest(),
+            "model_sample_rate": model_sample_rate,
             "output_path": str(output),
             "audio": metadata,
             "approval_status": "NOT_APPROVED",
