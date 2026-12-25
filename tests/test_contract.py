@@ -122,7 +122,7 @@ class SemanticValidationTests(unittest.TestCase):
             "music_beds": [], "sound_effects": [],
             "mix": {"sample_rate": 48000, "channels": 2, "loudness_target_lufs": -16, "true_peak_limit_dbtp": -1}
         }
-        self.assertEqual([], list(self.validator.iter_errors(x)))
+        self.assertEqual([], list(Draft202012Validator(SCHEMA).iter_errors(x)))
         self.assertEqual([], SemanticValidator(x).validate())
         x["approval"]["audio_approved"] = True
         errors = SemanticValidator(x).validate()
