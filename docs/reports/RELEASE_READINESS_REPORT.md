@@ -176,3 +176,16 @@ visual acceptance, human visual/audio review, real narration/TTS validation,
 clean-machine installation, project licence selection, SBOM/dependency
 verification, standalone packaging and owner signoff. No third-party binaries
 are bundled. No deployment or release has been performed.
+
+
+## Latest verified CI — 2026-12-25
+
+Run 51738966533 on code SHA 2f0e402d completed SUCCESS (3/3): 182 contract
+tests passed on Linux, 182 on Windows, and SVG/FFmpeg smoke passed. Editable
+installation, CLI entry point and desktop UI syntax checks passed on both OS
+jobs. This validates the code/test contracts only; it does not prove real
+Blender EEVEE/Cycles rendering or human visual/audio acceptance.
+
+W1–W5 remain PARTIAL. Release is NOT READY until real Blender and eight-style
+visual acceptance, live TTS/audio review, clean-machine setup, project licence,
+standalone packaging and owner signoff are complete.

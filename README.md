@@ -8,7 +8,7 @@ This repository is a visual-production and rendering tool. It consumes prepared 
 
 ## Current status
 
-**Not yet release-ready.** The current supported installation is an editable source checkout (see `pyproject.toml`); no standalone installer or wheel is released. The authoritative roadmap is [MASTER_ROADMAP.md](MASTER_ROADMAP.md). Current W0–W7 status is partial/incomplete. The latest configured CI run `51731527614` passed its three jobs on code SHA `ae54ccd792c755a515f8bd508f4d5e14c0a784d5`: selected contract tests on Linux and Windows and an SVG/FFmpeg smoke test. This does not replace full E2E, real Blender, visual/audio, fresh-machine or owner acceptance.
+**Not yet release-ready.** The current supported installation is an editable source checkout (see `pyproject.toml`); no standalone installer or wheel is released. The authoritative roadmap is [MASTER_ROADMAP.md](MASTER_ROADMAP.md). Current W0–W7 status is partial/incomplete. The latest verified code run `51738966533` passed all 3 jobs on SHA `2f0e402d3b4788d09bc3d8cb8e53abac2f57e01d`: 182 contract tests on Linux, 182 on Windows, and SVG/FFmpeg smoke. This does not replace real Blender, visual/audio, fresh-machine or owner acceptance. This does not replace full E2E, real Blender, visual/audio, fresh-machine or owner acceptance.
 
 ## Requirements
 

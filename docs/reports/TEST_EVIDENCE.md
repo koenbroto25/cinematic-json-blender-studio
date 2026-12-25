@@ -316,3 +316,18 @@ The successful CI result is not a release approval. Do not claim 100% completion
   cinematic-studio --help on Linux and Windows.
 - Mocked renderer tests are contract evidence only; no real Blender scene
   render or human visual review is claimed by these tests.
+
+
+## Latest CI run 51738966533 — 2026-12-25
+
+- Tested code SHA: `2f0e402d3b4788d09bc3d8cb8e53abac2f57e01d`
+- Overall result: SUCCESS, 3/3 jobs.
+- Linux contract suite: 182 tests PASS.
+- Windows contract suite: 182 tests PASS.
+- Linux SVG/FFmpeg smoke: PASS.
+- Editable install, CLI help and desktop UI syntax compile: PASS on Linux and Windows.
+- Additional tests cover three-layer FFmpeg composition, reviewed-WAV mux validation,
+  audio approval preflight and final composite manifest path.
+- Blender worker tests use a mock process; no real Blender scene render is included.
+
+Acceptance remains partial pending physical Blender, visual/audio, TTS and clean-machine tests.

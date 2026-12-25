@@ -704,3 +704,14 @@ that run completes.
   overrides, PATH discovery, then legacy Windows fallback paths.
 - Added cross-platform tests for executable resolution and source-copy limit
   behavior is enforced in the streaming loop.
+
+
+## Latest verified CI — 2026-12-25
+
+- Run [51738966533](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51738966533), code SHA `2f0e402d3b4788d09bc3d8cb8e53abac2f57e01d`: **SUCCESS, 3/3 jobs**.
+- Linux production-contract: **182 tests PASS**.
+- Windows production-contract: **182 tests PASS**.
+- Linux Inkscape/FFmpeg SVG smoke: PASS.
+- Editable install, console CLI, desktop UI syntax compile and all selected contract tests pass on both OS jobs.
+- This is still not real Blender render acceptance: the Blender adapter/worker are mocked in CI. Target-workstation EEVEE/Cycles and eight-style visual acceptance remain open.
+- W1–W5 remain PARTIAL, not DONE. Release status remains NOT READY.
