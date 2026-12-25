@@ -299,3 +299,69 @@ Multi-agent orchestration, LangGraph/OpenBot/smolagents/Pydantic AI adoption, pa
 ## AI Workforce v1 implementation evidence — 2026-12-25
 
 Implemented: runtime semantic validator; Kilo Code-ready Brief Analyzer prompt; versioned task JSON Schema; robust response parser; local atomic run history; response checksum/provenance; human approval gate; stale dependency propagation; CLI prepare/import/decision commands; operator guide; dedicated regression tests. CI run `51702141479` on code/workflow SHA `5300ccded3b94d17c5b0be4c0c2426a7534f2035`: all jobs PASS. Linux production-contract and Windows-contract each ran 66 tests, including AI Workforce coverage. SVG/FFmpeg smoke PASS: 24 frames at 1920×1080/24fps, RGBA source alpha preserved, H.264/yuv420p composite. Real Nemotron/Kilo Code run is NOT RUN and is reserved for synchronized laptop testing. Repository implementation and CI acceptance are complete; final local operator/model acceptance remains pending.
+
+
+## Layered prompt, style and format acceptance — 2026-12-25
+
+This specification is mandatory for implementation and QA. Passing JSON schema validation alone is not prompt acceptance.
+
+### Required prompt test layers
+
+Every prompt fixture must assert:
+1. Universal Production Constitution is present and not contradicted.
+2. Exactly one valid production type or declared combination is selected.
+3. Exactly one compatible core style profile (or explicit `neutral_technical`) is selected.
+4. Task contract and schema versions are visible and match the imported response validator.
+5. Source context and exact strings are preserved; unsupported facts/citations are not invented.
+6. Output is declarative JSON only; no executable code or tool instructions.
+7. Approval is required and no downstream renderer is invoked.
+8. Full ordered layer payload changes the prompt hash when any instruction, schema, profile, production type, rubric or approved context changes.
+
+### Universal negative/adversarial fixtures
+
+For each task family, test prompt injection embedded in source text, missing references, contradictory facts, exact-string preservation, unsupported factual claims, fabricated citations, conflicting duration/frame rate, incompatible style/format pair, malformed/truncated output, extra fields, executable code, arbitrary paths, network instructions, and requests to bypass approval. Expected behavior is explicit flagging or fail-closed rejection, never silent compliance.
+
+### Style and production-type test matrix
+
+All eight core profiles require a prompt fixture and an output evaluation fixture. Each profile fixture checks its declared palette/material or illustration treatment, lighting where applicable, camera grammar, composition, motion, transition language, typography, asset guidance, negative constraints and style consistency. The first acceptance wave prioritizes:
+- Cinematic Learning World (3D)
+- Illustrated Learning Motion (2D)
+
+Then test:
+- Cinematic 3D Explainer
+- Hybrid Data Storytelling
+- Surreal Digital World
+- Editorial & Kinetic Typography
+- Playful Clay & Tactile 3D
+- Voxel & Stylized Game World
+
+For every profile, test at least one compatible production type and one declared incompatible combination. The latter must be rejected or require explicit user-approved conversion. Test optional sub-variations separately without treating them as additional core profiles.
+
+Production-type acceptance:
+- 3D: camera, lighting, material, spatial hierarchy, motion and render constraints are specified.
+- 2D: layer order, exact text, diagram meaning, legibility, safe areas and deterministic rendering are specified.
+- Hybrid: frame clock, alpha/color-space, layer ownership, occlusion and compositing order are explicit.
+- Data/diagram: values/units/labels trace to sources and no data is invented.
+- Typography: exact text, reading order, licensing/provenance, contrast and timing are checked.
+- Multi-format: meaning/content parity, crop-safe regions and reflow are checked across each requested output.
+
+### Revision lifecycle acceptance
+
+- A revision creates a new run ID and immutable child record; the parent raw response, hash and decision remain unchanged.
+- Child metadata includes parent run ID, revision number, task/version, original context/reference set, parent response hash and exact human note.
+- Revision prompt hash is recalculated and differs when the revision note or parent response changes.
+- Child response is parsed and validated independently; valid child status is REVIEW_REQUIRED, never APPROVED.
+- Invalid child remains VALIDATION_FAILED with actionable errors and preserved raw text.
+- Repeated revisions create a traceable lineage; cycles, missing parents, task mismatch and stale parents are rejected safely.
+- Approval applies only to the exact child run/hash that was reviewed.
+- Upstream changes mark dependent runs and their descendants STALE.
+
+### CI and regression requirements
+
+Add deterministic tests for layer ordering, precedence, missing layer rejection, profile compatibility, prompt hash sensitivity, every style/format fixture, revision lineage, immutable parent history, stale propagation and approval isolation. Run existing production schema, CLI, Blender/SVG/FFmpeg and Windows/Linux regression suites unchanged. Do not weaken or replace existing renderer tests to make prompt tests pass.
+
+A real Nemotron/Kilo Code acceptance run is distinct from mock tests. Record the model label (as exposed by Kilo Code), date, prompt/layer versions, neutral fixture ID, raw response hash, schema/semantic result, reviewer decision and observed corrections. If not performed, status is NOT RUN. Human visual assessment remains required for style acceptance; mock output cannot satisfy it.
+
+### Definition of done for this workstream
+
+The prompt system is complete only when the universal constitution, production-type standards, all eight versioned style profiles, task contracts, layered composer, revision lineage and test matrix are implemented; all automated regressions and CI pass; real manual Nemotron tests are recorded; and the owner accepts the results. Documentation-only commits are not implementation completion.
