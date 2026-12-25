@@ -25,7 +25,7 @@ jobs:
       - run: python -m pip install --disable-pip-version-check -r requirements-test.txt
       - run: python -m pip install --disable-pip-version-check -e .
       - run: cinematic-studio --help
-      - run: python -m py_compile cinematic_studio/ui/desktop.py cinematic_studio/renderers/orchestrator.py cinematic_studio/ai/nemotron.py cinematic_studio/ai/orchestrator.py cinematic_studio/ai/tool_gateway.py cinematic_studio/assets/catalog.py cinematic_studio/renderers/asset_scene_composer.py cinematic_studio/qa/render_quality.py cinematic_studio/qa/acceptance.py cinematic_studio/ui/control_center.py cinematic_studio/cli/main.py cinematic_studio/ai/nemotron.py cinematic_studio/ai/orchestrator.py cinematic_studio/ai/tool_gateway.py cinematic_studio/assets/catalog.py cinematic_studio/renderers/asset_scene_composer.py cinematic_studio/qa/render_quality.py cinematic_studio/qa/acceptance.py cinematic_studio/ui/control_center.py cinematic_studio/cli/main.py
+      - run: python -m py_compile cinematic_studio/ui/desktop.py cinematic_studio/renderers/orchestrator.py cinematic_studio/ai/nemotron.py cinematic_studio/ai/orchestrator.py cinematic_studio/ai/tool_gateway.py cinematic_studio/assets/catalog.py cinematic_studio/renderers/asset_scene_composer.py cinematic_studio/qa/render_quality.py cinematic_studio/qa/acceptance.py cinematic_studio/ui/control_center.py cinematic_studio/cli/main.py
       - name: R1-R2 Nemotron and mission orchestration tests
         run: python -m unittest tests/test_nemotron_provider.py tests/test_mission_orchestrator.py -v
       - name: R3-R4 ToolGateway and Asset Studio tests
@@ -61,7 +61,7 @@ jobs:
       - run: python -m pip install --disable-pip-version-check -r requirements-test.txt
       - run: python -m pip install --disable-pip-version-check -e .
       - run: cinematic-studio --help
-      - run: python -m py_compile cinematic_studio/ui/desktop.py cinematic_studio/renderers/orchestrator.py
+      - run: python -m py_compile cinematic_studio/ui/desktop.py cinematic_studio/renderers/orchestrator.py cinematic_studio/ai/nemotron.py cinematic_studio/ai/orchestrator.py cinematic_studio/ai/tool_gateway.py cinematic_studio/assets/catalog.py cinematic_studio/renderers/asset_scene_composer.py cinematic_studio/qa/render_quality.py cinematic_studio/qa/acceptance.py cinematic_studio/ui/control_center.py cinematic_studio/cli/main.py
       - name: R1-R2 Nemotron and mission orchestration tests
         run: python -m unittest tests/test_nemotron_provider.py tests/test_mission_orchestrator.py -v
       - name: R3-R4 ToolGateway and Asset Studio tests
