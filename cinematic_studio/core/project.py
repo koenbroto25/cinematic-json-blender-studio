@@ -88,6 +88,13 @@ class Project:
             "created_at": self.created_at,
             "modified_at": self.modified_at,
             "style": "hybrid_2d_3d_cinematic",
+            "production_direction": {
+                "schema_version": "1.0.0",
+                "production_type": "hybrid_2d_3d",
+                "style_id": "hybrid_data_storytelling",
+                "format_id": "landscape_1080p_24",
+                "approval_status": "NOT_APPROVED",
+            },
             "repository_url": None,
         }
         self.project_json_path.write_text(
@@ -118,6 +125,34 @@ class Project:
         (self.manifests_dir / name).write_text(
             json.dumps(data, indent=2), encoding="utf-8"
         )
+
+    def set_production_direction(
+        self, *, production_type: str, style_id: str, format_id: str
+    ) -> dict[str, Any]:
+        """Persist a validated production profile without granting approval."""
+        if not self.exists():
+            raise ProjectError(f"Project not found at {self.root}")
+        from cinematic_studio.ai.standards import load_standards
+
+        standards = load_standards()
+        types = [item for item in standards["production_types"]["types"] if item.get("id") == production_type]
+        styles = [item for item in standards["styles"]["profiles"] if item.get("id") == style_id]
+        formats = [item for item in standards["formats"]["formats"] if item.get("id") == format_id]
+        if len(types) != 1 or len(styles) != 1 or len(formats) != 1:
+            raise ProjectError("Unknown or ambiguous production type, style, or output format")
+        if styles[0].get("kind") not in types[0].get("compatible_style_kinds", []):
+            raise ProjectError(f"Incompatible production type/style: {production_type} + {style_id}")
+        selection = {
+            "schema_version": "1.0.0",
+            "production_type": production_type,
+            "style_id": style_id,
+            "format_id": format_id,
+            "approval_status": "NOT_APPROVED",
+        }
+        data = self.load()
+        data["production_direction"] = selection
+        self.save(data)
+        return selection
 
     def set_repository_url(self, url: str) -> None:
         """Record a user-supplied repository URL reference."""
