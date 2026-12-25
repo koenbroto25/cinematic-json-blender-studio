@@ -1,0 +1,241 @@
+"""Offline-first, licence-aware asset catalog and quarantine installer."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import stat
+import tempfile
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+from cinematic_studio.ai.agent_contracts import AgentContractValidator
+
+
+class AssetCatalogError(RuntimeError):
+    pass
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+class AssetCatalog:
+    """Local metadata catalog with verified-hash staging and owner-gated install."""
+
+    MAX_ARCHIVE_BYTES = 500 * 1024 * 1024
+    MAX_FILES = 2000
+
+    def __init__(self, project_root: Path, project_id: str,
+                 *, contracts: AgentContractValidator | None = None):
+        self.root = Path(project_root).resolve()
+        self.project_id = project_id
+        self.contracts = contracts or AgentContractValidator()
+        self.catalog_dir = self.root / "asset-catalog"
+        self.staging_dir = self.root / "assets" / "quarantine"
+        self.library_dir = self.root / "assets" / "library"
+        self.catalog_dir.mkdir(parents=True, exist_ok=True)
+        self.staging_dir.mkdir(parents=True, exist_ok=True)
+        self.library_dir.mkdir(parents=True, exist_ok=True)
+        self.catalog_path = self.catalog_dir / "catalog.json"
+        self.manifest_path = self.root / "manifests" / "project_assets.json"
+
+    def _read_catalog(self) -> list[dict[str, Any]]:
+        if not self.catalog_path.exists():
+            return []
+        try:
+            data = json.loads(self.catalog_path.read_text(encoding="utf-8"))
+            if not isinstance(data, dict) or data.get("version") != 1 or not isinstance(data.get("assets"), list):
+                raise AssetCatalogError("Asset catalog structure is invalid")
+            return data["assets"]
+        except (OSError, json.JSONDecodeError) as exc:
+            raise AssetCatalogError("Asset catalog cannot be read") from exc
+
+    def _write_catalog(self, assets: list[dict[str, Any]]) -> None:
+        self.catalog_dir.mkdir(parents=True, exist_ok=True)
+        fd, temporary = tempfile.mkstemp(prefix=".catalog-", suffix=".tmp", dir=self.catalog_dir)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                json.dump({"version": 1, "updated_at": _now(), "assets": assets},
+                          handle, ensure_ascii=False, indent=2)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary, self.catalog_path)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
+
+    def add(self, metadata: dict[str, Any]) -> dict[str, Any]:
+        result = self.contracts.validate_asset_metadata(metadata)
+        if not result.get("valid"):
+            raise AssetCatalogError("Invalid asset metadata: " + "; ".join(result.get("errors", [])))
+        assets = self._read_catalog()
+        if any(x["asset_id"] == metadata["asset_id"] and x["version"] == metadata["version"] for x in assets):
+            raise AssetCatalogError("Asset ID and version already exist in the catalog")
+        assets.append(metadata)
+        self._write_catalog(assets)
+        return metadata
+
+    def search(self, query: str = "", *, category: str | None = None,
+               license_status: str | None = None) -> list[dict[str, Any]]:
+        terms = [term.casefold() for term in query.split() if term]
+        matches = []
+        for item in self._read_catalog():
+            haystack = " ".join([item["title"], item["category"], *item.get("tags", [])]).casefold()
+            if terms and not all(term in haystack for term in terms):
+                continue
+            if category and item["category"] != category:
+                continue
+            if license_status and item["license"]["status"] != license_status:
+                continue
+            matches.append(item)
+        return matches
+
+    def preview(self, asset_id: str, version: str) -> dict[str, Any]:
+        item = self._get(asset_id, version)
+        return {"asset_id": asset_id, "version": version, "title": item["title"],
+                "category": item["category"], "license": item["license"],
+                "files": item["files"], "blender_compatibility": item["blender_compatibility"],
+                "offline": True}
+
+    def _get(self, asset_id: str, version: str) -> dict[str, Any]:
+        for item in self._read_catalog():
+            if item["asset_id"] == asset_id and item["version"] == version:
+                return item
+        raise AssetCatalogError("Asset version is not present in the local catalog")
+
+    @staticmethod
+    def _safe_member(name: str) -> PurePosixPath:
+        if "\\" in name or ":" in name:
+            raise AssetCatalogError("Archive contains an unsafe path")
+        path = PurePosixPath(name)
+        if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
+            raise AssetCatalogError("Archive contains a path traversal entry")
+        return path
+
+    def _extract_archive(self, archive: Path, destination: Path) -> None:
+        total = 0
+        with zipfile.ZipFile(archive) as bundle:
+            entries = bundle.infolist()
+            if len(entries) > self.MAX_FILES:
+                raise AssetCatalogError("Asset archive contains too many files")
+            for info in entries:
+                member = self._safe_member(info.filename.rstrip("/"))
+                mode = (info.external_attr >> 16) & 0xFFFF
+                if stat.S_ISLNK(mode):
+                    raise AssetCatalogError("Asset archive symlinks are not allowed")
+                total += info.file_size
+                if total > self.MAX_ARCHIVE_BYTES:
+                    raise AssetCatalogError("Expanded asset archive exceeds 500 MB")
+                target = destination.joinpath(*member.parts)
+                try:
+                    target.resolve(strict=False).relative_to(destination.resolve())
+                except ValueError as exc:
+                    raise AssetCatalogError("Archive entry escapes quarantine") from exc
+                if info.is_dir():
+                    target.mkdir(parents=True, exist_ok=True)
+                    continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with bundle.open(info) as source, target.open("xb") as output:
+                    shutil.copyfileobj(source, output, 1024 * 1024)
+
+    def stage_install(self, asset_id: str, version: str, source_path: Path, *,
+                      owner_approved: bool, approval_id: str | None = None) -> dict[str, Any]:
+        if not owner_approved or not approval_id:
+            raise AssetCatalogError("Owner approval grant is required to stage an asset")
+        metadata = self._get(asset_id, version)
+        if metadata["license"]["status"] not in {"verified", "user_supplied", "not_applicable"}:
+            raise AssetCatalogError("Asset with unknown licence cannot be staged")
+        source = Path(source_path).resolve()
+        if not source.exists() or source.is_symlink():
+            raise AssetCatalogError("Asset source is missing or is a symlink")
+        stage_name = f"{asset_id}-{version}"
+        destination = self.staging_dir / stage_name
+        if destination.exists():
+            raise AssetCatalogError("Asset is already staged; inspect quarantine before retrying")
+        temp = Path(tempfile.mkdtemp(prefix=".asset-stage-", dir=self.staging_dir))
+        try:
+            if source.is_dir():
+                for expected in metadata["files"]:
+                    member = self._safe_member(expected["filename"])
+                    source_file = source.joinpath(*member.parts)
+                    if source_file.is_symlink() or not source_file.is_file():
+                        raise AssetCatalogError(f"Expected asset file missing or unsafe: {expected['filename']}")
+                    target = temp.joinpath(*member.parts)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(source_file, target)
+            elif source.suffix.casefold() == ".zip":
+                if source.stat().st_size > self.MAX_ARCHIVE_BYTES:
+                    raise AssetCatalogError("Asset archive exceeds 500 MB")
+                self._extract_archive(source, temp)
+            elif len(metadata["files"]) == 1:
+                expected = self._safe_member(metadata["files"][0]["filename"])
+                target = temp.joinpath(*expected.parts)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, target)
+            else:
+                raise AssetCatalogError("Multi-file asset requires a directory or ZIP archive")
+
+            for expected in metadata["files"]:
+                member = self._safe_member(expected["filename"])
+                candidate = temp.joinpath(*member.parts)
+                if candidate.is_symlink() or not candidate.is_file():
+                    raise AssetCatalogError(f"Staged asset file missing: {expected['filename']}")
+                if candidate.stat().st_size != expected["size_bytes"] or _sha256(candidate) != expected["sha256"]:
+                    raise AssetCatalogError(f"Asset checksum or size mismatch: {expected['filename']}")
+            os.replace(temp, destination)
+        except Exception:
+            shutil.rmtree(temp, ignore_errors=True)
+            raise
+        return {"asset_id": asset_id, "version": version, "status": "staged",
+                "quarantine_path": destination.relative_to(self.root).as_posix(),
+                "approval_id": approval_id, "staged_at": _now()}
+
+    def install_staged(self, asset_id: str, version: str, *, owner_approved: bool,
+                       approval_id: str | None = None) -> dict[str, Any]:
+        if not owner_approved or not approval_id:
+            raise AssetCatalogError("Owner approval grant is required to install an asset")
+        metadata = self._get(asset_id, version)
+        source = self.staging_dir / f"{asset_id}-{version}"
+        if not source.is_dir():
+            raise AssetCatalogError("Asset must be staged and checksum-verified before installation")
+        for expected in metadata["files"]:
+            candidate = source.joinpath(*self._safe_member(expected["filename"]).parts)
+            if candidate.is_symlink() or not candidate.is_file() or _sha256(candidate) != expected["sha256"]:
+                raise AssetCatalogError("Staged asset changed after verification")
+        target = self.library_dir / asset_id / version
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if target.exists():
+            raise AssetCatalogError("Asset version is already installed")
+        os.replace(source, target)
+        manifest = {"manifest_version": "1.0.0", "project_id": self.project_id,
+                    "created_at": _now(), "assets": []}
+        if self.manifest_path.exists():
+            try:
+                manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                raise AssetCatalogError("Project asset manifest is invalid") from exc
+        entry = {"asset_id": asset_id, "version": version,
+                 "relative_path": target.relative_to(self.root).as_posix(),
+                 "sha256": hashlib.sha256("".join(x["sha256"] for x in metadata["files"]).encode()).hexdigest(),
+                 "license_status": metadata["license"]["status"], "source_url": metadata["source_url"]}
+        manifest["assets"] = [x for x in manifest["assets"] if not (x["asset_id"] == asset_id and x["version"] == version)]
+        manifest["assets"].append(entry)
+        validation = self.contracts.validate("project_asset_manifest", manifest)
+        if not validation["valid"]:
+            raise AssetCatalogError("Project asset manifest validation failed: " + "; ".join(validation["errors"]))
+        self.manifest_path.parent.mkdir(parents=True, exist_ok=True)
+        self.manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+        return {"asset_id": asset_id, "version": version, "status": "installed",
+                "relative_path": entry["relative_path"], "approval_id": approval_id}
