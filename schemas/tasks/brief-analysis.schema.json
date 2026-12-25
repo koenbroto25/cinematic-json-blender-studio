@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "brief-analysis-v1.0.0",
+  "title": "Production Brief Analysis",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "summary",
+    "source_supported_points",
+    "visual_opportunities",
+    "uncertainties",
+    "questions",
+    "source_references"
+  ],
+  "properties": {
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_supported_points": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "statement",
+          "source_reference"
+        ],
+        "properties": {
+          "statement": {
+            "type": "string"
+          },
+          "source_reference": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "visual_opportunities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "opportunity",
+          "rationale"
+        ],
+        "properties": {
+          "opportunity": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "uncertainties": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "source_references": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
