@@ -1234,3 +1234,12 @@ Implemented on GitHub main after the post-sync Windows regression checkpoint:
 - The project tab now exposes the manual LLM lifecycle already supported by the CLI: prepare a Brief Analyzer prompt, show its run UUID, import a saved response, and record human APPROVE / REQUEST_REVISION / REJECT decisions. It does not call Kilo Code/Nemotron or send user content to an external model itself.
 - The render tab can invoke the existing Gemini TTS CLI using a locally selected optional .env file; the adapter randomly selects one unique configured credential for a generation and does not display key values. Generated WAV remains unapproved. The UI can open a WAV in the system player for operator listening; only the human decides approval.
 - CI run 51761012587 on GUI/audio implementation SHA fccb080: SUCCESS, 3/3 jobs (Linux production contract, Windows contract, SVG/FFmpeg smoke). This validates selected tests and Python syntax only; it does not launch the GUI or make a live Gemini request.
+
+ 
+## R0 architecture-lock remediation — 2026-12-25
+- Verified R0 baseline commit `7b91cd38b8af75ba400af0b27a924c7a77986103` and GitHub Actions run `51808893536` (3/3 jobs SUCCESS).
+- Remediated task-scope directory prefix confusion by comparing path components, with positive descendant and negative sibling-prefix tests.
+- Locked provider, agent/task, ToolGateway, review, asset/scene and durable persistence interface boundaries in `TECHNICAL_ARCHITECTURE.md`.
+- Updated `BUILD_AND_QA_SPEC.md` with explicit R0/R1–R3 evidence boundaries.
+- This remediation does not activate Nemotron or a multi-agent runtime. R1 is next and remains dependent on current NVIDIA NIM endpoint/model verification and owner-controlled credentials.
+- Final R0 status is gated on CI for this remediation and owner acceptance of the architecture/security contracts. No deployment or release is authorized.
