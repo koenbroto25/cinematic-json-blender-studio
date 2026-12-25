@@ -119,6 +119,7 @@ def compose_standard_layers(
         {"layer": "universal_constitution", "version": constitution["version"], "content": constitution},
         {"layer": "production_type", "version": standards["production_types"]["version"], "content": ptype},
         {"layer": "style_profile", "version": style["version"], "content": style},
+        {"layer": "voice_standards", "version": "CADAS-VOICE-STUDIO-PORT-1.0.0", "content": load_voice_standards()},
         {"layer": "output_format", "version": standards["formats"]["version"], "content": output_format},
         {"layer": "task_contract", "version": task_contract["version"], "content": task_contract},
         {"layer": "approved_context", "version": "user-approved", "content": approved_context or {}},
