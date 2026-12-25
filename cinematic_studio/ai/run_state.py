@@ -194,9 +194,9 @@ class AgentRunStateStore:
                 raise AgentRunStateError("Only an owner may decide a run awaiting approval")
             now = _now()
             event_type = {
-                "ready": "queued",
+                "ready": "ready",
                 "running": "started",
-                "blocked": "failed",
+                "blocked": "blocked",
                 "waiting_approval": "review_requested",
                 "succeeded": "approved" if current == "waiting_approval" else "output_recorded",
                 "failed": "failed",

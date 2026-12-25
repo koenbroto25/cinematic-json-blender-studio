@@ -1,7 +1,8 @@
 from __future__ import annotations
 import copy
 import unittest
-from cinematic_studio.ai.agent_contracts import AgentContractError, AgentContractValidator
+from cinematic_studio.ai.agent_contracts import AgentContractError, AgentContractValidator, CONTRACTS
+CONTRACTS_FOR_TEST = tuple(CONTRACTS)
 
 class AgentContractTests(unittest.TestCase):
     def setUp(self):
@@ -10,6 +11,8 @@ class AgentContractTests(unittest.TestCase):
     def test_all_contract_definitions_are_valid_schemas(self):
         for name in ("agent_registry","task_envelope","task_dag","toolgateway_request","toolgateway_result","agent_run_state","asset_metadata","project_asset_manifest","blender_scene","nemotron_profile","inference_request","inference_response","model_registry","patch_artifact","asset_install_result","evidence_report","permission_policy"):
             self.assertTrue(self.v.validate(name, {})["schema_id"])
+        schema_ids = [self.v.validate(name, {})["schema_id"] for name in CONTRACTS_FOR_TEST]
+        self.assertEqual(len(schema_ids), len(set(schema_ids)))
 
     def test_registry_has_unique_specialist_agents(self):
         registry = self.v.load_agent_registry()
@@ -54,7 +57,7 @@ class AgentContractTests(unittest.TestCase):
         payload = {
             "request_id":"asset-stage-1","correlation_id":"mission-1","agent_id":"asset_lifecycle",
             "operation":"asset.install.stage",
-            "workspace_scope":{"workspace_id":"workspace-1","relative_paths":["assets/quarantine"]},
+            "workspace_scope":{"workspace_id":"workspace-1","relative_paths":["assets/quarantine/asset-1"],"authorized_paths":["assets/quarantine"]},
             "arguments":{"asset_id":"asset-1"},
             "authorization":{"principal_type":"agent","owner_approved":False,"grant_id":None,"approved_by":None,"approved_at":None},
             "requested_at":"2026-12-25T12:00:00Z"
@@ -70,16 +73,29 @@ class AgentContractTests(unittest.TestCase):
 
     def test_tool_gateway_checks_agent_capabilities(self):
         payload = {"request_id":"r1","correlation_id":"c1","agent_id":"python_engineer","operation":"tests.run",
-          "workspace_scope":{"workspace_id":"w1","relative_paths":["tests"]},"arguments":{"test_paths":["tests"]},
+          "workspace_scope":{"workspace_id":"w1","relative_paths":["tests/test_agent_contracts.py"],"authorized_paths":["tests"]},"arguments":{"test_paths":["tests"]},
           "authorization":{"principal_type":"agent","owner_approved":False,"grant_id":None,"approved_by":None,"approved_at":None},
           "requested_at":"2026-12-25T12:00:00Z"}
         self.assertTrue(self.v.validate_tool_request(payload)["valid"])
         denied = copy.deepcopy(payload); denied["operation"] = "task.dispatch"
         self.assertFalse(self.v.validate_tool_request(denied)["valid"])
 
+
+    def test_tool_gateway_cannot_escape_task_authorized_paths(self):
+        payload = {
+            "request_id":"r2","correlation_id":"c2","agent_id":"python_engineer","operation":"patch.propose",
+            "workspace_scope":{"workspace_id":"w2","relative_paths":["tests/test_contract.py"],"authorized_paths":["cinematic_studio/ai"]},
+            "arguments":{"patch_ref":"patch-1"},
+            "authorization":{"principal_type":"agent","owner_approved":False,"grant_id":None,"approved_by":None,"approved_at":None},
+            "requested_at":"2026-12-25T12:00:00Z"
+        }
+        result = self.v.validate_tool_request(payload)
+        self.assertFalse(result["valid"])
+        self.assertIn("outside task-authorized paths"," ".join(result["errors"]))
+
     def test_tool_gateway_rejects_executable_and_secret_keys(self):
         payload = {"request_id":"r1","correlation_id":"c1","agent_id":"python_engineer","operation":"patch.propose",
-          "workspace_scope":{"workspace_id":"w1","relative_paths":["cinematic_studio/ai"]},
+          "workspace_scope":{"workspace_id":"w1","relative_paths":["cinematic_studio/ai/agent_contracts.py"],"authorized_paths":["cinematic_studio/ai"]},
           "arguments":{"script":"print(1)"},
           "authorization":{"principal_type":"agent","owner_approved":False,"grant_id":None,"approved_by":None,"approved_at":None},
           "requested_at":"2026-12-25T12:00:00Z"}

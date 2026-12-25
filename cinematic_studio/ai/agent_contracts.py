@@ -186,9 +186,14 @@ class AgentContractValidator:
                 result["errors"].append(f"authorization: {payload['operation']} requires an owner approval grant")
         elif authorization["owner_approved"] and not authorization.get("grant_id"):
             result["errors"].append("authorization: an owner-approved request requires a grant_id")
-        for path in payload["workspace_scope"]["relative_paths"]:
+        requested_paths = payload["workspace_scope"]["relative_paths"]
+        authorized_paths = payload["workspace_scope"]["authorized_paths"]
+        for path in requested_paths + authorized_paths:
             if not _safe_relative_path(path):
                 result["errors"].append(f"workspace_scope: unsafe path {path!r}")
+        for requested in requested_paths:
+            if not any(requested == allowed or requested.startswith(allowed.rstrip("/") + "/") for allowed in authorized_paths):
+                result["errors"].append(f"workspace_scope: {requested!r} is outside task-authorized paths")
         result["valid"] = not result["errors"]
         return result
 

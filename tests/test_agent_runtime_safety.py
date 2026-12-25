@@ -61,6 +61,33 @@ class WorkspaceLockTests(unittest.TestCase):
             with manager.hold("src/module.py",owner_id="task-c"):
                 pass
 
+
+    def test_same_path_lock_conflicts_across_threads(self):
+        with tempfile.TemporaryDirectory() as temp:
+            manager=WorkspaceFileLockManager(Path(temp))
+            entered=threading.Event()
+            release=threading.Event()
+            errors=[]
+            def holder():
+                try:
+                    with manager.hold("shared/target.py",owner_id="task-holder"):
+                        entered.set()
+                        release.wait(3)
+                except Exception as exc:
+                    errors.append(exc)
+            thread=threading.Thread(target=holder)
+            thread.start()
+            self.assertTrue(entered.wait(2))
+            with self.assertRaises(WorkspaceLockConflict):
+                with manager.hold("shared/target.py",owner_id="task-contender"):
+                    pass
+            release.set()
+            thread.join(3)
+            self.assertFalse(thread.is_alive())
+            self.assertEqual([],errors)
+            with manager.hold("shared/target.py",owner_id="task-after-release"):
+                pass
+
     def test_lock_rejects_traversal_absolute_and_dot_paths(self):
         with tempfile.TemporaryDirectory() as temp:
             manager=WorkspaceFileLockManager(Path(temp))
