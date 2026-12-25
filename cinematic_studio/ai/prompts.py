@@ -91,6 +91,36 @@ class PromptComposer:
             "approval_required": True,
         }
 
+    def compose_layered_packet(
+        self,
+        *,
+        production_type: str,
+        style_id: str,
+        format_id: str,
+        task_contract: dict[str, Any],
+        approved_context: dict[str, Any] | None = None,
+        source_references: list[str] | None = None,
+        evaluation_rubric: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Compose a standards-governed prompt for a declared production style."""
+        from cinematic_studio.ai.standards import compose_standard_layers
+
+        return compose_standard_layers(
+            production_type=production_type,
+            style_id=style_id,
+            format_id=format_id,
+            task_contract=task_contract,
+            approved_context=approved_context,
+            source_references=source_references,
+            evaluation_rubric=evaluation_rubric,
+        )
+
+    def to_layered_text(self, packet: dict[str, Any]) -> str:
+        """Render a standards-governed prompt for manual Kilo Code invocation."""
+        from cinematic_studio.ai.standards import render_standard_layers
+
+        return render_standard_layers(packet)
+
     def to_text(self, packet: dict[str, Any]) -> str:
         return "\n".join([
             "CINEMATIC JSON BLENDER STUDIO — PRODUCTION ASSISTANT",
