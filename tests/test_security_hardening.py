@@ -8,7 +8,7 @@ class SecurityHardeningTests(unittest.TestCase):
     def test_relative_path_is_accepted(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
-            self.assertEqual(validate_path_safe(root, "assets/image.png"), root / "assets/image.png")
+            self.assertEqual(validate_path_safe(root, "assets/image.png"), root.resolve() / "assets/image.png")
 
     def test_parent_traversal_is_rejected(self):
         with tempfile.TemporaryDirectory() as td:
