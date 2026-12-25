@@ -8,7 +8,7 @@ The current studio CLI targets the **Gemini Developer API**: `https://generative
 
 ## Credentials and local environment
 
-Keep the real `.env` or `.env.local` only on the local workstation. The studio accepts numbered `GOOGLE_API_KEY_1` through `GOOGLE_API_KEY_152`, or `GEMINI_API_KEYS_JSON`. It detects duplicate keys and reports duplicate slot numbers without revealing values. Each generation command requires an explicit `--credential-slot`; quota errors stop the job and do not silently switch projects or keys.
+Keep the real `.env` or `.env.local` only on the local workstation. The studio accepts numbered `GOOGLE_API_KEY_1` through `GOOGLE_API_KEY_152`, or `GEMINI_API_KEYS_JSON`. It detects duplicate keys and reports duplicate slot numbers without revealing values. By default, each `gemini-narrate` or `gemini-voiceover` invocation selects one configured, unique key slot uniformly at random. The selected key remains fixed for that complete generation job (including an SRT timing retry). An optional `--credential-slot N` pins a specific slot for diagnostics. Duplicate and empty slots are excluded. Quota errors stop the job; there is no mid-job key hopping.
 
 Never commit `.env`, send it in chat, include it in prompts, or print its values. `.env.example` contains placeholders only. CI uses synthetic credentials; real key validity and project-level TTS quota must be checked locally.
 
@@ -23,7 +23,7 @@ cinematic-studio list-tts-options --env-file .env
 Generate narration from an already-approved UTF-8 script:
 
 ```powershell
-cinematic-studio gemini-narrate --env-file .env --credential-slot 1 --model gemini-3.8-flash-lite-tts --voice Charon --text-file .\approved-script.txt --output .\project\assets\audio\narration.wav --manifest .\project\manifests\narration.json
+cinematic-studio gemini-narrate --env-file .env --model gemini-3.8-flash-lite-tts --voice Charon --text-file .\approved-script.txt --output .\project\assets\audio\narration.wav --manifest .\project\manifests\narration.json
 ```
 
 Generate voiceover from an SRT file and preserve cue positions / long pauses:
