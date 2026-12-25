@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from cinematic_studio.core.project import Project, ProjectError
+from cinematic_studio.cli.main import _project_output_format
 
 
 class ProjectProductionDirectionTests(unittest.TestCase):
@@ -29,6 +30,20 @@ class ProjectProductionDirectionTests(unittest.TestCase):
             )
             self.assertEqual("cinematic_3d", selection["production_type"])
             self.assertEqual("NOT_APPROVED", project.load()["production_direction"]["approval_status"])
+
+    def test_project_format_resolves_to_registered_renderer_profile(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project = Project(Path(directory) / "project")
+            project.create()
+            project.set_production_direction(
+                production_type="cinematic_3d",
+                style_id="cinematic_learning_world_3d",
+                format_id="portrait_1080x1920_30",
+            )
+            output_format = _project_output_format(str(project.root))
+            self.assertEqual(1080, output_format["width"])
+            self.assertEqual(1920, output_format["height"])
+            self.assertEqual(30, output_format["fps_num"])
 
     def test_incompatible_selection_is_rejected_without_mutation(self):
         with tempfile.TemporaryDirectory() as directory:
