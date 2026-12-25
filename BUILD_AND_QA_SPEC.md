@@ -365,3 +365,16 @@ A real Nemotron/Kilo Code acceptance run is distinct from mock tests. Record the
 ### Definition of done for this workstream
 
 The prompt system is complete only when the universal constitution, production-type standards, all eight versioned style profiles, task contracts, layered composer, revision lineage and test matrix are implemented; all automated regressions and CI pass; real manual Nemotron tests are recorded; and the owner accepts the results. Documentation-only commits are not implementation completion.
+
+## Implementation verification addendum — task output validation and project profiles (2026-12-25)
+
+Automated checks added in this implementation batch:
+- All seven registered task output schemas are meta-schema-valid, use unique registered schema IDs and reject unknown task/version lookups.
+- Registered layered prompts include the exact task output schema; prompt text and hash are generated from the same packet.
+- Semantic task-output checks cover source-reference closure, unique shot/object/operation IDs, frame bounds, object target resolution, registered style IDs, and the prohibition on executable/tool-invocation fields.
+- Task-output validation returns `REVIEW_REQUIRED` for valid output and keeps `approval_status=NOT_APPROVED`; invalid output returns `VALIDATION_FAILED` with actionable errors.
+- Project profile tests cover default unapproved profile, valid profile persistence, incompatible type/style rejection without mutation, renderer format resolution, and CLI configuration.
+- Renderer/export CLI commands accept an optional project root and apply the registered output format. Calls without `--project` preserve their existing explicit/default arguments.
+- Revision lifecycle tests cover a multi-generation parent/child chain, immutable parent records and stale propagation to descendants.
+
+Not covered by these automated checks: actual Nemotron output quality, visual acceptance of all eight styles, real hardware render quality/performance, or the user's local Windows installation. Those remain separate manual acceptance gates and must not be marked PASS based on CI.
