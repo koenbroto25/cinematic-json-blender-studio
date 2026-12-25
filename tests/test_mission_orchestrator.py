@@ -50,7 +50,7 @@ class MissionOrchestratorTests(unittest.TestCase):
         self.assertEqual([], self.service.ready_tasks("mission-1"))
         self.service.decide_task("mission-1", "task-a", "approve", reviewer_id="owner", note="Reviewed")
         self.assertEqual(["task-b"], self.service.ready_tasks("mission-1"))
-        self.assertEqual("waiting_approval", self.service.runs.get("run-task-a")["state"])
+        self.assertEqual("succeeded", self.service.runs.get("run-task-a")["state"])
 
     def test_mission_rejects_invalid_dag_and_unregistered_agent(self):
         with self.assertRaises(MissionError):
