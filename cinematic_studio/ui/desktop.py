@@ -74,6 +74,8 @@ class StudioWindow:
         ttk.Button(actions, text="Approve", command=lambda: self.review_selected_task("approve")).pack(side="left", padx=3)
         ttk.Button(actions, text="Request Revision", command=lambda: self.review_selected_task("request_revision")).pack(side="left", padx=3)
         ttk.Button(actions, text="Reject", command=lambda: self.review_selected_task("reject")).pack(side="left", padx=3)
+        ttk.Button(actions, text="Cancel Task", command=self.cancel_selected_task).pack(side="left", padx=3)
+        ttk.Button(actions, text="Mark Stale", command=self.mark_selected_task_stale).pack(side="left", padx=3)
         body = ttk.Panedwindow(self.control_tab, orient="horizontal")
         body.pack(fill="both", expand=True)
         left = ttk.Frame(body, padding=4)
@@ -200,6 +202,47 @@ class StudioWindow:
             self.events.put(("control", "Nemotron wave completed. Outputs are awaiting owner review."))
         except Exception as exc:
             self.events.put(("control", f"Dispatch blocked or failed: {exc}"))
+
+
+    def cancel_selected_task(self) -> None:
+        if not self.project or not self.cc_missions.selection() or not self.cc_tasks.selection():
+            self.cc_status.set("Select a mission and task first.")
+            return
+        mission_id = self.cc_missions.selection()[0]
+        task_id = self.cc_tasks.selection()[0].split("::", 1)[-1]
+        if not messagebox.askyesno("Cancel task", f"Cancel queued or review-held task {task_id}?"):
+            return
+        note = simpledialog.askstring("Cancellation note", "Why is this task being cancelled?") or ""
+        if not note.strip():
+            self.cc_status.set("A cancellation note is required.")
+            return
+        try:
+            ControlCenterService(self.project.root).cancel_task(
+                mission_id, task_id, reviewer_id="project-owner", note=note
+            )
+            self.refresh_control_center()
+        except Exception as exc:
+            messagebox.showerror("Task cancellation failed", str(exc))
+
+    def mark_selected_task_stale(self) -> None:
+        if not self.project or not self.cc_missions.selection() or not self.cc_tasks.selection():
+            self.cc_status.set("Select a mission and task first.")
+            return
+        mission_id = self.cc_missions.selection()[0]
+        task_id = self.cc_tasks.selection()[0].split("::", 1)[-1]
+        if not messagebox.askyesno("Invalidate task result", f"Mark approved task {task_id} as stale? Downstream tasks will be blocked."):
+            return
+        reason = simpledialog.askstring("Stale reason", "What changed in the inputs or project?") or ""
+        if not reason.strip():
+            self.cc_status.set("A stale reason is required.")
+            return
+        try:
+            ControlCenterService(self.project.root).mark_task_stale(
+                mission_id, task_id, reviewer_id="project-owner", reason=reason
+            )
+            self.refresh_control_center()
+        except Exception as exc:
+            messagebox.showerror("Stale invalidation failed", str(exc))
 
     def review_selected_task(self, decision: str) -> None:
         if not self.project or not self.cc_missions.selection() or not self.cc_tasks.selection():
