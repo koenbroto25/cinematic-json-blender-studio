@@ -1,6 +1,6 @@
 # TECHNICAL_ARCHITECTURE.md
 # Cinematic JSON Blender Studio — Technical Architecture
-Updated: 2026-12-24
+Updated: 2026-12-25
 Repository: https://github.com/koenbroto25/cinematic-json-blender-studio
 Authoritative branch: `main`
 
@@ -264,3 +264,51 @@ Existing verified artifacts:
 - Provider 1 LLM response: SEMANTIC VALID. Provider 2 LLM response: SEMANTIC INVALID (scene missing frame range). 35 regression tests PASS.
 
 Not proven: complete application functionality (P1-P5), full style system (P4), end-to-end acceptance (P5), fresh-machine packaging (P6). Manual LLM Validation — Claude Multi-Account/Multi-Model (Criterion 14) = PASS per user confirmation. All G0 hardware-dependent checks PASS.
+
+
+## AI Workforce v1 — Kilo Code mediated manual agent workflow
+
+This section is authoritative for initial AI integration and supersedes earlier generic external-LLM/API-adapter wording.
+
+### Model access boundary
+- User invokes Nemotron through Kilo Code inside VS Code. The app does not call Nemotron, NVIDIA NIM, OpenAI-compatible endpoints or model SDKs directly in v1.
+- Kilo Code is a user-operated interface with local workspace access subject to configured permissions. The app prepares task packets; the user submits them and imports responses.
+- Do not reverse-engineer Kilo Code, assume a public extension API, scrape extension state or rely on an undocumented local server.
+- No Docker Desktop, local large-model server, additional heavy runtime or simultaneous model/render workload on target laptop.
+
+### One-agent human-stepped execution
+Project context → task prompt packet → user invokes Kilo Code/Nemotron → raw response import → deterministic validation → manual review → explicit approval → next task.
+
+The first agent is Production Assistant, initially limited to Brief Analyzer. This is one role with separately versioned tasks, not a swarm.
+
+### Evaluation modes
+1. Direct model baseline: user gives Nemotron a controlled prompt via Kilo Code.
+2. Agent-guided run: app-generated Production Assistant packet is submitted through the same Kilo Code/Nemotron setup.
+3. Human evaluation: compare both outputs against source truth, task rubric and validators.
+
+Use identical neutral fixtures. Record raw responses, prompt versions, model label if available, validation, corrections and decision. Mock output is never evidence of a real model run.
+
+### Task contracts and provenance
+Intermediate tasks have focused schemas for brief analysis, visual treatment, storyboard and review. Only Production JSON Builder emits canonical schemas/production.schema.json. Common envelope includes task ID/version, correlation ID, input/source references, structured output, uncertainties, validation notes, status and provenance. Prompt hash covers full instructions, task contract, schema/version, constraints and agent version.
+
+### Approval and state
+- Preserve raw response and checksum; parse and validate before review.
+- Valid output enters REVIEW_REQUIRED, never auto-approved.
+- User decisions: APPROVE, REQUEST_REVISION, REJECT.
+- Upstream edits mark dependent artifacts STALE.
+- Store runs and decisions locally with atomic writes; no database.
+- Statuses: PENDING, READY, RUNNING, RESPONSE_IMPORTED, VALIDATION_FAILED, REVIEW_REQUIRED, APPROVED, REVISION_REQUESTED, REJECTED, STALE, FAILED, CANCELLED.
+
+### Safety
+No generated Python/JavaScript/shell/Blender scripts; no agent shell or arbitrary filesystem tools; no renderer invocation by agent. Source files and model responses are untrusted data. Restrict operations to active project and explicit imports. Preserve originals. No automatic external upload; user chooses what to submit through Kilo Code.
+
+### Implementation sequence
+1. Repair task contracts, prompt hashing and importer.
+2. Move semantic validator from tests into runtime package.
+3. Implement local run history, approval and stale dependency tracking.
+4. Add mock tests and virtual workflow scenarios, clearly labeled simulation.
+5. Test Brief Analyzer manually through Kilo Code/Nemotron.
+6. Compare direct baseline vs agent-guided output.
+7. Expand tasks sequentially; only then design UI or consider orchestration frameworks.
+
+Pydantic AI, LangGraph, OpenBot and smolagents are not mandatory for v1. Prefer the smallest Python implementation that fits the existing app; reconsider a framework only when tests demonstrate a need.
