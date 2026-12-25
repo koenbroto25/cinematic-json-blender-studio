@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from jsonschema import Draft202012Validator
+
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = ROOT / "schemas" / "production"
 
@@ -49,6 +51,25 @@ def get_task_contract(task_id: str, version: str | None = None) -> dict[str, Any
     if len(matches) != 1:
         raise StandardsError(f"Unknown or ambiguous task contract: {task_id} {version or ''}".strip())
     return matches[0]
+
+
+def load_task_schema(task_id: str, version: str | None = None) -> dict[str, Any]:
+    """Load and meta-validate the dedicated output schema for a task contract."""
+    contract = get_task_contract(task_id, version)
+    filename = contract.get("schema_file")
+    if not isinstance(filename, str) or not filename or Path(filename).name != filename:
+        raise StandardsError(f"Task contract has no safe schema_file: {task_id}")
+    path = REGISTRY.parent / "tasks" / filename
+    try:
+        schema = json.loads(path.read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(schema)
+    except (OSError, json.JSONDecodeError, Exception) as exc:
+        if isinstance(exc, StandardsError):
+            raise
+        raise StandardsError(f"Cannot load valid output schema for {task_id}: {exc}") from exc
+    if schema.get("$id") != contract.get("schema_id"):
+        raise StandardsError(f"Task schema ID does not match registry for {task_id}")
+    return schema
 
 
 def load_standards() -> dict[str, Any]:
