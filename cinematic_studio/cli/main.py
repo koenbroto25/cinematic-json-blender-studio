@@ -24,6 +24,7 @@ from cinematic_studio.ai.workflow import AgentRunStore  # noqa: E402
 from cinematic_studio.ai.task_validation import TaskOutputValidator  # noqa: E402
 from cinematic_studio.audio.narration import NarrationRequest, PiperNarrator  # noqa: E402
 from cinematic_studio.audio.gemini_config import GEMINI_TTS_MODELS, GEMINI_TTS_VOICES, get_api_keys, inspect_api_keys, resolve_model, resolve_voice  # noqa: E402
+from cinematic_studio.audio.environment import load_local_environment  # noqa: E402
 from cinematic_studio.audio.gemini_tts import GeminiTTSClient, GeminiTTSError  # noqa: E402
 from cinematic_studio.audio.srt import group_srt_cues, parse_srt  # noqa: E402
 from cinematic_studio.audio.timeline import TimedAudioClip, save_timed_wav  # noqa: E402
@@ -267,6 +268,8 @@ def _gemini_key_by_slot(slot: int):
 
 
 def cmd_list_tts_options(args: argparse.Namespace) -> int:
+    if args.env_file:
+        load_local_environment(args.env_file, override=args.env_override)
     keys, duplicates = inspect_api_keys()
     result = {
         "provider": "Gemini Interactions API",
@@ -282,6 +285,8 @@ def cmd_list_tts_options(args: argparse.Namespace) -> int:
 
 
 def cmd_gemini_narrate(args: argparse.Namespace) -> int:
+    if args.env_file:
+        load_local_environment(args.env_file, override=args.env_override)
     text = Path(args.text_file).read_text(encoding="utf-8")
     selected = _gemini_key_by_slot(args.credential_slot)
     result = GeminiTTSClient().synthesize(
@@ -307,6 +312,8 @@ def cmd_gemini_narrate(args: argparse.Namespace) -> int:
 
 
 def cmd_gemini_voiceover(args: argparse.Namespace) -> int:
+    if args.env_file:
+        load_local_environment(args.env_file, override=args.env_override)
     source = Path(args.srt_file).read_text(encoding="utf-8")
     cues = parse_srt(source)
     groups = group_srt_cues(cues, args.pause_threshold_ms)
@@ -541,6 +548,8 @@ def main() -> None:
 
     # Gemini TTS integrated from CADAS Voice Studio
     p = sub.add_parser("list-tts-options", help="List Gemini TTS models, voices and configured key slot numbers")
+    p.add_argument("--env-file", default=None, help="Explicit local .env file path; values are never printed")
+    p.add_argument("--env-override", action="store_true")
     p.set_defaults(func=cmd_list_tts_options)
 
     p = sub.add_parser("gemini-narrate", help="Generate narration WAV using a selected Gemini model, voice and API-key slot")
@@ -551,6 +560,8 @@ def main() -> None:
     p.add_argument("--style", default=None)
     p.add_argument("--output", required=True)
     p.add_argument("--manifest", default=None)
+    p.add_argument("--env-file", default=None, help="Explicit local .env file path")
+    p.add_argument("--env-override", action="store_true")
     p.set_defaults(func=cmd_gemini_narrate)
 
     p = sub.add_parser("gemini-voiceover", help="Generate SRT-synchronized narration WAV")
@@ -564,6 +575,8 @@ def main() -> None:
     p.add_argument("--max-segments", type=int, default=12)
     p.add_argument("--output", required=True)
     p.add_argument("--manifest", default=None)
+    p.add_argument("--env-file", default=None, help="Explicit local .env file path")
+    p.add_argument("--env-override", action="store_true")
     p.set_defaults(func=cmd_gemini_voiceover)
 
     # local neural narration
