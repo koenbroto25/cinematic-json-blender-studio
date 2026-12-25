@@ -28,8 +28,14 @@ jobs:
       - run: python -m py_compile cinematic_studio/ui/desktop.py cinematic_studio/renderers/orchestrator.py cinematic_studio/ai/nemotron.py cinematic_studio/ai/orchestrator.py cinematic_studio/ai/tool_gateway.py cinematic_studio/assets/catalog.py cinematic_studio/renderers/asset_scene_composer.py cinematic_studio/qa/render_quality.py cinematic_studio/qa/acceptance.py cinematic_studio/ui/control_center.py cinematic_studio/cli/main.py
       - name: R1 Nemotron provider tests
         run: python -m unittest tests/test_nemotron_provider.py -v
-      - name: R2 Mission orchestrator tests
-        run: python -m unittest tests/test_mission_orchestrator.py -v
+      - name: R2 DAG scheduling and approval test
+        run: python -m unittest tests/test_mission_orchestrator.py -k dag_dispatch -v
+      - name: R2 invalid DAG and agent rejection test
+        run: python -m unittest tests/test_mission_orchestrator.py -k mission_rejects -v
+      - name: R2 no-provider fail-closed test
+        run: python -m unittest tests/test_mission_orchestrator.py -k provider_absence -v
+      - name: R2 external context approval test
+        run: python -m unittest tests/test_mission_orchestrator.py -k task_context -v
       - name: R3-R4 ToolGateway and Asset Studio tests
         run: python -m unittest tests/test_tool_gateway.py tests/test_asset_catalog.py -v
       - name: R5-R6 Blender Scene Composer and Visual QA tests
@@ -66,8 +72,14 @@ jobs:
       - run: python -m py_compile cinematic_studio/ui/desktop.py cinematic_studio/renderers/orchestrator.py cinematic_studio/ai/nemotron.py cinematic_studio/ai/orchestrator.py cinematic_studio/ai/tool_gateway.py cinematic_studio/assets/catalog.py cinematic_studio/renderers/asset_scene_composer.py cinematic_studio/qa/render_quality.py cinematic_studio/qa/acceptance.py cinematic_studio/ui/control_center.py cinematic_studio/cli/main.py
       - name: R1 Nemotron provider tests
         run: python -m unittest tests/test_nemotron_provider.py -v
-      - name: R2 Mission orchestrator tests
-        run: python -m unittest tests/test_mission_orchestrator.py -v
+      - name: R2 DAG scheduling and approval test
+        run: python -m unittest tests/test_mission_orchestrator.py -k dag_dispatch -v
+      - name: R2 invalid DAG and agent rejection test
+        run: python -m unittest tests/test_mission_orchestrator.py -k mission_rejects -v
+      - name: R2 no-provider fail-closed test
+        run: python -m unittest tests/test_mission_orchestrator.py -k provider_absence -v
+      - name: R2 external context approval test
+        run: python -m unittest tests/test_mission_orchestrator.py -k task_context -v
       - name: R3-R4 ToolGateway and Asset Studio tests
         run: python -m unittest tests/test_tool_gateway.py tests/test_asset_catalog.py -v
       - name: R5-R6 Blender Scene Composer and Visual QA tests
