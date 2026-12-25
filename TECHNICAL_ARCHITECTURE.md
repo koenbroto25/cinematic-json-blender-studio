@@ -119,6 +119,18 @@ Owner-only actions remain protected: credential entry, deletion of user source/a
 
 No unrestricted shell tool is exposed to agents. The application may run fixed, registered executable commands through a process supervisor with explicit argv, working directory, environment allowlist, timeout, resource caps, cancellation and complete logs. Never construct commands by concatenating model text.
 
+### R0 implementation baseline — 2026-12-25 (PARTIAL)
+
+The initial R0 contract layer is now present in the repository:
+- `schemas/agents/agent-contracts.v1.json` defines 16 contracts: agent registry, task envelope, task DAG, ToolGateway request/result, agent run state, scoped patch artifact, evidence report, Nemotron model registry/profile and inference request/response, asset metadata/install result/project asset manifest, and declarative Blender scene data.
+- `schemas/agents/agent-registry.v1.json` registers 14 specialist roles, matching the 14 architecture roles defined above.
+- `cinematic_studio/ai/agent_contracts.py` provides schema meta-validation and semantic checks for DAG integrity, agent operation allowlists, safe relative paths, license evidence, scene references and animation frame ranges. It rejects executable and raw-secret fields in relevant agent/provider payloads.
+- `tests/test_agent_contracts.py` exercises the contract and semantic safeguards.
+
+Evidence: implementation commit [f4e139b](https://github.com/koenbroto25/cinematic-json-blender-studio/commit/f4e139b1923208eb1697bfab7a6ead777c99739b); CI run [51807573377](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51807573377) passed all 3 jobs, including 201 contract tests on Linux and 201 on Windows plus SVG/FFmpeg smoke.
+
+This is a **contract baseline, not a running multi-agent architecture**. The current repository still has no Nemotron API provider, live inference, scheduler, scoped patch executor, full authorization/permission-tier runtime, state-transition engine, patch review/rollback service, concurrent-write lock service, Asset Studio, asset installer, or asset-driven Blender scene composer. The state, patch, install and evidence contracts define boundaries for those implementations; they do not implement the services. Explicit ToolGateway permission tiers, compatibility/version registration tests, and a concurrent-write conflict fixture remain open R0 work.
+
 ### G. Asset Studio architecture
 Asset Studio is a first-class native application service and UI, not a folder of downloadable models.
 

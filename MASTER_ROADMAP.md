@@ -207,6 +207,27 @@ The existing W0–W7 evidence remains valid for the components it explicitly tes
 - Deliver architecture decisions and test fixtures before implementation.
 - Exit: all contracts versioned; compatibility and security decisions reviewed; no conflict with existing Production JSON or approval gates.
 
+
+
+### R0 implementation checkpoint — 2026-12-25 (PARTIAL)
+Implemented and committed:
+- Versioned agent contract bundle with 16 contract definitions covering the agent registry, task envelope/DAG, ToolGateway request/result, run state, scoped patch artifact, evidence report, Nemotron model/profile and inference payloads, asset metadata/install/project manifest, and declarative Blender scene/animation data.
+- A 14-role specialist registry aligned with the architecture roles.
+- `AgentContractValidator` with Draft 2020-12 meta-validation, fail-closed unknown contract handling, DAG duplicate/missing/cycle checks, role-to-operation checks, safe relative path checks, verified-license evidence checks, scene reference/timeline checks, and recursive executable/secret-field rejection.
+- Automated coverage added to the existing Linux and Windows contract test jobs.
+
+Evidence:
+- Implementation commit: [f4e139b](https://github.com/koenbroto25/cinematic-json-blender-studio/commit/f4e139b1923208eb1697bfab7a6ead777c99739b).
+- CI run: [51807573377](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51807573377) — production-contract PASS (201 tests on Linux), windows-contract PASS (201 tests on Windows), SVG/FFmpeg smoke PASS (3/3 jobs).
+
+Status: **R0 implementation baseline PASS; R0 phase remains IN_PROGRESS.** These results prove schema and contract behavior only; they do not prove the Nemotron provider, multi-agent execution runtime, Asset Studio, Blender scene execution, or visual acceptance.
+
+Remaining R0 exit gates:
+- Complete and test an explicit permission-tier matrix and runtime authorization enforcement for every ToolGateway operation.
+- Implement and test allowed/denied state transitions, durable transition history, and owner-review rules (the current run-state contract is a schema, not a transition engine).
+- Add schema-version uniqueness/registration and additive backward-compatibility tests, including unchanged legacy Production JSON fixtures.
+- Add scoped patch review/rollback behavior and a concurrent-write/file-lock conflict test.
+- Complete the cross-document architecture/security review and record decisions. R1 live Nemotron endpoint checks are separate and remain blocked on approved credential/configuration; no live call was made in this R0 slice.
 **R1 — Nemotron provider and inference proof**
 - Implement NIM API adapter and protected credential storage.
 - Add model availability/capability probe, structured-output checks, tool-call checks, timeout, retry, rate-limit and usage accounting.

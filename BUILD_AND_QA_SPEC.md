@@ -75,6 +75,22 @@ R0 tests:
 - Task DAG rejects cycles, missing dependencies and invalid state transitions.
 - Concurrent-write conflict fixture proves two tasks cannot apply to the same path simultaneously.
 
+R0 implementation evidence — 2026-12-25 (PARTIAL):
+- Added 16 versioned JSON Schema contract definitions and a 14-role specialist registry.
+- Added `AgentContractValidator` checks for contract meta-schema validity, unknown-contract rejection, task DAG duplicate/missing/cycle rejection, agent-operation allowlists, safe relative paths, verified-license evidence, Blender scene references and animation frame ranges, and executable/raw-secret field rejection.
+- Added regression tests and wired them into both Linux and Windows contract jobs.
+- [CI run 51807573377](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51807573377): **3/3 jobs PASS**. Production contract: 201 tests on Linux; Windows contract: 201 tests; SVG/FFmpeg smoke: PASS.
+- Implementation commit: [f4e139b](https://github.com/koenbroto25/cinematic-json-blender-studio/commit/f4e139b1923208eb1697bfab7a6ead777c99739b).
+
+R0 is **PARTIAL / IN_PROGRESS**, not phase-complete. Still required before R0 exit:
+- Explicit permission-tier matrix and runtime authorization enforcement for every ToolGateway operation.
+- Run-state transition engine and tests for permitted/forbidden transitions, approvals, cancellation and stale dependencies.
+- Unique contract/version registration and additive backward-compatibility tests; preserve and test legacy Production JSON fixtures.
+- Scoped patch review/rollback implementation and a concurrent-write/file-lock conflict fixture.
+- Cross-document architecture/security review and decision record.
+
+Scope of this CI evidence: schemas, contract validation and the existing SVG/FFmpeg smoke path only. It does not test a live Nemotron endpoint, real model tool calling, agent orchestration/patch execution, asset download/install, Blender scene import/render, or human visual acceptance. Do not treat mocked/schema tests as proof of those features.
+
 R0 exit: architecture decisions, schemas, examples, compatibility rules, and security boundaries are reviewed and committed; no runtime feature is marked complete merely because a schema exists.
 
 ## 0.6 R1 — Nemotron provider and inference proof: build gates
