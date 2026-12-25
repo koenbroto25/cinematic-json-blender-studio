@@ -125,8 +125,8 @@ The following R0 implementation is present on `main`:
 - `schemas/agents/agent-contracts.v1.json`: 17 contract definitions, including task/ToolGateway/run-state, permission, patch/evidence, model/inference, asset lifecycle and declarative Blender scene data.
 - `schemas/agents/agent-registry.v1.json`: 14 specialist roles.
 - `schemas/agents/permission-policy.v1.json`: complete 14-operation matrix mapping operation to permission tier and permitted role, including owner-grant requirements.
-- `cinematic_studio/ai/agent_contracts.py`: meta-schema and semantic validation; role/policy consistency; operation authorization; explicit owner grant; task-authorized path confinement; DAG and scene/asset validation; executable/raw-secret rejection.
-- `cinematic_studio/ai/run_state.py`: durable run-state transition store and `WorkspaceFileLockManager` with atomic same-path collision prevention.
+- `cinematic_studio/ai/agent_contracts.py`: `AgentContractValidator` provides meta-schema and semantic validation; role/policy consistency; operation authorization; explicit owner grant; task-authorized path confinement; DAG and scene/asset validation; executable/raw-secret rejection.
+- `cinematic_studio/ai/run_state.py`: `AgentRunStateStore` provides durable run-state transitions and owner review gates; `WorkspaceFileLockManager` provides atomic same-path collision prevention.
 - Tests cover invalid transitions, owner approval, same-path concurrent lock contention, independent path locks, safe path boundaries and unchanged legacy Production JSON fixtures.
 
 Evidence: [R0 implementation commit](https://github.com/koenbroto25/cinematic-json-blender-studio/commit/7b91cd38b8af75ba400af0b27a924c7a77986103); [CI run 51808893536](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51808893536) passed 3/3 jobs, with 211 production-contract tests on Linux, 211 on Windows, and SVG/FFmpeg smoke PASS.
