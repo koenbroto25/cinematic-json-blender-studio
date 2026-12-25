@@ -45,6 +45,7 @@ class AssetSceneComposerTests(unittest.TestCase):
             "objects": [
                 {"object_id": "env-object", "kind": "asset", "asset_id": "environment-1",
                  "transform": {"location": [0,0,0], "rotation": [0,0,0], "scale": [1,1,1]}},
+                {"object_id": "camera-1", "kind": "camera", "transform": {"location": [7,-10,6], "rotation": [0,0,0], "scale": [1,1,1]}},
                 {"object_id": "hero", "kind": "primitive", "primitive": "cube",
                  "transform": {"location": [0,0,1], "rotation": [0,0,0], "scale": [1,1,1]}},
             ],
