@@ -27,6 +27,9 @@ class PolyHavenProvider:
     USER_AGENT = "CinematicJSONBlenderStudio/0.1 (asset-browser)"
     ALLOWED_DOWNLOAD_SUFFIXES = (".polyhaven.org", ".polyhaven.com")
     FORMAT_PREFERENCE = ("blend", "gltf", "fbx")
+    RESTRICTED_ASSET_TERMS = ("weapon", "firearm", "gun", "knife", "sword", "ammunition",
+                              "explosive", "grenade", "pepper spray", "mace", "drug", "cannabis",
+                              "alcohol", "tobacco", "vape")
 
     def __init__(self, catalog: AssetCatalog, *, opener: Any = None,
                  timeout_seconds: int = 25, max_download_bytes: int = 500 * 1024 * 1024):
@@ -62,6 +65,11 @@ class PolyHavenProvider:
             raise PolyHavenError("Poly Haven response shape is invalid")
         return payload.get("data", payload)
 
+    @classmethod
+    def _is_restricted(cls, *values: Any) -> bool:
+        text = " ".join(str(value) for value in values if value is not None).casefold()
+        return any(term in text for term in cls.RESTRICTED_ASSET_TERMS)
+
     @staticmethod
     def _asset_id(value: str) -> str:
         if not isinstance(value, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{1,79}", value):
@@ -90,6 +98,9 @@ class PolyHavenProvider:
                 continue
             asset_id = item.get("id") or item.get("slug")
             if not isinstance(asset_id, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{1,79}", asset_id):
+                continue
+            tags = item.get("tags", [])
+            if self._is_restricted(item.get("name"), item.get("title"), item.get("category"), tags):
                 continue
             results.append({
                 "asset_id": asset_id, "title": str(item.get("name") or item.get("title") or asset_id),
@@ -148,6 +159,8 @@ class PolyHavenProvider:
         if resolution not in {"1k", "2k", "4k", "8k"}:
             raise PolyHavenError("Unsupported asset resolution")
         info = self._json("/v2/info/" + urllib.parse.quote(asset_id, safe=""))
+        if self._is_restricted(info.get("name"), info.get("category"), info.get("tags", [])):
+            raise PolyHavenError("This asset category is not available in the asset browser")
         files = self._json("/v2/files/" + urllib.parse.quote(asset_id, safe=""))
         fmt, main, selected = self._select_model_file(files, resolution)
         planned = []
