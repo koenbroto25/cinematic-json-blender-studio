@@ -617,3 +617,18 @@ Not performed: live Gemini TTS API call (no local API key), human visual/audio r
 - GitHub contract CI does not prove a full local test discovery run or actual Blender rendering.
 - Operator-reported workstation results are useful evidence but must remain attributed as local results until independently reproduced.
 - Overall product status remains NOT COMPLETE; no deployment, release or pilot is authorized by this QA record.
+
+## Post-sync Windows regression confirmation — 2026-12-25
+
+Environment: user-operated Windows workstation at repository commit `9f7adc4fc3a709232711af29cfa5559d879286c1`, with local HEAD equal to `origin/main`.
+
+| Command | Result |
+|---|---|
+| `python -m unittest discover -s tests -p "test_*.py"` | **194 tests, OK, 1 skipped** (28.747 s) |
+| `python tests/e2e/test_e2e.py` | **9 tests, OK** (20.882 s) |
+
+E2E coverage reported PASS for Blender EEVEE render, FFmpeg composition, frame/FPS/resolution consistency, path traversal protection, project creation/source import/SHA-256, prompt/schema validation, security validation, style-profile integration and SVG/Inkscape rendering.
+
+A `ResourceWarning` for an HTTP 429 fixture was printed during unit discovery; the test process still exited successfully. This does not demonstrate a live Gemini API call. One test remains skipped; the prior environment limitation around symlink creation is still the recorded explanation unless separately retested.
+
+The pre-existing untracked `brief-analysis-response.json` was left untouched. This evidence is operator-reported local execution, not hosted CI. Product acceptance remains open for full source-to-final orchestration, full desktop workflow, live Gemini TTS and listening review, human visual review, production Cycles benchmark, clean-machine packaging and owner release approval.
