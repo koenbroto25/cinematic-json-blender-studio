@@ -24,10 +24,11 @@ class RandomGeminiCredentialSelectionTests(unittest.TestCase):
 
     def test_selection_is_per_call_and_uses_secure_random_choice(self):
         env = {"GOOGLE_API_KEY_1": "key-a", "GOOGLE_API_KEY_2": "key-b"}
-        with patch("cinematic_studio.audio.gemini_config.secrets.choice", side_effect=lambda items: items.pop(0)) as choose:
+        selected_indices = iter((0, 1))
+        with patch("cinematic_studio.audio.gemini_config.secrets.choice", side_effect=lambda items: items[next(selected_indices)]) as choose:
             first = select_random_api_key(env)
             second = select_random_api_key(env)
-        self.assertEqual((first.slot, second.slot), (1, 1))
+        self.assertEqual((first.slot, second.slot), (1, 2))
         self.assertEqual(choose.call_count, 2)
 
     def test_empty_configuration_fails_closed(self):
