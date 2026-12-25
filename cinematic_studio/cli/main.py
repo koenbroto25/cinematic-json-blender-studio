@@ -30,6 +30,7 @@ from cinematic_studio.audio.srt import group_srt_cues, parse_srt  # noqa: E402
 from cinematic_studio.audio.timeline import TimedAudioClip, save_timed_wav  # noqa: E402
 from cinematic_studio.ai.standards import get_task_contract, load_task_schema, load_standards  # noqa: E402
 from cinematic_studio.renderers.blender_worker import BlenderWorker, BlenderJob  # noqa: E402
+from cinematic_studio.renderers.compiler import compile_production  # noqa: E402
 from cinematic_studio.renderers.svg_renderer import SVGRenderer, SVGFrame  # noqa: E402
 from cinematic_studio.timeline import Timeline, Scene, Shot  # noqa: E402
 from cinematic_studio.timeline.composer import Composer  # noqa: E402
@@ -71,6 +72,28 @@ def cmd_validate(args: argparse.Namespace) -> int:
     result = contract.load_and_validate(path)
     print(json.dumps(result, indent=2))
     return 0 if result["valid"] else 1
+
+
+def cmd_compile_production(args: argparse.Namespace) -> int:
+    """Compile a validated Production JSON document to a renderer-neutral plan."""
+    try:
+        data = json.loads(Path(args.file).read_text(encoding="utf-8"))
+        plan = compile_production(data, require_approval=not args.preview)
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        print(json.dumps({"compiled": False, "error": str(exc)}, ensure_ascii=False, indent=2))
+        return 2
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(plan.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps({
+        "compiled": True,
+        "preview_only": bool(args.preview),
+        "output": str(output),
+        "source_hash": plan.source_hash,
+        "scene_count": len(plan.scenes),
+        "shot_count": sum(len(scene.shots) for scene in plan.scenes),
+    }, ensure_ascii=False, indent=2))
+    return 0
 
 
 def cmd_validate_task_output(args: argparse.Namespace) -> int:
@@ -530,6 +553,13 @@ def main() -> None:
     p = sub.add_parser("validate", help="Validate production JSON")
     p.add_argument("--file", required=True)
     p.set_defaults(func=cmd_validate)
+
+    # Compile a validated production manifest into a deterministic render plan
+    p = sub.add_parser("compile-production", help="Compile Production JSON to a renderer-neutral plan")
+    p.add_argument("--file", required=True, help="Production JSON input")
+    p.add_argument("--output", required=True, help="Render plan JSON output")
+    p.add_argument("--preview", action="store_true", help="Allow unapproved data for inspection only; never renders")
+    p.set_defaults(func=cmd_compile_production)
 
     # validate intermediate visual-production task output
     p = sub.add_parser("validate-task-output", help="Validate a registered visual-production task result")
