@@ -14,6 +14,7 @@ from cinematic_studio.ai.standards import (
     load_standards,
     load_task_contracts,
     get_task_contract,
+    load_task_schema,
     render_standard_layers,
 )
 
@@ -42,6 +43,19 @@ class ProductionStandardsTests(unittest.TestCase):
             get_task_contract("SCENE_SPECIFICATION", "9.9.9")
         with self.assertRaises(StandardsError):
             get_task_contract("UNKNOWN_TASK")
+
+    def test_all_registered_tasks_have_valid_dedicated_output_schemas(self):
+        from jsonschema import Draft202012Validator
+
+        for task in load_task_contracts()["tasks"]:
+            schema = load_task_schema(task["id"], task["version"])
+            Draft202012Validator.check_schema(schema)
+            self.assertEqual(task["schema_id"], schema["$id"])
+            self.assertFalse(schema.get("additionalProperties", True))
+
+    def test_task_schema_lookup_rejects_unknown_task(self):
+        with self.assertRaises(StandardsError):
+            load_task_schema("NOT_A_TASK")
 
     def test_registry_has_eight_unique_styles(self):
         styles = load_standards()["styles"]["profiles"]
