@@ -241,7 +241,7 @@ def render_approved_production(
         "frame_count": last - first + 1,
         "render": {"blender": blender_result, "svg_base": svg_base_result, "svg_overlay": svg_overlay_result},
         "composite": compose_result, "audio": audio_result,
-        "human_visual_review": "PENDING", "human_audio_review": "PENDING" if audio_result["status"] != "not_requested" else "NOT_APPLICABLE",
+        "human_visual_review": "PENDING", "human_audio_review": "APPROVED_PER_MANIFEST" if audio_result["status"] != "not_requested" else "NOT_APPLICABLE",
         "release_approval": "NOT_APPROVED",
     }
     manifest = output_video.with_suffix(".render-manifest.json")

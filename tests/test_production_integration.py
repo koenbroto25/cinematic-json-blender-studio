@@ -78,6 +78,50 @@ class ProductionIntegrationTests(unittest.TestCase):
             self.assertTrue(Path(report["manifest"]).is_file())
 
 
+
+    def test_muxes_reviewed_wav_only_after_manifest_audio_approval(self):
+        data = self.mixed_fixture()
+        data["audio"] = {
+            "narration": [], "music_beds": [], "sound_effects": [],
+            "mix": {"sample_rate": 48000, "channels": 2,
+                    "loudness_target_lufs": -16, "true_peak_limit_dbtp": -1}
+        }
+        data["approval"]["audio_approved"] = True
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            audio = root / "reviewed.wav"
+            audio.write_bytes(b"reviewed-audio")
+            worker = Mock()
+            def fake_blender_render(job, script, shot_dir):
+                paths = []
+                for n in range(job.frame_start, job.frame_end + 1):
+                    frame = Path(shot_dir) / f"frame_{n:04d}.png"
+                    frame.write_bytes(b"\x89PNG\r\n\x1a\n" + b"fake")
+                    paths.append(str(frame))
+                return {"status": "success", "frames": paths}
+            worker.render.side_effect = fake_blender_render
+            svg = Mock()
+            def fake_svg_render(frames, output_dir):
+                output_dir = Path(output_dir)
+                output_dir.mkdir(parents=True, exist_ok=True)
+                for frame in frames:
+                    (output_dir / f"frame_{frame.index:04d}.png").write_bytes(b"png")
+                return {"status": "success", "frame_count": len(frames)}
+            svg.render_sequence.side_effect = fake_svg_render
+            pipeline = Mock()
+            def compose(*args, **kwargs):
+                Path(args[3]).write_bytes(b"video-only")
+                return {"status": "success", "frame_count": kwargs["frame_count"]}
+            pipeline.compose_layers.side_effect = compose
+            pipeline.mux_audio.return_value = {"status": "success", "output": str(root / "final.mp4")}
+            report = render_approved_production(
+                data, root / "frames", root / "final.mp4",
+                blender_worker=worker, svg_renderer=svg, pipeline=pipeline, audio_path=audio,
+            )
+            pipeline.mux_audio.assert_called_once()
+            self.assertEqual("APPROVED_PER_MANIFEST", report["human_audio_review"])
+            self.assertEqual("success", report["audio"]["status"])
+
     def test_audio_render_preflight_requires_reviewed_wav_before_render(self):
         data = self.mixed_fixture()
         data["audio"] = {
