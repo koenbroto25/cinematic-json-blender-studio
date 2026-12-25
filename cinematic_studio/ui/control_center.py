@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 import os
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -10,6 +12,7 @@ from cinematic_studio.ai.agent_contracts import AgentContractValidator
 from cinematic_studio.ai.nemotron import NemotronConfig, NemotronProvider
 from cinematic_studio.ai.orchestrator import MissionOrchestrator
 from cinematic_studio.assets.catalog import AssetCatalog
+from cinematic_studio.ai.tool_gateway import ToolGateway
 
 
 class ControlCenterError(RuntimeError):
@@ -69,6 +72,34 @@ class ControlCenterService:
             return json.loads(target.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
             raise ControlCenterError("Patch proposal JSON is invalid") from exc
+
+
+    def _patch_lifecycle_request(self, patch_id: str, operation: str, reviewer_id: str) -> dict[str, Any]:
+        proposal = self.read_patch_proposal(f"{patch_id}.json")
+        artifact = proposal["artifact"]
+        target_path = artifact["files"][0]["path"]
+        grant_id = "desktop-owner-" + uuid.uuid4().hex
+        approved_at = datetime.now(timezone.utc).isoformat()
+        gateway = ToolGateway(self.root, contracts=self.contracts,
+                              approval_verifier=lambda grant: grant.get("grant_id") == grant_id)
+        request = {
+            "request_id": operation.replace(".", "-") + "-" + uuid.uuid4().hex,
+            "correlation_id": artifact["mission_id"], "agent_id": "python_engineer",
+            "operation": operation,
+            "workspace_scope": {"workspace_id": self.project_id,
+                                "relative_paths": [target_path], "authorized_paths": [target_path]},
+            "arguments": {"patch_id": patch_id}, "requested_at": approved_at,
+            "authorization": {"principal_type": "agent", "owner_approved": True,
+                              "grant_id": grant_id, "approved_by": reviewer_id,
+                              "approved_at": approved_at},
+        }
+        return gateway.execute(request)
+
+    def apply_patch(self, patch_id: str, *, reviewer_id: str) -> dict[str, Any]:
+        return self._patch_lifecycle_request(patch_id, "patch.apply", reviewer_id)
+
+    def rollback_patch(self, patch_id: str, *, reviewer_id: str) -> dict[str, Any]:
+        return self._patch_lifecycle_request(patch_id, "patch.rollback", reviewer_id)
 
     def snapshot(self) -> dict[str, Any]:
         missions = []
