@@ -24,7 +24,7 @@ class LoudnessMeasurementTests(unittest.TestCase):
             with patch("cinematic_studio.ffmpeg.subprocess.run", return_value=Result()) as run:
                 result = FFmpegPipeline().measure_loudness(source, -16.0, -1.0)
             command = run.call_args.args[0]
-            self.assertIn("loudnorm=I=-16.0:TP=-1.0", command)
+            self.assertTrue(any(arg.startswith("loudnorm=I=-16.0:TP=-1.0:LRA=") for arg in command))
             self.assertEqual(result["integrated_lufs"], -16.4)
             self.assertEqual(result["true_peak_dbtp"], -1.2)
             self.assertTrue(result["within_target"])
