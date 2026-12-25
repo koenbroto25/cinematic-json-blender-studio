@@ -128,7 +128,7 @@ class AgentRunStoreTests(unittest.TestCase):
         )
         self.assertEqual(parent["run_id"], child["parent_run_id"])
         self.assertEqual(1, child["revision_number"])
-        self.assertEqual(parent["raw_response_sha256"], child["parent_response_sha256"])
+        self.assertEqual(parent_before["raw_response_sha256"], child["parent_response_sha256"])
         self.assertEqual(parent_before, self.store.get(parent["run_id"]))
         self.assertEqual("READY", child["status"])
         self.assertEqual("Add missing visual context", child["revision_note"])
