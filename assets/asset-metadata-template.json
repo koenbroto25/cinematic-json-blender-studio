@@ -1,0 +1,30 @@
+{
+  "asset_id": "starter-environment-01",
+  "version": "1.0.0",
+  "category": "environment",
+  "title": "Replace with a descriptive asset title",
+  "source_url": "https://example.invalid/source",
+  "license": {
+    "status": "unknown",
+    "identifier": null,
+    "url": null,
+    "evidence_ref": null,
+    "attribution_text": null
+  },
+  "files": [
+    {
+      "filename": "replace-with-actual-file.glb",
+      "format": "glb",
+      "size_bytes": 1,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "blender_compatibility": {
+    "minimum_version": "4.2",
+    "maximum_version": null,
+    "tested_versions": []
+  },
+  "dependencies": [],
+  "tags": [],
+  "installed_status": "catalogued"
+}
