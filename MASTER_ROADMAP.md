@@ -322,3 +322,29 @@ This workstream is now an explicit prerequisite for expanding the AI Workforce b
 - The previous Brief Analyzer's valid model response was imported and placed in REVIEW_REQUIRED with zero schema errors. A subsequent human REQUEST_REVISION was recorded. Nemotron produced a revised response, but its field structure differed from the current strict Brief Analyzer contract; therefore the revised output is NOT ACCEPTED and must be re-prompted/reformatted against the active task schema.
 - Current implementation limitation remains: revision decisions are recorded, but the CLI/store do not yet create a linked revision child run or automatically carry forward the parent prompt, response and human note. Do not treat a manual second Kilo Code response as a completed revision lifecycle.
 - The laptop has previously been observed at commit `945122a25d242087e4062202e5040a533b90dbc7`; after these commits, synchronize from `main` before any further local implementation/model testing.
+
+
+## 17. Prompt standards implementation progress — 2026-12-25
+
+Latest implementation batch is on `main` (current head recorded separately after this update).
+
+### Implemented in this batch
+- [x] Added versioned machine-readable Universal Production Constitution registry: `schemas/production/universal-constitution.v1.json`.
+- [x] Added production-type registry: `schemas/production/production-types.v1.json`.
+- [x] Added technical output-format registry: `schemas/production/output-formats.v1.json` (16:9 landscape, 9:16 portrait, 1:1 square).
+- [x] Added all eight versioned style prompt profiles and compatibility metadata: `schemas/production/style-prompt-registry.v1.json`.
+- [x] Added runtime loader, compatibility guard, deterministic ordered-layer composer and auditable text renderer: `cinematic_studio/ai/standards.py`.
+- [x] Exposed layered composition through `PromptComposer.compose_layered_packet` and `to_layered_text`; legacy Brief Analyzer path remains backward-compatible.
+- [x] Added immutable revision child-run creation to `AgentRunStore.create_revision_run`; parent response and decision remain unchanged.
+- [x] Added automated tests for all eight profiles, output-format metadata, compatible combinations, incompatible-combination rejection, hash sensitivity, rendered prompt layers, and revision lineage.
+
+### Verification status
+- [ ] Local Python test execution on the laptop: NOT RUN after these commits; laptop sync is intentionally deferred until this implementation batch is ready.
+- [ ] GitHub Actions CI for the latest implementation commit: NOT DETECTED in the available commit workflow-run/status queries. This is NOT PASS and must be resolved before calling the batch accepted.
+- [ ] Real Nemotron/Kilo Code execution for each style/format: NOT RUN.
+- [ ] Visual review of style outputs: NOT RUN.
+- [ ] CLI revision command and end-to-end revision import/approval flow: NOT IMPLEMENTED; store primitive exists, CLI exposure remains.
+- [ ] Style/format-specific task schemas and a complete fixture matrix: PARTIAL; registry and compatibility-level tests exist, but task-specific output schemas and real model evaluation fixtures remain.
+- [ ] Integration of selected format/profile into the normal project configuration and renderer pipeline: NOT IMPLEMENTED; the new composer is currently an explicit API, not yet a mandatory production workflow gate.
+
+Do not mark PS1–PS7 complete based on this batch. The next work must add task schemas and a full prompt/format fixture matrix, expose revision through CLI, integrate the selected production type/style/format with project manifests, then run full local and CI regressions. All unrun tests remain NOT RUN.
