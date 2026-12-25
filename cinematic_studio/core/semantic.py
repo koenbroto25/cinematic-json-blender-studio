@@ -53,6 +53,7 @@ class SemanticValidator:
         self._validate_frame_ranges()
         self._validate_approval_and_facts()
         self._validate_timebase()
+        self._validate_audio()
         return self.errors
 
     def is_valid(self) -> bool:
@@ -168,6 +169,43 @@ class SemanticValidator:
             if fact.get("verification") == "unresolved":
                 self._require(not facts_approved, f"Fact '{fact.get('id')}' is unresolved but facts_approved is true")
                 self._require(not storyboard_approved, f"Fact '{fact.get('id')}' is unresolved but storyboard_approved is true")
+
+    def _validate_audio(self) -> None:
+        audio = self.data.get("audio")
+        if audio is None:
+            return
+        if not isinstance(audio, dict):
+            self._error("Audio must be an object")
+            return
+        output = self.data.get("output", {})
+        start = output.get("frame_start") if isinstance(output, dict) else None
+        end = output.get("frame_end") if isinstance(output, dict) else None
+        asset_ids = {item.get("id") for item in self.data.get("assets", []) if isinstance(item, dict)}
+        cue_ids: list[Any] = []
+        for group in ("narration", "music_beds", "sound_effects"):
+            for index, cue in enumerate(audio.get(group, [])):
+                if not isinstance(cue, dict):
+                    self._error(f"audio.{group}[{index}] must be an object")
+                    continue
+                cue_id = cue.get("id")
+                if cue_id is not None:
+                    cue_ids.append(cue_id)
+                asset_id = cue.get("asset_id")
+                self._require(asset_id in asset_ids, f"Audio cue '{cue_id}' references unknown asset_id '{asset_id}'")
+                cue_start = cue.get("start_frame", cue.get("frame"))
+                cue_end = cue.get("end_frame", cue.get("frame"))
+                self._require(_is_int(cue_start) and _is_int(cue_end), f"Audio cue '{cue_id}' frame positions must be integers")
+                if _is_int(cue_start) and _is_int(cue_end):
+                    self._require(cue_start <= cue_end, f"Audio cue '{cue_id}' start frame exceeds end frame")
+                    if _is_int(start) and _is_int(end):
+                        self._require(cue_start >= start and cue_end <= end, f"Audio cue '{cue_id}' falls outside output frame range")
+        self._require(len(cue_ids) == len(set(cue_ids)), "Duplicate audio cue IDs")
+        approval = self.data.get("approval", {})
+        audio_approved = approval.get("audio_approved", False) if isinstance(approval, dict) else False
+        for group in ("narration", "music_beds", "sound_effects"):
+            for cue in audio.get(group, []):
+                if isinstance(cue, dict) and cue.get("approval_status") != "APPROVED":
+                    self._require(not audio_approved, f"Audio cue '{cue.get('id')}' is not approved but audio_approved is true")
 
     def _validate_timebase(self) -> None:
         output = self.data.get("output", {})
