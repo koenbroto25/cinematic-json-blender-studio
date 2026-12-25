@@ -1,0 +1,97 @@
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+import uuid
+from pathlib import Path
+from unittest.mock import patch
+
+from cinematic_studio.renderers.orchestrator import (
+    OrchestrationError, ProductionOrchestrator,
+)
+
+
+class ProductionOrchestratorTests(unittest.TestCase):
+    def test_persists_successful_job_and_output_provenance(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "production.json"
+            source.write_text('{"approval":{"facts_approved":true}}', encoding="utf-8")
+            output = root / "out.mp4"
+
+            def fake_render(production, frames_dir, staged_output, **kwargs):
+                staged_output.parent.mkdir(parents=True, exist_ok=True)
+                staged_output.write_bytes(b"mp4")
+                staged_output.with_suffix(".render-manifest.json").write_text(
+                    json.dumps({"status": "success"}), encoding="utf-8"
+                )
+                return {"status": "success", "frame_count": 1}
+
+            with patch("cinematic_studio.renderers.orchestrator.compile_production") as compile_plan, patch(
+                "cinematic_studio.renderers.orchestrator.render_approved_production", side_effect=fake_render
+            ):
+                compile_plan.return_value.scenes = []
+                state = ProductionOrchestrator(root / "workspace").run(
+                    source, output, job_id=str(uuid.uuid4())
+                )
+            self.assertEqual("SUCCEEDED", state["status"])
+            self.assertEqual(b"mp4", output.read_bytes())
+            self.assertEqual("OUTPUT_PROMOTED", state["checkpoint"])
+            self.assertTrue(state["output_sha256"])
+
+    def test_failed_job_can_retry_in_a_fresh_attempt(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "production.json"
+            source.write_text("{}", encoding="utf-8")
+            output = root / "out.mp4"
+            job_id = str(uuid.uuid4())
+            calls = {"count": 0}
+
+            def fake_render(*args, **kwargs):
+                calls["count"] += 1
+                if calls["count"] == 1:
+                    raise RuntimeError("simulated renderer failure")
+                args[2].write_bytes(b"recovered")
+                return {"status": "success"}
+
+            with patch("cinematic_studio.renderers.orchestrator.compile_production") as compile_plan, patch(
+                "cinematic_studio.renderers.orchestrator.render_approved_production", side_effect=fake_render
+            ):
+                compile_plan.return_value.scenes = []
+                runner = ProductionOrchestrator(root / "workspace")
+                with self.assertRaisesRegex(RuntimeError, "simulated"):
+                    runner.run(source, output, job_id=job_id)
+                state = runner.run(source, output, job_id=job_id, resume=True)
+            self.assertEqual("SUCCEEDED", state["status"])
+            self.assertEqual(2, state["attempt"])
+            self.assertEqual("FAILED", state["attempts"][0]["status"])
+            self.assertEqual("SUCCEEDED", state["attempts"][1]["status"])
+            self.assertEqual(b"recovered", output.read_bytes())
+
+    def test_resume_rejects_changed_source(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "production.json"
+            source.write_text("{}", encoding="utf-8")
+            runner = ProductionOrchestrator(root / "workspace")
+            job_id = str(uuid.uuid4())
+            with patch("cinematic_studio.renderers.orchestrator.compile_production") as compile_plan, patch(
+                "cinematic_studio.renderers.orchestrator.render_approved_production", side_effect=RuntimeError("fail")
+            ):
+                compile_plan.return_value.scenes = []
+                with self.assertRaises(RuntimeError):
+                    runner.run(source, root / "out.mp4", job_id=job_id)
+                source.write_text('{"changed":true}', encoding="utf-8")
+                with self.assertRaisesRegex(OrchestrationError, "Production JSON changed"):
+                    runner.run(source, root / "out.mp4", job_id=job_id, resume=True)
+
+    def test_job_id_path_traversal_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaisesRegex(OrchestrationError, "canonical UUID"):
+                ProductionOrchestrator(Path(temp)).inspect("../escape")
+
+
+if __name__ == "__main__":
+    unittest.main()
