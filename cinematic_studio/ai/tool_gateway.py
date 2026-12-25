@@ -5,6 +5,7 @@ command construction is exposed by this gateway.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
@@ -67,6 +68,106 @@ class ToolGateway:
             raise ToolGatewayError("Path is outside the task-authorized scope")
         return target
 
+
+    def _atomic_write(self, path: Path, content: bytes) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, temporary = tempfile.mkstemp(prefix=".gateway-", suffix=".tmp", dir=path.parent)
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(content)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary, path)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
+
+    @staticmethod
+    def _apply_unified_diff(original: str, patch_text: str, target_path: str) -> str:
+        lines = patch_text.splitlines(keepends=True)
+        if len(lines) < 3 or lines[0].rstrip("\\r\\n") != f"--- a/{target_path}" or lines[1].rstrip("\\r\\n") != f"+++ b/{target_path}":
+            raise ToolGatewayError("Patch must target exactly one authorized file")
+        original_lines = original.splitlines(keepends=True)
+        output: list[str] = []
+        old_cursor = 0
+        index = 2
+        hunk_count = 0
+        header = re.compile(r"^@@ -(\\d+)(?:,(\\d+))? \\+(\\d+)(?:,(\\d+))? @@(?:.*)?$")
+        while index < len(lines):
+            match = header.match(lines[index].rstrip("\\r\\n"))
+            if not match:
+                raise ToolGatewayError("Patch contains an unsupported or malformed hunk")
+            old_start = int(match.group(1))
+            old_count = int(match.group(2) or "1")
+            new_count = int(match.group(4) or "1")
+            target_index = max(0, old_start - 1)
+            if target_index < old_cursor or target_index > len(original_lines):
+                raise ToolGatewayError("Patch hunks overlap or target an invalid line")
+            output.extend(original_lines[old_cursor:target_index])
+            old_cursor = target_index
+            consumed = added = 0
+            index += 1
+            while index < len(lines) and not lines[index].startswith("@@ "):
+                line = lines[index]
+                if line.startswith("\\\\ No newline"):
+                    raise ToolGatewayError("No-newline patch markers are not supported")
+                if not line:
+                    raise ToolGatewayError("Patch contains an empty malformed line")
+                marker, body = line[0], line[1:]
+                if marker == " ":
+                    if old_cursor >= len(original_lines) or original_lines[old_cursor] != body:
+                        raise ToolGatewayError("Patch context does not match the current file")
+                    output.append(body)
+                    old_cursor += 1
+                    consumed += 1
+                    added += 1
+                elif marker == "-":
+                    if old_cursor >= len(original_lines) or original_lines[old_cursor] != body:
+                        raise ToolGatewayError("Patch removal does not match the current file")
+                    old_cursor += 1
+                    consumed += 1
+                elif marker == "+":
+                    output.append(body)
+                    added += 1
+                else:
+                    raise ToolGatewayError("Patch contains an unsupported line marker")
+                index += 1
+            if consumed != old_count or added != new_count:
+                raise ToolGatewayError("Patch hunk line counts do not match its header")
+            hunk_count += 1
+        if hunk_count == 0:
+            raise ToolGatewayError("Patch contains no hunks")
+        output.extend(original_lines[old_cursor:])
+        return "".join(output)
+
+    def _patch_path(self, patch_id: str) -> Path:
+        if not isinstance(patch_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", patch_id):
+            raise ToolGatewayError("Invalid patch ID")
+        return self.patch_dir / f"{patch_id}.json"
+
+    def _load_patch(self, patch_id: str) -> tuple[Path, dict[str, Any]]:
+        path = self._patch_path(patch_id)
+        if not path.is_file() or path.stat().st_size > 150_000:
+            raise ToolGatewayError("Patch proposal is missing or exceeds the review limit")
+        try:
+            wrapper = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ToolGatewayError("Patch proposal record is invalid") from exc
+        if not isinstance(wrapper, dict) or not isinstance(wrapper.get("artifact"), dict):
+            raise ToolGatewayError("Patch proposal structure is invalid")
+        return path, wrapper
+
+    def _save_patch(self, path: Path, wrapper: dict[str, Any]) -> None:
+        self._atomic_write(path, json.dumps(wrapper, ensure_ascii=False, indent=2).encode("utf-8"))
+
+    @staticmethod
+    def _require_owner_grant(request: dict[str, Any]) -> dict[str, Any]:
+        grant = request["authorization"]
+        if (not grant.get("owner_approved") or not grant.get("grant_id")
+                or not grant.get("approved_by") or not grant.get("approved_at")):
+            raise ToolGatewayError("A recorded owner approval grant is required")
+        return grant
+
     def _run_tests(self, profile: str) -> dict[str, Any]:
         paths = self.TEST_PROFILES.get(profile)
         if not paths:
@@ -114,29 +215,100 @@ class ToolGateway:
             patch_text = args.get("patch_text")
             if not isinstance(relative, str) or not isinstance(patch_text, str) or not patch_text.strip():
                 raise ToolGatewayError("patch.propose requires path and non-empty patch_text")
-            self._authorized(relative, authorized)
+            target = self._authorized(relative, authorized)
+            if target.is_symlink() or not target.is_file() or target.stat().st_size > 1_000_000:
+                raise ToolGatewayError("Patch target must be a regular UTF-8 file no larger than 1 MB")
             if len(patch_text.encode("utf-8")) > 100_000:
                 raise ToolGatewayError("Patch proposal exceeds 100 KB")
+            try:
+                original = target.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError) as exc:
+                raise ToolGatewayError("Patch target is not readable UTF-8 text") from exc
+            updated = self._apply_unified_diff(original, patch_text, relative)
+            before_sha = hashlib.sha256(original.encode("utf-8")).hexdigest()
+            after_sha = hashlib.sha256(updated.encode("utf-8")).hexdigest()
             digest = hashlib.sha256(patch_text.encode("utf-8")).hexdigest()
-            artifact = {"artifact_version": "1.0.0", "request_id": request["request_id"],
-                        "target_path": relative, "patch_sha256": digest,
-                        "patch_text": patch_text, "status": "proposed",
-                        "created_at": base["completed_at"]}
-            destination = self.patch_dir / f"{request['request_id']}.json"
+            artifact = {"patch_id": request["request_id"], "mission_id": request["correlation_id"],
+                        "task_id": args.get("task_id", request["correlation_id"]), "status": "proposed",
+                        "files": [{"path": relative, "before_sha256": before_sha, "after_sha256": after_sha}],
+                        "diff_sha256": digest, "risk_level": "low" if relative.startswith("tests/") else "medium",
+                        "review_status": "pending", "reviewed_by": None, "reviewed_at": None}
+            validation = self.contracts.validate("patch_artifact", artifact)
+            if not validation["valid"]:
+                raise ToolGatewayError("Patch artifact contract invalid: " + "; ".join(validation["errors"]))
+            destination = self._patch_path(request["request_id"])
             if destination.exists():
                 raise ToolGatewayError("Patch proposal request_id already exists")
-            fd, temporary = tempfile.mkstemp(prefix=".patch-", suffix=".tmp", dir=self.patch_dir)
-            try:
-                with os.fdopen(fd, "w", encoding="utf-8") as handle:
-                    json.dump(artifact, handle, ensure_ascii=False, indent=2)
-                    handle.flush()
-                    os.fsync(handle.fileno())
-                os.replace(temporary, destination)
-            finally:
-                if os.path.exists(temporary):
-                    os.unlink(temporary)
+            self._save_patch(destination, {"artifact": artifact, "patch_text": patch_text})
             return {**base, "status": "proposed", "data": {"artifact": destination.relative_to(self.root).as_posix(),
-                    "patch_sha256": digest, "applied": False}}
+                    "patch_sha256": digest, "applied": False, "base_sha256": before_sha, "after_sha256": after_sha}}
+
+        if operation == "patch.apply":
+            grant = self._require_owner_grant(request)
+            patch_id = args.get("patch_id")
+            patch_path, wrapper = self._load_patch(patch_id)
+            artifact = wrapper["artifact"]
+            if artifact.get("status") != "proposed" or artifact.get("review_status") != "pending":
+                raise ToolGatewayError("Only a pending patch proposal can be applied")
+            file_record = artifact["files"][0]
+            target = self._authorized(file_record["path"], authorized)
+            if target.is_symlink() or not target.is_file() or target.stat().st_size > 1_000_000:
+                raise ToolGatewayError("Patch target is missing, unsafe, or exceeds the apply limit")
+            original = target.read_text(encoding="utf-8")
+            before_sha = hashlib.sha256(original.encode("utf-8")).hexdigest()
+            if before_sha != file_record["before_sha256"]:
+                raise ToolGatewayError("Patch target changed after proposal; create a fresh patch")
+            updated = self._apply_unified_diff(original, wrapper["patch_text"], file_record["path"])
+            after_sha = hashlib.sha256(updated.encode("utf-8")).hexdigest()
+            if after_sha != file_record["after_sha256"]:
+                raise ToolGatewayError("Patch result hash differs from the reviewed proposal")
+            backup_dir = self.directory / "patch-backups"
+            backup = backup_dir / f"{patch_id}.json"
+            if backup.exists():
+                raise ToolGatewayError("Patch backup already exists; refusing a second apply")
+            self._atomic_write(backup, json.dumps({
+                "patch_id": patch_id, "target_path": file_record["path"],
+                "before_sha256": before_sha, "after_sha256": after_sha,
+                "original_b64": base64.b64encode(original.encode("utf-8")).decode("ascii"),
+                "approval_grant_id": grant["grant_id"], "created_at": base["completed_at"],
+            }, ensure_ascii=False, indent=2).encode("utf-8"))
+            self._atomic_write(target, updated.encode("utf-8"))
+            artifact["status"] = "applied"
+            artifact["review_status"] = "approved"
+            artifact["reviewed_by"] = grant["approved_by"]
+            artifact["reviewed_at"] = grant["approved_at"]
+            self._save_patch(patch_path, wrapper)
+            return {**base, "status": "applied", "data": {"patch_id": patch_id,
+                    "path": file_record["path"], "after_sha256": after_sha, "rollback_available": True}}
+
+        if operation == "patch.rollback":
+            grant = self._require_owner_grant(request)
+            patch_id = args.get("patch_id")
+            patch_path, wrapper = self._load_patch(patch_id)
+            artifact = wrapper["artifact"]
+            if artifact.get("status") != "applied":
+                raise ToolGatewayError("Only an applied patch can be rolled back")
+            backup_path = self.directory / "patch-backups" / f"{patch_id}.json"
+            if not backup_path.is_file() or backup_path.stat().st_size > 2_000_000:
+                raise ToolGatewayError("Verified patch backup is missing")
+            backup = json.loads(backup_path.read_text(encoding="utf-8"))
+            target = self._authorized(backup["target_path"], authorized)
+            if target.is_symlink() or not target.is_file():
+                raise ToolGatewayError("Rollback target is missing or unsafe")
+            current_sha = hashlib.sha256(target.read_bytes()).hexdigest()
+            if current_sha != backup["after_sha256"]:
+                raise ToolGatewayError("Target changed after patch application; refusing unsafe rollback")
+            original_bytes = base64.b64decode(backup["original_b64"], validate=True)
+            if hashlib.sha256(original_bytes).hexdigest() != backup["before_sha256"]:
+                raise ToolGatewayError("Patch backup integrity check failed")
+            self._atomic_write(target, original_bytes)
+            artifact["status"] = "reverted"
+            artifact["review_status"] = "approved"
+            artifact["reviewed_by"] = grant["approved_by"]
+            artifact["reviewed_at"] = grant["approved_at"]
+            self._save_patch(patch_path, wrapper)
+            return {**base, "status": "reverted", "data": {"patch_id": patch_id,
+                    "path": backup["target_path"], "restored_sha256": backup["before_sha256"]}}
 
         if operation == "tests.run":
             profile = args.get("profile")
