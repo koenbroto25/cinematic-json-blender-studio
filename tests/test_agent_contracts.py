@@ -34,10 +34,12 @@ class AgentContractTests(unittest.TestCase):
         self.assertTrue(self.v.validate("task_envelope", payload)["valid"])
         payload["write_scope"] = ["../../outside.py"]
         self.assertFalse(self.v.validate("task_envelope", payload)["valid"])
+        payload["write_scope"] = ["."]
+        self.assertFalse(self.v.validate("task_envelope", payload)["valid"])
 
     def test_dag_rejects_duplicate_missing_and_cycles(self):
         payload = {"mission_id":"m1","concurrency_limit":2,"fail_fast":True,"tasks":[
-            {"task_id":"a","depends_on":["b"]},{"task_id":"b","depends_on":["a"]},{"task_id":"a","depends_on":["missing"]}
+            {"task_id":"a","depends_on":["b"]},{"task_id":"b","depends_on":["a"]},{"task_id":"a","depends_on":["b"]},{"task_id":"c","depends_on":["missing"]}
         ]}
         result = self.v.validate_dag(payload)
         self.assertFalse(result["valid"])

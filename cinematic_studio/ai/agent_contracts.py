@@ -36,7 +36,7 @@ def _safe_relative_path(value: str) -> bool:
     if not isinstance(value, str) or not value or "\\\\" in value:
         return False
     path = PurePosixPath(value)
-    return not path.is_absolute() and all(part not in {"", ".", ".."} for part in path.parts) and ":" not in path.parts[0]
+    return bool(path.parts) and not path.is_absolute() and all(part not in {"", ".", ".."} for part in path.parts) and ":" not in path.parts[0]
 
 class AgentContractValidator:
     """Meta-validate, schema-validate and apply R0 semantic guardrails."""
@@ -65,6 +65,14 @@ class AgentContractValidator:
         errors = [f"{'.'.join(str(p) for p in error.absolute_path) or '$'}: {error.message}" for error in Draft202012Validator(schema).iter_errors(payload)]
         if name in {"toolgateway_request","inference_request","blender_scene"}:
             errors.extend(_forbidden_fields(payload))
+        if name == "task_envelope" and isinstance(payload, dict):
+            for index, path in enumerate(payload.get("write_scope", [])):
+                if not _safe_relative_path(path):
+                    errors.append(f"write_scope[{index}]: unsafe relative path")
+        if name == "project_asset_manifest" and isinstance(payload, dict):
+            for index, asset in enumerate(payload.get("assets", [])):
+                if isinstance(asset, dict) and not _safe_relative_path(asset.get("relative_path")):
+                    errors.append(f"assets[{index}].relative_path: unsafe relative path")
         return {"valid":not errors,"contract":name,"schema_id":f"{self.bundle['$id']}#/$defs/{definition_name}","errors":errors}
 
     def require_valid(self, name: str, payload: Any) -> dict[str, Any]:
@@ -100,7 +108,7 @@ class AgentContractValidator:
             for dep in deps:
                 if dep not in known:
                     result["errors"].append(f"tasks[{tid}]: unknown dependency {dep}")
-            graph[tid] = deps
+            graph.setdefault(tid, deps)
         visiting, visited = set(), set()
         def visit(node: str) -> None:
             if node in visiting:
