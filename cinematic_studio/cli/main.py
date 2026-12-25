@@ -274,6 +274,21 @@ def cmd_narrate(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_mix_audio(args: argparse.Namespace) -> int:
+    pipeline = FFmpegPipeline()
+    pipeline.detect()
+    result = pipeline.mix_audio_tracks(
+        narration_paths=[Path(path) for path in args.narration],
+        music_paths=[Path(path) for path in (args.music or [])],
+        output_path=Path(args.output),
+        sample_rate=args.sample_rate,
+        narration_gain_db=args.narration_gain_db,
+        music_gain_db=args.music_gain_db,
+    )
+    print(json.dumps(result, indent=2))
+    return 0
+
+
 def cmd_mux_audio(args: argparse.Namespace) -> int:
     pipeline = FFmpegPipeline()
     pipeline.detect()
@@ -438,6 +453,16 @@ def main() -> None:
     p.add_argument("--manifest", default=None, help="Optional JSON provenance manifest path")
     p.add_argument("--piper-executable", default="piper")
     p.set_defaults(func=cmd_narrate)
+
+    # mix narration and music before muxing
+    p = sub.add_parser("mix-audio", help="Mix narration and optional music with voice-priority ducking")
+    p.add_argument("--narration", action="append", required=True, help="Narration WAV; repeat for multiple tracks")
+    p.add_argument("--music", action="append", default=[], help="Music WAV; repeat for multiple tracks")
+    p.add_argument("--output", required=True)
+    p.add_argument("--sample-rate", type=int, choices=[44100, 48000], default=48000)
+    p.add_argument("--narration-gain-db", type=float, default=0.0)
+    p.add_argument("--music-gain-db", type=float, default=-18.0)
+    p.set_defaults(func=cmd_mix_audio)
 
     # mux approved narration/music into final video
     p = sub.add_parser("mux-audio", help="Mux a reviewed audio track into a rendered video")
