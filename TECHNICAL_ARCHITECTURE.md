@@ -903,3 +903,26 @@ R0 locks the following named interface boundaries before R1:
 - Persistence boundary: atomic run record/event history and path locks; render jobs remain a separate state machine.
 
 Schema changes must be additive and versioned. Existing Production JSON v1 fixtures and renderer interfaces remain unchanged. Unknown contract versions, roles, operations, fields and unsafe paths fail closed.
+
+
+## R1–R8 implementation status — 2026-12-25
+
+New runtime modules:
+- `ai/nemotron.py`: bounded NVIDIA NIM adapter; no raw model tool-call execution.
+- `ai/orchestrator.py`: validated DAG scheduler, bounded parallel dispatch, durable review gating.
+- `ai/tool_gateway.py`: typed and scoped read/patch-proposal/test/scene-validation operations; patch apply is not yet implemented.
+- `assets/catalog.py`: local metadata catalog, licence/checksum validation, quarantine and owner-gated installation.
+- `renderers/asset_scene_composer.py`: verified asset resolution and fixed declarative `bpy` import/animation script generation.
+- `qa/render_quality.py`: frame/contact-sheet and ffprobe technical QA; no visual model claim.
+- `ui/control_center.py` plus desktop integration: mission/agent/run/asset/patch-review surfaces with explicit dispatch and owner decisions.
+- `qa/acceptance.py`: hash-bound evidence ledger and fail-closed final gate evaluation.
+
+Security and product boundaries:
+- Hosted inference is opt-in; credentials are references to environment or optional OS keyring, never project manifest values.
+- Non-empty context requires an explicit external-context approval flag; the desktop dispatch currently sends task objectives only and no automatic repository upload.
+- Model tool calls and patch text remain proposals. ToolGateway has no arbitrary shell/eval and no direct patch application.
+- Asset packages require owner grants, known licence status, safe archive extraction and exact file checksums before installation.
+- Blender executes only a fixed trusted script populated with base64 JSON data; model-authored Python is not executed.
+- Human QA and final owner acceptance remain mandatory.
+
+The modules and tests are foundations, not proof of all phase exits. Live NIM endpoint/model/capability/usage validation, rigged-character animation, actual Blender asset render on the target workstation, visual/audio human review, cancellation/recovery, full patch apply/rollback, complete asset preview/install UX, target-machine benchmark and final owner acceptance remain open.
