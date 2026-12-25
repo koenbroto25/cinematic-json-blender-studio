@@ -60,6 +60,16 @@ class PolyHavenProviderTests(unittest.TestCase):
         self.assertEqual("oak_tree", result[0]["asset_id"])
         self.assertEqual("CC0", result[0]["license"])
 
+
+    def test_search_filters_restricted_asset_categories(self):
+        self.responses["/v2/search"] = {"data": {"results": [
+            {"id": "oak_tree", "name": "Oak Tree", "type": "models", "category": "Nature"},
+            {"id": "restricted_asset", "name": "Restricted Prop", "type": "models", "category": "Weapons",
+             "tags": ["firearm"]},
+        ]}}
+        result = self.provider.search("props", asset_type="models")
+        self.assertEqual(["oak_tree"], [item["asset_id"] for item in result])
+
     def test_download_plan_and_owner_approved_install_verify_checksums(self):
         plan = self.provider.download_plan("oak_tree", resolution="2k")
         self.assertEqual(len(self.asset_bytes), plan["total_bytes"])
