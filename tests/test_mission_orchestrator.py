@@ -86,6 +86,32 @@ class MissionOrchestratorTests(unittest.TestCase):
         with self.assertRaises(MissionError):
             service.dispatch_ready("mission-empty")
 
+
+    def test_owner_cancellation_blocks_dependent_tasks(self):
+        dag, tasks = mission_plan()
+        self.service.create_mission(dag, tasks)
+        self.service.cancel_task("mission-1", "task-a", reviewer_id="owner", note="Scope changed")
+        self.assertEqual("cancelled", self.service.get_mission("mission-1")["tasks"]["task-a"]["state"])
+        self.assertEqual([], self.service.ready_tasks("mission-1"))
+        self.assertEqual("blocked", self.service.get_mission("mission-1")["tasks"]["task-b"]["state"])
+
+    def test_owner_can_cancel_review_held_run(self):
+        dag, tasks = mission_plan()
+        self.service.create_mission(dag, tasks)
+        self.service.dispatch_ready("mission-1")
+        self.service.cancel_task("mission-1", "task-a", reviewer_id="owner", note="Proposal no longer needed")
+        self.assertEqual("cancelled", self.service.runs.get("run-task-a")["state"])
+
+    def test_stale_approved_task_blocks_downstream_dispatch(self):
+        dag, tasks = mission_plan()
+        self.service.create_mission(dag, tasks)
+        self.service.dispatch_ready("mission-1")
+        self.service.decide_task("mission-1", "task-a", "approve", reviewer_id="owner", note="Reviewed")
+        self.assertEqual(["task-b"], self.service.ready_tasks("mission-1"))
+        self.service.mark_task_stale("mission-1", "task-a", reviewer_id="owner", reason="Input asset hash changed")
+        self.assertEqual([], self.service.ready_tasks("mission-1"))
+        self.assertEqual("blocked", self.service.get_mission("mission-1")["tasks"]["task-b"]["state"])
+
     def test_task_context_is_passed_only_with_explicit_external_approval(self):
         dag = {"mission_id": "mission-context", "concurrency_limit": 1, "fail_fast": True,
                "tasks": [{"task_id": "task-a", "depends_on": []}]}
