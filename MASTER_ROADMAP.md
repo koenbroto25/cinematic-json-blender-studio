@@ -715,3 +715,11 @@ that run completes.
 - Editable install, console CLI, desktop UI syntax compile and all selected contract tests pass on both OS jobs.
 - This is still not real Blender render acceptance: the Blender adapter/worker are mocked in CI. Target-workstation EEVEE/Cycles and eight-style visual acceptance remain open.
 - W1–W5 remain PARTIAL, not DONE. Release status remains NOT READY.
+
+
+## Gemini credential selection update — 2026-12-25
+
+- Changed `gemini-narrate` and `gemini-voiceover` so each new generation selects one configured unique API-key slot using Python's cryptographically secure `secrets.choice`.
+- The chosen credential remains fixed for the whole generation, including SRT duration retry. Quota/network/provider failures stop the job; there is no mid-job key hopping.
+- `--credential-slot N` remains an optional diagnostic override. Omitting it enables random selection. Duplicate slots and placeholders are excluded by the existing key inspection logic.
+- Added regression tests for duplicate exclusion, per-invocation selection, and empty configuration. GitHub Actions validation is pending for the implementation commits; no live Gemini request was made and no real audio acceptance is claimed.
