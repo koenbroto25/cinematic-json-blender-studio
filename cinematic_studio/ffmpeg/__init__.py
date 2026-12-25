@@ -229,6 +229,60 @@ class FFmpegPipeline:
             "output_sha256": hashlib.sha256(output_path.read_bytes()).hexdigest(),
         }
 
+    def measure_loudness(
+        self,
+        path: Path,
+        target_lufs: float = -16.0,
+        true_peak_limit_dbtp: float = -1.0,
+        loudness_range: float = 11.0,
+    ) -> dict[str, Any]:
+        """Measure integrated loudness and true peak with FFmpeg loudnorm analysis.
+
+        This is an analysis pass only; it does not normalize or approve the asset.
+        """
+        source = Path(path)
+        if not source.is_file():
+            raise FFmpegError(f"Audio file not found: {source}")
+        if not (-30.0 <= target_lufs <= -10.0):
+            raise FFmpegError("Target loudness must be between -30 and -10 LUFS")
+        if not (-6.0 <= true_peak_limit_dbtp <= 0.0):
+            raise FFmpegError("True-peak limit must be between -6 and 0 dBTP")
+        if not (1.0 <= loudness_range <= 20.0):
+            raise FFmpegError("Loudness range must be between 1 and 20 LU")
+        command = [
+            "ffmpeg", "-hide_banner", "-nostats", "-i", str(source),
+            "-af", f"loudnorm=I={target_lufs}:TP={true_peak_limit_dbtp}:LRA={loudness_range}:print_format=json",
+            "-f", "null", "-"
+        ]
+        result = subprocess.run(command, capture_output=True, text=True)
+        if result.returncode != 0:
+            raise FFmpegError(f"FFmpeg loudness analysis failed: {result.stderr}")
+        stderr = result.stderr or ""
+        start = stderr.rfind("{")
+        end = stderr.rfind("}")
+        if start < 0 or end < start:
+            raise FFmpegError("FFmpeg loudness analysis returned no measurement JSON")
+        try:
+            measured = json.loads(stderr[start:end + 1])
+            integrated = float(measured["input_i"])
+            true_peak = float(measured["input_tp"])
+            measured_lra = float(measured["input_lra"])
+            measured_thresh = float(measured["input_thresh"])
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+            raise FFmpegError("FFmpeg loudness measurement JSON is incomplete or invalid") from exc
+        return {
+            "status": "measured",
+            "path": str(source),
+            "integrated_lufs": integrated,
+            "true_peak_dbtp": true_peak,
+            "loudness_range_lu": measured_lra,
+            "input_threshold_db": measured_thresh,
+            "target_lufs": target_lufs,
+            "true_peak_limit_dbtp": true_peak_limit_dbtp,
+            "within_target": integrated <= target_lufs + 1.0 and true_peak <= true_peak_limit_dbtp,
+            "approval_status": "NOT_APPROVED",
+        }
+
     def probe(self, path: Path) -> dict[str, Any]:
         """Run ffprobe and return stream/format info."""
         out = subprocess.check_output(
