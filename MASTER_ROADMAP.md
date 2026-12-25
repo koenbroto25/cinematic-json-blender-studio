@@ -286,3 +286,10 @@ Parallelize independent analysis and implementation only after interfaces are de
 
 ## Changelog
 - 2026-12-25: Revised AI plan per owner. Nemotron is used only through Kilo Code in VS Code. Begin with one human-stepped Production Assistant and Brief Analyzer; contract, importer, runtime validator, approval/stale-state and local history are prerequisites. UI, Docker, multi-agent concurrency and autonomous execution deferred.
+
+
+## 15. AI Workforce v1 implementation evidence — 2026-12-25
+
+Implemented in `main`: runtime semantic validator moved to `cinematic_studio/core/semantic.py` (legacy test shim retained); Kilo Code-only Brief Analyzer prompt; task contract `schemas/tasks/brief-analysis.schema.json`; robust JSON response importer; local atomic run store with response SHA-256, validation state, explicit human decisions and dependency stale propagation; CLI commands `agent-prepare`, `agent-import`, `agent-decide`; operator guide `docs/AI_WORKFORCE_KILOCODE.md`; AI Workforce regression tests. No model API, Docker, database, cloud GPU, UI or renderer automation added.
+
+CI run `51702141479` on code/workflow SHA `5300ccded3b94d17c5b0be4c0c2426a7534f2035`: `production-contract` PASS and `windows-contract` PASS, each includes `tests/test_ai_workforce.py`; `svg-ffmpeg-smoke` was still RUNNING at documentation update. Earlier run `51702014641` exposed one prompt-wording assertion failure; fixed in `bad3b22` and superseding run is `51702141479`. Real Kilo Code/Nemotron evaluation remains NOT RUN until laptop sync and user-run model invocation. AI Workforce v1 is implementation-complete pending final CI smoke result and real local operator test.
