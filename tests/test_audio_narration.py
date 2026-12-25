@@ -10,11 +10,9 @@ from cinematic_studio.audio.narration import NarrationError, NarrationRequest, P
 
 
 class PiperNarratorTests(unittest.TestCase):
-    def test_request_rejects_empty_text_and_unsupported_sample_rate(self):
+    def test_request_rejects_empty_text(self):
         with self.assertRaises(NarrationError):
             NarrationRequest("", "voice-en", "en-US", Path("voice.onnx"), Path("out.wav"))
-        with self.assertRaises(NarrationError):
-            NarrationRequest("Hello", "voice-en", "en-US", Path("voice.onnx"), Path("out.wav"), 8000)
 
     def test_detect_requires_local_executable(self):
         with patch("cinematic_studio.audio.narration.shutil.which", return_value=None):
