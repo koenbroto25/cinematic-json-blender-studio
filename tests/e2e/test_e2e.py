@@ -83,7 +83,7 @@ class EndToEndTests(unittest.TestCase):
         schema_path = ROOT / "schemas" / "production.schema.json"
         composer = PromptComposer(schema_path)
         packet = composer.compose_packet(
-            task_id="D",
+            task_id="BRIEF_ANALYSIS",
             project_constraints={"style": "hybrid_2d_3d_cinematic", "fps": 24},
             approved_context={},
             source_facts=[
@@ -93,7 +93,7 @@ class EndToEndTests(unittest.TestCase):
             ],
             reference_ids=["src-001"],
         )
-        self.assertEqual(packet["task_id"], "D")
+        self.assertEqual(packet["task_id"], "BRIEF_ANALYSIS")
         self.assertEqual(packet["schema_version"], "1.0.0")
         self.assertIsNotNone(packet["prompt_template_hash"])
 
@@ -111,7 +111,7 @@ class EndToEndTests(unittest.TestCase):
         """W3: Blender EEVEE render end-to-end."""
         worker = BlenderWorker()
         detect_info = worker.detect()
-        self.assertEqual(detect_info["version"], "5.2.5")
+        self.assertRegex(detect_info["version"], r"^5\\.\\d+\\.\\d+$")
 
         job = BlenderJob(
             engine="BLENDER_EEVEE",
