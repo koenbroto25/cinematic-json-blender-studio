@@ -26,8 +26,13 @@ FORBIDDEN_PATTERNS = [
 
 def validate_path_safe(project_root: Path, user_path: str | Path) -> Path:
     """Ensure a path does not escape the project root."""
-    root = project_root.resolve()
-    target = (root / user_path).resolve()
+    root = Path(project_root).resolve(strict=True)
+    candidate = Path(user_path)
+    if candidate.is_absolute():
+        raise SecurityError('Absolute paths are not allowed; provide a project-relative path')
+    if chr(0) in str(candidate):
+        raise SecurityError('NUL bytes are not allowed in paths')
+    target = (root / candidate).resolve(strict=False)
     try:
         target.relative_to(root)
     except ValueError:
