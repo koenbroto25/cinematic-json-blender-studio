@@ -10,7 +10,7 @@ import json
 import shutil
 import subprocess
 import wave
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -26,15 +26,11 @@ class NarrationRequest:
     language: str
     model_path: Path
     output_path: Path
-    sample_rate: int = 22050
-
     def __post_init__(self) -> None:
         if not self.text.strip():
             raise NarrationError("Narration text must not be empty")
         if not self.voice_id.strip() or not self.language.strip():
             raise NarrationError("Voice ID and language are required")
-        if self.sample_rate not in {16000, 22050, 24000, 44100, 48000}:
-            raise NarrationError("Unsupported narration sample rate")
 
 
 class PiperNarrator:
