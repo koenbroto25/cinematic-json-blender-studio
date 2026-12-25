@@ -23,7 +23,7 @@ from cinematic_studio.ai.prompts import PromptComposer, ResponseImporter  # noqa
 from cinematic_studio.ai.workflow import AgentRunStore  # noqa: E402
 from cinematic_studio.ai.task_validation import TaskOutputValidator  # noqa: E402
 from cinematic_studio.audio.narration import NarrationRequest, PiperNarrator  # noqa: E402
-from cinematic_studio.audio.gemini_config import GEMINI_TTS_MODELS, GEMINI_TTS_VOICES, get_api_keys, inspect_api_keys, resolve_model, resolve_voice  # noqa: E402
+from cinematic_studio.audio.gemini_config import GEMINI_TTS_MODELS, GEMINI_TTS_VOICES, get_api_keys, inspect_api_keys, resolve_model, resolve_voice, select_random_api_key  # noqa: E402
 from cinematic_studio.audio.environment import load_local_environment  # noqa: E402
 from cinematic_studio.audio.gemini_tts import GeminiTTSClient, GeminiTTSError  # noqa: E402
 from cinematic_studio.audio.srt import group_srt_cues, parse_srt  # noqa: E402
@@ -380,7 +380,7 @@ def cmd_gemini_narrate(args: argparse.Namespace) -> int:
     if args.env_file:
         load_local_environment(args.env_file, override=args.env_override)
     text = Path(args.text_file).read_text(encoding="utf-8")
-    selected = _gemini_key_by_slot(args.credential_slot)
+    selected = _gemini_key_by_slot(args.credential_slot) if args.credential_slot is not None else select_random_api_key() if args.credential_slot is not None else select_random_api_key()
     result = GeminiTTSClient().synthesize(
         text, selected.key, model=args.model, voice=args.voice, style=args.style
     )
@@ -704,7 +704,7 @@ def main() -> None:
 
     p = sub.add_parser("gemini-narrate", help="Generate narration WAV using a selected Gemini model, voice and API-key slot")
     p.add_argument("--text-file", required=True)
-    p.add_argument("--credential-slot", type=int, required=True, help="Selected GOOGLE_API_KEY_N slot; no automatic fallback")
+    p.add_argument("--credential-slot", type=int, default=None, help="Optional fixed slot; omitted means a random unique configured key is selected for this generation")
     p.add_argument("--model", default=None)
     p.add_argument("--voice", default=None)
     p.add_argument("--style", default=None)
@@ -716,7 +716,7 @@ def main() -> None:
 
     p = sub.add_parser("gemini-voiceover", help="Generate SRT-synchronized narration WAV")
     p.add_argument("--srt-file", required=True)
-    p.add_argument("--credential-slot", type=int, required=True)
+    p.add_argument("--credential-slot", type=int, default=None, help="Optional fixed slot; omitted means a random unique configured key is selected for this generation")
     p.add_argument("--model", default=None)
     p.add_argument("--voice", default=None)
     p.add_argument("--style", default=None)
