@@ -391,3 +391,33 @@ Do not mark PS1–PS7 complete based on this batch. The next work must add task 
 - [ ] Visual review, dedicated output schemas for all seven task contracts, and integration of selected production type/style/format into the normal project manifest and renderer pipeline remain outstanding.
 - [ ] Laptop sync and local Windows execution remain NOT RUN; do not claim local acceptance.
 - [ ] Product release/final acceptance remains OPEN. Do not start the Kota Numeria pilot before the product is accepted and the user supplies the exact source URL.
+
+## 18. Task schema, project profile and semantic validation batch — 2026-12-25
+
+### Implemented
+- [x] Added dedicated Draft 2020-12 output schemas for all seven intermediate visual-production tasks under `schemas/tasks/` and bound each registry task/version to its schema filename and schema ID.
+- [x] Added fail-closed `load_task_schema`: exact registered task/version lookup, filename containment, JSON Schema meta-validation and registry/schema ID matching.
+- [x] Registered layered prompt composition now embeds the exact output schema in the task contract layer, so the delivered prompt and layer hash cover the schema.
+- [x] Added runtime `TaskOutputValidator` for schema and semantic checks: source-reference closure, unique IDs, valid frame ranges, scene target resolution, registered style IDs and forbidden executable/tool-invocation fields.
+- [x] Added `validate-task-output` CLI with actionable parse/validation errors. Valid output remains `REVIEW_REQUIRED` and `NOT_APPROVED`; invalid output is `VALIDATION_FAILED`.
+- [x] New project manifests include an additive `production_direction` object with production type, style ID, output format ID and `NOT_APPROVED` status. Legacy `style` remains unchanged for compatibility.
+- [x] Added `project-set-production` CLI with registry and compatibility validation.
+- [x] `render-blender`, `render-svg` and `export` accept optional `--project` and apply the selected registered output dimensions and frame rate. Without `--project`, existing CLI behavior remains.
+- [x] Hardened revision creation to require explicit REQUEST_REVISION decision metadata and retained parent raw response/checksum. Added multi-generation lineage and stale-descendant tests.
+- [x] Updated `TECHNICAL_ARCHITECTURE.md` and `BUILD_AND_QA_SPEC.md` with implemented behavior and remaining manual acceptance boundaries.
+
+### CI evidence
+- [x] CI run `51723614346` (task schema registry/loader tests): SUCCESS, all three jobs.
+- [x] CI run `51723717229` (project output profile renderer resolution): SUCCESS, all three jobs.
+- [x] CI run `51723912942` (multi-generation revision lineage): SUCCESS, all three jobs.
+- [x] CI run `51724093751` on code SHA `1e9c825da85e741f7cf47ffc6cb437b1ae96d762`: SUCCESS — Linux production contract, Windows contract and SVG/FFmpeg smoke.
+
+### Remaining acceptance gates — not complete
+- [ ] Style IDs are persisted and prompt-governed, but full profile-specific renderer adapters (materials, lighting, camera, illustration grammar, transitions and typography) are not yet proven end-to-end. All eight styles still require rendered visual fixtures and human visual acceptance.
+- [ ] Full adversarial evaluation matrix across every task (prompt injection, fabricated citations, exact text, contradictory sources, unsafe paths, network instructions and approval bypass) remains incomplete. Current semantic checks are a baseline, not full adversarial acceptance.
+- [ ] Real Nemotron/Kilo Code execution and human review are NOT RUN. These require the user's synchronized laptop and observed raw responses; CI cannot substitute.
+- [ ] Fresh-machine/local Windows operation, actual Blender/Inkscape hardware render QA and performance checks remain NOT RUN in this session.
+- [ ] End-to-end source intake → approved task outputs → canonical Production JSON → Blender/SVG → FFmpeg delivery acceptance remains OPEN.
+- [ ] Product release remains NOT ACCEPTED. No deployment and no Kota Numeria pilot.
+
+The code batch above is CI-green, but the application must not be declared 100% finalized until the remaining visual, local hardware, real-model and owner-approval gates are evidenced.
