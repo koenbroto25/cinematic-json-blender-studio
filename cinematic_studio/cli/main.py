@@ -19,7 +19,7 @@ from cinematic_studio.core.project import create_project, open_project  # noqa: 
 from cinematic_studio.core.schema import ProductionContract  # noqa: E402
 from cinematic_studio.ai.prompts import PromptComposer, ResponseImporter  # noqa: E402
 from cinematic_studio.ai.workflow import AgentRunStore  # noqa: E402
-from cinematic_studio.ai.standards import get_task_contract  # noqa: E402
+from cinematic_studio.ai.standards import get_task_contract, load_standards  # noqa: E402
 from cinematic_studio.renderers.blender_worker import BlenderWorker, BlenderJob  # noqa: E402
 from cinematic_studio.renderers.svg_renderer import SVGRenderer, SVGFrame  # noqa: E402
 from cinematic_studio.timeline import Timeline, Scene, Shot  # noqa: E402
@@ -203,16 +203,34 @@ def cmd_agent_decide(args: argparse.Namespace) -> int:
     return 0
 
 
+def _project_output_format(project_root: str | None) -> dict[str, object] | None:
+    if not project_root:
+        return None
+    project = open_project(Path(project_root))
+    direction = project.load().get("production_direction")
+    if not isinstance(direction, dict):
+        raise ValueError("Project has no production_direction; configure it before profile-based rendering")
+    formats = load_standards()["formats"]["formats"]
+    matches = [item for item in formats if item.get("id") == direction.get("format_id")]
+    if len(matches) != 1:
+        raise ValueError("Project output format is unknown or ambiguous")
+    return matches[0]
+
+
 def cmd_render_blender(args: argparse.Namespace) -> int:
     worker = BlenderWorker()
     info = worker.detect()
     print(json.dumps(info, indent=2))
-
+    output_format = _project_output_format(getattr(args, "project", None))
+    width = output_format["width"] if output_format else args.width
+    height = output_format["height"] if output_format else args.height
+    fps = output_format["fps_num"] / output_format["fps_den"] if output_format else args.fps
     job = BlenderJob(
         engine=args.engine,
-        resolution_x=args.width,
-        resolution_y=args.height,
-        fps=args.fps,
+        resolution_x=int(width),
+        resolution_y=int(height),
+        fps=int(fps),
+        fps_base=1,
         frame_start=args.start,
         frame_end=args.end,
     )
@@ -228,9 +246,11 @@ def cmd_render_svg(args: argparse.Namespace) -> int:
     renderer = SVGRenderer()
     info = renderer.detect()
     print(json.dumps(info, indent=2))
-
+    output_format = _project_output_format(getattr(args, "project", None))
+    width = int(output_format["width"]) if output_format else 1920
+    height = int(output_format["height"]) if output_format else 1080
     frames = [
-        SVGFrame(index=i, svg_content=args.svg_template.format(i=i))
+        SVGFrame(index=i, svg_content=args.svg_template.format(i=i), width=width, height=height)
         for i in range(args.frames)
     ]
     result = renderer.render_sequence(frames, Path(args.output))
@@ -241,11 +261,12 @@ def cmd_render_svg(args: argparse.Namespace) -> int:
 def cmd_export(args: argparse.Namespace) -> int:
     pipeline = FFmpegPipeline()
     pipeline.detect()
+    output_format = _project_output_format(getattr(args, "project", None))
     spec = ExportSpec(
-        width=args.width,
-        height=args.height,
-        fps_num=args.fps_num,
-        fps_den=args.fps_den,
+        width=int(output_format["width"]) if output_format else args.width,
+        height=int(output_format["height"]) if output_format else args.height,
+        fps_num=int(output_format["fps_num"]) if output_format else args.fps_num,
+        fps_den=int(output_format["fps_den"]) if output_format else args.fps_den,
     )
     result = pipeline.encode_sequence(
         args.input, Path(args.output), spec, start_frame=args.start
@@ -337,6 +358,7 @@ def main() -> None:
     p.add_argument("--start", type=int, default=0)
     p.add_argument("--end", type=int, default=23)
     p.add_argument("--output", required=True)
+    p.add_argument("--project", default=None, help="Optional project root; applies its registered output format")
     p.set_defaults(func=cmd_render_blender)
 
     # render-svg
@@ -344,6 +366,7 @@ def main() -> None:
     p.add_argument("--svg-template", required=True)
     p.add_argument("--frames", type=int, default=24)
     p.add_argument("--output", required=True)
+    p.add_argument("--project", default=None, help="Optional project root; applies its registered output format")
     p.set_defaults(func=cmd_render_svg)
 
     # export
@@ -355,6 +378,7 @@ def main() -> None:
     p.add_argument("--fps-num", type=int, default=24)
     p.add_argument("--fps-den", type=int, default=1)
     p.add_argument("--start", type=int, default=0)
+    p.add_argument("--project", default=None, help="Optional project root; applies its registered output format")
     p.set_defaults(func=cmd_export)
 
     args = parser.parse_args()
