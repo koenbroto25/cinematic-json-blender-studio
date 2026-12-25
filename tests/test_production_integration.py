@@ -76,6 +76,38 @@ class ProductionIntegrationTests(unittest.TestCase):
             self.assertTrue((root / "final.mp4").is_file())
             self.assertTrue(Path(report["manifest"]).is_file())
 
+
+    def test_audio_render_preflight_requires_reviewed_wav_before_render(self):
+        data = self.mixed_fixture()
+        data["audio"] = {
+            "narration": [], "music_beds": [], "sound_effects": [],
+            "mix": {"sample_rate": 48000, "channels": 2,
+                    "loudness_target_lufs": -16, "true_peak_limit_dbtp": -1}
+        }
+        data["approval"]["audio_approved"] = True
+        with tempfile.TemporaryDirectory() as td:
+            svg = Mock()
+            with self.assertRaisesRegex(ValueError, "provide --audio"):
+                render_approved_production(
+                    data, Path(td) / "frames", Path(td) / "out.mp4",
+                    svg_renderer=svg, pipeline=Mock(), blender_worker=Mock(),
+                )
+            svg.render_sequence.assert_not_called()
+
+    def test_audio_file_without_manifest_audio_section_is_rejected_before_render(self):
+        data = self.mixed_fixture()
+        with tempfile.TemporaryDirectory() as td:
+            audio = Path(td) / "voice.wav"
+            audio.write_bytes(b"wav")
+            svg = Mock()
+            with self.assertRaisesRegex(ValueError, "no audio section"):
+                render_approved_production(
+                    data, Path(td) / "frames", Path(td) / "out.mp4",
+                    svg_renderer=svg, pipeline=Mock(), blender_worker=Mock(),
+                    audio_path=audio,
+                )
+            svg.render_sequence.assert_not_called()
+
     def test_audio_metadata_requires_explicit_audio_file(self):
         data = self.mixed_fixture()
         data["audio"] = {

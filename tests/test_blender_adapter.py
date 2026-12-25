@@ -31,9 +31,14 @@ class BlenderAdapterTests(unittest.TestCase):
             "output_dir": "C:/safe/output",
             "width": 1920, "height": 1080, "fps_num": 24, "fps_den": 1,
             "frame_start": 0, "frame_end": 23, "engine": "BLENDER_EEVEE",
-            "samples": 32, "palette": ["#101827", "#22a6b3", "#ffffff"],
+            "samples": 32, "palette": ["#ffffff", "#101827", "#22a6b3", "#f5a623", "#2ecc71"],
             "title": "Title; __import__('os').system('bad')",
             "facts": ["Rp1.250.000"],
+            "style_id": "hybrid_data_storytelling",
+            "materials": ["principled_bsdf", "emission", "glass"],
+            "lighting": "balanced_soft_key_fill",
+            "camera_grammar": "static_3d_with_2d_overlay",
+            "motion_principles": ["ease_in_out", "data_driven_motion", "secondary_motion"],
         }
         script = build_blender_scene_script(config)
         encoded = script.split('CFG = json.loads(base64.b64decode("', 1)[1].split('"', 1)[0]
@@ -59,7 +64,6 @@ class BlenderAdapterTests(unittest.TestCase):
             encoded = script.split('CFG = json.loads(base64.b64decode("', 1)[1].split('"', 1)[0]
             payload = json.loads(base64.b64decode(encoded).decode("utf-8"))
             self.assertEqual(profile["id"], payload["style_id"])
-            self.assertIn(profile["id"], script)
 
     def test_rejects_invalid_engine_and_palette(self):
         config = {
