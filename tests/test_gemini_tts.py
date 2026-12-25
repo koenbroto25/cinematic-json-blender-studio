@@ -47,48 +47,45 @@ class GeminiConfigTests(unittest.TestCase):
 
 
 class GeminiTTSClientTests(unittest.TestCase):
-    def test_sends_selected_model_voice_and_exact_text_to_interactions_api(self):
-        wav = _pcm_to_wav(b"\x00\x00" * 2400)
-        payload_response = {"output_audio": {"data": base64.b64encode(wav).decode(), "mime_type": "audio/wav"}}
-
+    def test_sends_documented_generate_content_schema_and_exact_text(self):
+        wav = _pcm_to_wav(b"\\x00\\x00" * 2400)
+        payload_response = {"candidates": [{"content": {"parts": [{
+            "inlineData": {"data": base64.b64encode(wav).decode(), "mimeType": "audio/wav"}
+        }]}}]}
         class Response:
             def __enter__(self): return self
             def __exit__(self, *_): return False
             def read(self): return json.dumps(payload_response).encode()
-
         def fake_urlopen(request, timeout):
             request_data = json.loads(request.data)
-            self.assertEqual("sample text", request_data["input"][0]["content"][0]["text"])
-            self.assertEqual("gemini-3.8-flash-tts", request_data["model"])
-            self.assertEqual("Puck", request_data["generation_config"]["speech_config"][0]["voice"])
+            self.assertIn("models/gemini-3.8-flash-tts:generateContent", request.full_url)
+            self.assertEqual("sample text", request_data["contents"][0]["parts"][0]["text"])
+            self.assertEqual({"style": "warm and clear"}, request_data["contents"][0]["parts"][0]["speechMetadata"])
+            self.assertEqual(["AUDIO"], request_data["generationConfig"]["responseModalities"])
+            self.assertEqual("Puck", request_data["generationConfig"]["speechConfig"]["voiceConfig"]["voice"])
             self.assertEqual("synthetic-secret", request.get_header("X-goog-api-key"))
             self.assertEqual(120, timeout)
             return Response()
-
         with patch("urllib.request.urlopen", side_effect=fake_urlopen):
             result = GeminiTTSClient().synthesize(
-                "sample text", "synthetic-secret",
-                model="gemini-3.8-flash-tts", voice="Puck",
+                "sample text", "synthetic-secret", model="gemini-3.8-flash-tts",
+                voice="Puck", style="warm and clear",
             )
         self.assertTrue(result.wav_bytes.startswith(b"RIFF"))
         self.assertEqual("Puck", result.voice)
-
-    def test_supports_model_output_steps_pcm_payload(self):
-        pcm = b"\x00\x00" * 2400
-        response_data = {"steps": [{"type": "model_output", "content": [{
-            "type": "audio", "data": base64.b64encode(pcm).decode(), "mime_type": "audio/pcm"
-        }]}]}
-
+    def test_extracts_pcm_audio_from_generate_content_parts(self):
+        pcm = b"\\x00\\x00" * 2400
+        response_data = {"candidates": [{"content": {"parts": [{
+            "inlineData": {"data": base64.b64encode(pcm).decode(), "mimeType": "audio/pcm;rate=24000"}
+        }]}}]}
         class Response:
             def __enter__(self): return self
             def __exit__(self, *_): return False
             def read(self): return json.dumps(response_data).encode()
-
         with patch("urllib.request.urlopen", return_value=Response()):
             result = GeminiTTSClient().synthesize("text", "synthetic-secret")
         self.assertTrue(result.wav_bytes.startswith(b"RIFF"))
         self.assertEqual(4844, len(result.wav_bytes))
-
     def test_quota_failure_does_not_fallback_to_another_key(self):
         error = urllib.error.HTTPError(
             "https://example.test", 429, "quota", {}, io.BytesIO(b"RESOURCE_EXHAUSTED")
@@ -104,7 +101,7 @@ class GeminiTTSClientTests(unittest.TestCase):
         class Response:
             def __enter__(self): return self
             def __exit__(self, *_): return False
-            def read(self): return b'{"steps":[]}'
+            def read(self): return b'{"candidates":[]}'
         with patch("urllib.request.urlopen", return_value=Response()):
             with self.assertRaises(GeminiTTSError):
                 GeminiTTSClient().synthesize("text", "synthetic-key")
