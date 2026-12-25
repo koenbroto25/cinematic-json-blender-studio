@@ -1008,3 +1008,23 @@ Contract/interface decisions are locked at the architectural level; R0 may be co
 - R1: live selected NVIDIA NIM Nemotron endpoint, protected credential flow, selected-context preview, capability probe, bounded usage, normalized failures and harmless ToolGateway proposal rejection.
 - R2: real durable task DAG scheduling, dependency blocking, concurrency bounds, cancellation and independent QA/security tasks.
 - R3: fixed-tool ToolGateway execution, task-scoped staging/patches, diff review, rollback and adversarial filesystem/process tests.
+
+
+## R1–R8 feature test and acceptance matrix — 2026-12-25
+
+The CI workflow includes distinct feature groups:
+- R1–R2: `tests/test_nemotron_provider.py`, `tests/test_mission_orchestrator.py`.
+- R3–R4: `tests/test_tool_gateway.py`, `tests/test_asset_catalog.py`.
+- R5–R6: `tests/test_asset_scene_composer.py`, `tests/test_render_quality.py`.
+- R7–R8: `tests/test_control_center.py`, `tests/test_product_acceptance.py`.
+- Existing Production JSON, rendering, audio, security, UI and Blender worker regression tests remain required.
+
+Required non-mock acceptance evidence remains separate from CI:
+1. Live NVIDIA NIM harmless inference using the selected model and owner-approved credentials; verify structured JSON, model availability, usage, latency, rate-limit and failure behavior.
+2. Blender EEVEE/Cycles asset-driven smoke on the target workstation with an installed, checksum-pinned asset and reproducible `.blend`/frame outputs.
+3. Supported-format, licence, archive safety, offline reopen and project asset manifest verification.
+4. Frame/video/audio QA plus human visual and listening review.
+5. Windows/Linux regression, clean project reopen, cancellation/recovery and target-machine CPU/RAM/render benchmark.
+6. Explicit final owner acceptance; no automated score or CI job may substitute for this decision.
+
+The `acceptance-report` CLI produces a BLOCKED report until each required gate has hash-bound evidence. A local provider configuration or a mocked provider response does not count as live NIM evidence. A generated Blender script or unit test does not count as a real render. Final release remains false unless the owner separately authorizes it.
