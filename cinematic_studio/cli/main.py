@@ -21,6 +21,7 @@ from cinematic_studio.core.project import create_project, open_project  # noqa: 
 from cinematic_studio.core.schema import ProductionContract  # noqa: E402
 from cinematic_studio.ai.prompts import PromptComposer, ResponseImporter  # noqa: E402
 from cinematic_studio.ai.workflow import AgentRunStore  # noqa: E402
+from cinematic_studio.ai.task_validation import TaskOutputValidator  # noqa: E402
 from cinematic_studio.ai.standards import get_task_contract, load_task_schema, load_standards  # noqa: E402
 from cinematic_studio.renderers.blender_worker import BlenderWorker, BlenderJob  # noqa: E402
 from cinematic_studio.renderers.svg_renderer import SVGRenderer, SVGFrame  # noqa: E402
@@ -61,6 +62,13 @@ def cmd_validate(args: argparse.Namespace) -> int:
     contract = ProductionContract()
     path = Path(args.file)
     result = contract.load_and_validate(path)
+    print(json.dumps(result, indent=2))
+    return 0 if result["valid"] else 1
+
+
+def cmd_validate_task_output(args: argparse.Namespace) -> int:
+    data = json.loads(Path(args.file).read_text(encoding="utf-8"))
+    result = TaskOutputValidator().validate(args.task_id, data, args.version)
     print(json.dumps(result, indent=2))
     return 0 if result["valid"] else 1
 
@@ -332,6 +340,13 @@ def main() -> None:
     p = sub.add_parser("validate", help="Validate production JSON")
     p.add_argument("--file", required=True)
     p.set_defaults(func=cmd_validate)
+
+    # validate intermediate visual-production task output
+    p = sub.add_parser("validate-task-output", help="Validate a registered visual-production task result")
+    p.add_argument("--task-id", required=True)
+    p.add_argument("--version", default=None)
+    p.add_argument("--file", required=True)
+    p.set_defaults(func=cmd_validate_task_output)
 
     # compose-prompt
     p = sub.add_parser("compose-prompt", help="Compose manual LLM prompt packet")
