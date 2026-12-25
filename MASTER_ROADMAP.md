@@ -155,10 +155,7 @@ Required Asset Studio capabilities:
 - Local search must work without a network after assets are installed.
 
 Initial source candidates (each individual asset and package must be checked at acquisition time):
-- Quaternius — stylized characters, animation and modular environments: https://quaternius.com/
 
-- Mixamo — humanoid characters and animation clips, subject to Adobe terms: https://www.mixamo.com/
-- Sketchfab — broad model catalog; each selected model's licence must be verified: https://sketchfab.com/features/free-3d-models
 - Blender's native Asset Browser and local Asset Libraries — browse and reuse installed assets inside Blender.
 
 Do not represent an entire marketplace as uniformly free or CC0. Record the exact licence and source for each acquired asset. The user must be able to see which assets are safe for the intended use.
