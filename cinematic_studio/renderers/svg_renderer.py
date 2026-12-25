@@ -136,7 +136,7 @@ class SVGRenderer:
             lines_svg += (
                 f'<text x="{width // 4}" y="{y_pos}" '
                 f'font-family="DejaVu Sans" font-size="{font_size}" '
-                f'fill="#ffffff">{line}</text>\n'
+                f'fill="#ffffff">{html.escape(line, quote=False)}</text>\n'
             )
             y_pos += font_size + 20
 
@@ -148,9 +148,9 @@ class SVGRenderer:
 
 
 _FORBIDDEN_SVG = re.compile(
-    r"<\\s*(?:script|foreignObject|iframe|object|embed)\\b|"
-    r"<!\\s*(?:DOCTYPE|ENTITY)\\b|"
-    r"(?:href|xlink:href)\\s*=\\s*['\\\"]\\s*(?:https?:|file:|javascript:|//)",
+    r"<\s*(?:script|foreignObject|iframe|object|embed)\b|"
+    r"<!\s*(?:DOCTYPE|ENTITY)\b|"
+    r"(?:href|xlink:href)\s*=\s*['\"]\s*(?:https?:|file:|javascript:|//)",
     re.IGNORECASE,
 )
 
@@ -163,5 +163,5 @@ def _validate_svg_document(content: str) -> None:
         raise SVGError("SVG document exceeds the 10 MiB safety limit")
     if _FORBIDDEN_SVG.search(content):
         raise SVGError("SVG contains active content or an external resource reference")
-    if not re.search(r"<svg(?:\\s|>)", content, re.IGNORECASE):
+    if not re.search(r"<svg(?:\s|>)", content, re.IGNORECASE):
         raise SVGError("Input is not an SVG document")
