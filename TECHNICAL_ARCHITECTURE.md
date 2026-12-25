@@ -433,3 +433,6 @@ No task may omit the Constitution. A style profile is required for visual-direct
 ### Audio mixing adapter
 
 `FFmpegPipeline.mix_audio_tracks` combines one or more narration tracks and optional music tracks into a voice-priority PCM/AAC mix. Music is gain-staged and side-chain compressed against the narration bus; the combined output passes through an FFmpeg limiter. The current filter graph is deterministic and configurable through CLI gain/sample-rate arguments. This is a baseline mix adapter—not an EBU R128 loudness analyzer or a replacement for listening QA.
+### Explicit local environment loading
+
+The CLI accepts `--env-file <path>` on `list-tts-options`, `gemini-narrate` and `gemini-voiceover`. This explicitly loads a user-selected local `.env`/`.env.local` file into process environment without displaying values. Existing process variables win unless `--env-override` is provided. The application never reads a laptop file remotely; the user runs this option locally. The loader validates numbered key slots (1–152).
