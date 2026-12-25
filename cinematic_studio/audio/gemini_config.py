@@ -60,7 +60,7 @@ def inspect_api_keys(env: Mapping[str, str | None] | None = None):
     values = os.environ if env is None else env
     out_of_range = []
     for name in values:
-        match = re.fullmatch(r"GOOGLE_API_KEY_(\\d+)", name)
+        match = re.fullmatch(r"GOOGLE_API_KEY_(\d+)", name)
         if match and not 1 <= int(match.group(1)) <= MAX_API_KEY_SLOTS:
             out_of_range.append(int(match.group(1)))
     if out_of_range:
