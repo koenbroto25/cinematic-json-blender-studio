@@ -910,8 +910,8 @@ Schema changes must be additive and versioned. Existing Production JSON v1 fixtu
 New runtime modules:
 - `ai/nemotron.py`: bounded NVIDIA NIM adapter; no raw model tool-call execution.
 - `ai/orchestrator.py`: validated DAG scheduler, bounded parallel dispatch, durable review gating.
-- `ai/tool_gateway.py`: typed and scoped read/patch-proposal/test/scene-validation operations; patch apply is not yet implemented.
-- `assets/catalog.py`: local metadata catalog, licence/checksum validation, quarantine and owner-gated installation.
+- `ai/tool_gateway.py`: typed scoped operations, host-verified owner-granted patch apply/rollback, test profiles and declarative scene validation.
+- `assets/catalog.py` and `assets/polyhaven.py`: local catalogue, external CC0 model search/download, license and checksum verification, quarantine and owner-gated installation.
 - `renderers/asset_scene_composer.py`: verified asset resolution and fixed declarative `bpy` import/animation script generation.
 - `qa/render_quality.py`: frame/contact-sheet and ffprobe technical QA; no visual model claim.
 - `ui/control_center.py` plus desktop integration: mission/agent/run/asset/patch-review surfaces with explicit dispatch and owner decisions.
@@ -920,7 +920,7 @@ New runtime modules:
 Security and product boundaries:
 - Hosted inference is opt-in; credentials are references to environment or optional OS keyring, never project manifest values.
 - Non-empty context requires an explicit external-context approval flag; the desktop dispatch currently sends task objectives only and no automatic repository upload.
-- Model tool calls and patch text remain proposals. ToolGateway has no arbitrary shell/eval and no direct patch application.
+- Model tool calls remain proposals. Patch diffs can be applied only after a host-verified owner grant; the ToolGateway has no arbitrary shell/eval.
 - Asset packages require owner grants, known licence status, safe archive extraction and exact file checksums before installation.
 - Blender executes only a fixed trusted script populated with base64 JSON data; model-authored Python is not executed.
 - Human QA and final owner acceptance remain mandatory.
