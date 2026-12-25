@@ -315,14 +315,14 @@ The pilot tests the finished renderer; it does not expand this repository into a
 ## 5. Manual AI Prompt Lab — optional Kilo Code fallback
 
 ### 5.1 Operating model
-- Provider/model-neutral; no mandatory provider, API key, paid API or app-side AI request.
+- This optional manual fallback is provider/model-neutral and makes no app-side model request; the primary in-app NemotronProvider is defined in the authoritative architecture revision above.
 - The app prepares a focused prompt packet for one task at a time.
 - User copies the packet to an external LLM and manually attaches only selected source images/files.
 - User pastes/imports the raw response.
 - Local parser, JSON Schema and semantic validators determine validity.
 - Invalid output remains unapproved; at most one bounded repair prompt may be prepared for manual submission.
 - External free tiers, quotas, privacy terms and image support are not guaranteed.
-- Optional API adapters are deferred until product validation and explicit owner approval.
+- In-app API adapters are governed by the NemotronProvider contract above; this manual route remains available when hosted inference is disabled or unavailable.
 
 ### 5.2 Prompt task catalogue
 A. **Visual Production Brief** — translate supplied source concept into a concise visual-production brief; do not redesign the underlying subject concept.
@@ -504,7 +504,7 @@ Not proven: complete application functionality (P1-P5), full style system (P4), 
 > This section records the original single-agent, manual-only implementation. Its Kilo Code-only and no in-app API/multi-agent restrictions are superseded by the authoritative architecture revision at the top of this document. Keep the manual workflow as an optional fallback; do not treat it as the target architecture.
 
 
-This section is authoritative for initial AI integration and supersedes earlier generic external-LLM/API-adapter wording.
+This historical section records the original v1 manual-only integration decision. It is retained for implementation history and does not supersede the NemotronProvider architecture revision above.
 
 ### Model access boundary
 - User invokes Nemotron through Kilo Code inside VS Code. The app does not call Nemotron, NVIDIA NIM, OpenAI-compatible endpoints or model SDKs directly in v1.
