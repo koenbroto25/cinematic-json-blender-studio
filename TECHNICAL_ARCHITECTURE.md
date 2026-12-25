@@ -598,3 +598,16 @@ BlenderWorker and SVGRenderer resolve executables in this order:
 explicit constructor/CLI path, BLENDER_PATH or INKSCAPE_PATH environment
 override, PATH discovery, then the legacy Windows fallback. The application
 does not download or bundle these executables.
+
+## Handoff audit reconciliation — 2026-12-25
+
+The latest verified repository commit is ca79c111cab289c1e40c32791ebc8649a4a55586 on main. The commit changes roadmap/QA documentation and the SVG/FFmpeg feasibility smoke script; it does not add new renderer, audio, orchestration or GUI product code.
+
+Current implementation boundaries, based on the operator handoff and repository documentation:
+- Rendering: local Windows evidence reports Blender 5.3.1 EEVEE, Inkscape 1.4.4, FFmpeg 9.0.1 and a valid hybrid H.264 output at 1920×1080/24fps. The trusted production renderer is a baseline procedural adapter; eight distinct preview PNGs do not establish eight complete production art-direction implementations or human visual acceptance. Production-resolution Cycles acceptance remains open.
+- Audio: Gemini TTS adapter, random credential selection, SRT/timeline and mixing/loudness components have mocked or local code-level coverage. No live Gemini request or listening approval is evidenced. The selected key remains fixed for a generation; quota failure does not trigger key hopping.
+- Orchestration: render-production compiles an approved Production JSON and performs visual render/composition. It must not be described as a complete single-command workflow from source intake through manual LLM response, approval, audio generation and final acceptance.
+- Desktop: cinematic_studio/ui/desktop.py is a minimal operator shell for validation, approval checks, render launch, logging and cancellation. It has no persisted resumable job checkpoint and is not the complete project/storyboard/audio workspace.
+- Trust boundary: AI/imported content remains declarative untrusted data. Continue to use fixed application-owned renderer code and validated allowlisted values; never execute AI-generated Python.
+
+The operator reports 194 local unit tests with one skip and nine E2E tests passing. GitHub Actions run 51757524398 passed 3/3 configured jobs. CI contract jobs execute selected test modules, not full unittest discovery; hosted CI does not prove local Blender render, live Gemini TTS or human visual/audio acceptance. Product status remains PARTIAL/NOT COMPLETE across the applicable waves; no release approval is implied.
