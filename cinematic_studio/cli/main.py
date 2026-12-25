@@ -89,6 +89,48 @@ def cmd_agent_prepare(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_agent_revise(args: argparse.Namespace) -> int:
+    project_root = Path(args.project).resolve()
+    store = AgentRunStore(project_root)
+    parent = store.get(args.run_id)
+    if parent.get("status") != "REVISION_REQUESTED":
+        raise ValueError("Parent run must have REQUEST_REVISION decision before revision")
+    task_schema = REPO_ROOT / "schemas" / "tasks" / "brief-analysis.schema.json"
+    composer = PromptComposer(task_schema)
+    previous_packet = parent.get("prompt_packet", {})
+    previous_context = previous_packet.get("context", {})
+    revision_context = {
+        **previous_context,
+        "revision_request": {
+            "parent_run_id": parent["run_id"],
+            "parent_response": parent.get("output"),
+            "parent_response_sha256": parent.get("raw_response_sha256"),
+            "human_revision_note": args.note,
+            "revision_number": int(parent.get("revision_number", 0)) + 1,
+        },
+    }
+    packet = composer.compose_packet(
+        task_id=parent["task_id"],
+        project_constraints=previous_packet.get("constraints", {}),
+        approved_context=revision_context,
+        source_facts=previous_packet.get("source_facts", []),
+        reference_ids=previous_packet.get("reference_ids", []),
+        task_schema_path=task_schema,
+    )
+    child = store.create_revision_run(parent["run_id"], packet, args.note)
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(composer.to_text(packet), encoding="utf-8")
+    print(json.dumps({
+        "run_id": child["run_id"],
+        "parent_run_id": child["parent_run_id"],
+        "revision_number": child["revision_number"],
+        "status": child["status"],
+        "prompt_file": str(output),
+    }, indent=2))
+    return 0
+
+
 def cmd_agent_import(args: argparse.Namespace) -> int:
     project_root = Path(args.project).resolve()
     schema_path = REPO_ROOT / "schemas" / "tasks" / "brief-analysis.schema.json"
@@ -192,6 +234,13 @@ def main() -> None:
     p.add_argument("--brief", required=True)
     p.add_argument("--output", required=True)
     p.set_defaults(func=cmd_agent_prepare)
+
+    p = sub.add_parser("agent-revise", help="Create a new immutable revision run after REQUEST_REVISION")
+    p.add_argument("--project", required=True)
+    p.add_argument("--run-id", required=True, help="Parent run with REQUEST_REVISION decision")
+    p.add_argument("--note", required=True, help="Exact human revision request")
+    p.add_argument("--output", required=True)
+    p.set_defaults(func=cmd_agent_revise)
 
     p = sub.add_parser("agent-import", help="Import and validate a Kilo Code response")
     p.add_argument("--project", required=True)
