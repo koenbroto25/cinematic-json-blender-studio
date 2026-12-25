@@ -9,6 +9,8 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+
+from jsonschema import Draft202012Validator
 from pathlib import Path
 
 # Add repo root to path
@@ -84,8 +86,14 @@ def cmd_compose_layered_prompt(args: argparse.Namespace) -> int:
         task_contract = json.loads(Path(args.task_contract).read_text(encoding="utf-8"))
         schema_file = task_contract.get("schema_file")
         if schema_file:
+            if not isinstance(schema_file, str) or Path(schema_file).name != schema_file:
+                raise ValueError("Custom task schema_file must be a filename without path components")
             schema_path = Path(args.task_contract).resolve().parent / schema_file
-            task_contract["output_schema"] = json.loads(schema_path.read_text(encoding="utf-8"))
+            output_schema = json.loads(schema_path.read_text(encoding="utf-8"))
+            Draft202012Validator.check_schema(output_schema)
+            if output_schema.get("$id") != task_contract.get("schema_id"):
+                raise ValueError("Custom task output schema $id must match schema_id")
+            task_contract["output_schema"] = output_schema
     else:
         raise ValueError("Provide either --task-id or --task-contract")
     approved_context = (
