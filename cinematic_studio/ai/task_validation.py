@@ -85,6 +85,8 @@ class TaskOutputValidator:
 
         if task_id == "STYLE_ADAPTATION":
             style_ids = {item.get("id") for item in load_standards()["styles"]["profiles"]}
+            if data.get("source_style_id") not in style_ids:
+                errors.append("source_style_id: must identify one of the eight registered core styles")
             if data.get("target_style_id") not in style_ids:
                 errors.append("target_style_id: must identify one of the eight registered core styles")
 
@@ -98,5 +100,5 @@ class TaskOutputValidator:
             "schema_id": schema["$id"],
             "errors": errors,
             "status": "REVIEW_REQUIRED" if not errors else "VALIDATION_FAILED",
-            "approval_status": "REVIEW_REQUIRED",
+            "approval_status": "NOT_APPROVED",
         }
