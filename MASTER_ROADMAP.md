@@ -1763,3 +1763,12 @@ Follow-up work strengthened the browser-to-Blender asset scene path beyond the i
 - CI verification at the preceding implementation head: G0 #639 SUCCESS (4/4 jobs) and Blender Native Smoke #101 SUCCESS (2/2 jobs). These validate hosted contracts and native Blender smoke, not the physical Windows workstation.
 - Acceptance remains OPEN until the operator completes a browser-submitted asset-driven render on the target workstation, inspects the resulting MP4 with ffprobe, reopens the saved `.blend`, verifies asset provenance, and records human visual review.
 - No deployment, release, or external Nemotron inference was performed or authorized.
+
+
+## 2026-12-27 — Asset-Mapped Production E2E Smoke
+
+- Extended `tests/feasibility/blender_native_smoke.py` with a second end-to-end production render using an explicit `asset_scenes` mapping and the already installed, checksum-verified smoke project assets.
+- The new path exercises approved Production JSON → mapped Blender shot → `AssetSceneComposer` asset import → Blender frames and editable `.blend` → SVG composite → FFmpeg MP4.
+- The smoke asserts that the production report selects the `asset-scene-composer` backend, records both expected installed asset IDs, validates MP4 dimensions/frame rate/frame count, and reopens the saved `.blend` to inspect project/scene/asset provenance and imported object identities.
+- CI for implementation commit `859abb2706924e8a7949224bc13f3317de8cfe5b`: G0 #641 and Blender Native Smoke #103 were triggered and were still running at the time of this documentation update. Results must be read from the workflow runs before claiming success.
+- This closes a hosted integration-test gap; physical Windows browser acceptance and human visual review remain separate owner gates.
