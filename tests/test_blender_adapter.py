@@ -45,6 +45,7 @@ class BlenderAdapterTests(unittest.TestCase):
         payload = json.loads(base64.b64decode(encoded).decode("utf-8"))
         self.assertEqual(config, payload)
         self.assertIn("bpy.ops.render.render(animation=True)", script)
+        self.assertIn("bpy.ops.wm.save_as_mainfile", script)
         self.assertNotIn("Title; __import__", script)
 
 
@@ -86,6 +87,7 @@ class BlenderAdapterTests(unittest.TestCase):
                     path = Path(shot_dir) / f"frame_{n:04d}.png"
                     path.write_bytes(b"\x89PNG\r\n\x1a\n" + b"test")
                     paths.append(str(path))
+                (Path(shot_dir) / "scene.blend").write_bytes(b"native-blend-project-fixture" * 100)
                 return {"status": "success", "frames": paths}
             worker.render.side_effect = fake_render
             result = render_blender_shots(plan, root, worker=worker)
@@ -93,6 +95,8 @@ class BlenderAdapterTests(unittest.TestCase):
             self.assertTrue((root / "frame_0000.png").is_file())
             self.assertTrue((root / "frame_0023.png").is_file())
             self.assertEqual(1, worker.render.call_count)
+            self.assertTrue(Path(result["shots"][0]["blend_file"]).is_file())
+            self.assertEqual(64, len(result["shots"][0]["blend_sha256"]))
 
     def test_renders_mixed_shots_as_blender_base_layer(self):
         data = self.approved_blender()
