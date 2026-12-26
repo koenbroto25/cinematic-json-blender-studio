@@ -98,6 +98,22 @@ class ToolGatewayTests(unittest.TestCase):
             self.gateway.execute(apply_request)
         self.assertEqual("changed by another process", (self.root / "tests/sample.txt").read_text())
 
+
+    def test_toolgateway_storage_symlink_is_rejected(self):
+        outside = self.root.parent / (self.root.name + "-outside")
+        outside.mkdir()
+        link = self.root / ".agent-toolgateway"
+        try:
+            link.symlink_to(outside, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Directory symlinks are not available on this runner")
+        try:
+            with self.assertRaises(ToolGatewayError):
+                ToolGateway(self.root)
+        finally:
+            link.unlink(missing_ok=True)
+            outside.rmdir()
+
     def test_path_traversal_and_unregistered_operations_fail_closed(self):
         with self.assertRaises(ToolGatewayError):
             self.gateway.execute(request("repository.read", ["tests"], {"path": "../README.md"}))
