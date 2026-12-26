@@ -1086,7 +1086,7 @@ G0 [run #489](https://github.com/koenbroto25/cinematic-json-blender-studio/actio
 
 ## S1 OS-enforced execution sandbox — implementation and acceptance gate
 
-Status: **NOT IMPLEMENTED**. This section defines the next security workstream; it is not evidence that any isolation control currently exists.
+Status: **PARTIAL — Linux Bubblewrap backend implemented and integration-tested; Windows backend and broader process-path integration remain blocked/open.**
 
 - `run_bounded` provides bounded process lifecycle handling only. ToolGateway path scopes and minimal environment variables do not isolate filesystem access, network access, CPU, memory, or detached descendants.
 - Linux target: Bubblewrap-backed mount/user/PID/network namespace isolation with read-only runtime mounts, explicit workspace write access, isolated temporary storage, and capability checks. Agent-required mode must fail before launch if Bubblewrap or required namespace support is unavailable.
@@ -1094,3 +1094,12 @@ Status: **NOT IMPLEMENTED**. This section defines the next security workstream; 
 - Required adversarial acceptance: workspace writes succeed; writes outside the workspace fail; network egress is denied; configured resource limits are effective; child/descendant processes remain contained; missing backend causes pre-launch refusal.
 - CI mocks validate policy decisions and command construction only. At least one actual integration job per supported OS must demonstrate enforced isolation. A platform without a verified backend is reported BLOCKED, never PASS.
 - Do not enable agent-controlled executable operations on an unsupported platform by silently falling back to ordinary subprocess execution.
+
+### S1 verified implementation evidence — 2026-12-26
+- `cinematic_studio/core/sandbox.py` builds a Bubblewrap command with user/PID/network namespace isolation, a read-only host-root mount, an explicit writable task workspace, and private tmpfs locations for temporary/home/runtime paths.
+- `ToolGateway.tests.run` requires this backend. A missing backend or unsupported OS returns `blocked` before process launch; no unsandboxed fallback is attempted.
+- `tests/test_execution_sandbox.py` ran against real Bubblewrap on Linux and verified workspace write success, host-root write denial and unavailable network access. It also verifies fail-closed behavior when Bubblewrap is missing and when the platform is unsupported.
+- `tests/test_tool_gateway.py` verifies the gateway does not call the process supervisor when the required sandbox backend is unavailable.
+- G0 run [#51912197113](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51912197113): **PASS 3/3** on `f0589d63c700ea58c5e0a2a308f03ebc812c2c6d`.
+- **Not yet verified/implemented:** Windows AppContainer/restricted-token backend; CPU and memory quotas; full descendant/resource adversarial matrix; routing Blender preview/render and all other agent-controlled executable paths through the sandbox. The host root is read-only but remains visible, so confidentiality against reading all host paths is not claimed.
+- S1 remains **PARTIAL**. Windows required-mode execution must remain blocked. Do not mark the security acceptance gate complete.
