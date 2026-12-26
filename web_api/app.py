@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import hmac
 import json
 import os
@@ -16,62 +17,37 @@ from cinematic_studio.core.schema import ProductionContract
 from cinematic_studio.renderers.compiler import compile_production
 from cinematic_studio.renderers.orchestrator import ProductionOrchestrator
 from web_api.job_store import JobStore
-from web_api.identity import IdentityStore
 
 MAX_MANIFEST_BYTES = 2 * 1024 * 1024
 
 
-def create_app(*, workspace: Path | None = None, api_token: str | None = None) -> FastAPI:
+def create_app(*, workspace: Path | None = None, username: str | None = None, password: str | None = None) -> FastAPI:
     root = Path(workspace or os.getenv("CINEMATIC_WORKSPACE", "./.cinematic-cloud")).resolve()
-    token = api_token if api_token is not None else os.getenv("CINEMATIC_API_TOKEN", "")
+    expected_username = username if username is not None else os.getenv("CINEMATIC_USERNAME", "")
+    expected_password = password if password is not None else os.getenv("CINEMATIC_PASSWORD", "")
     app = FastAPI(title="Cinematic Studio Production API", version="0.1.0", docs_url=None, redoc_url=None)
     app.state.workspace = root
     app.state.job_store = JobStore(root)
-    app.state.identity_store = IdentityStore(root, token)
 
-    def require_auth(authorization: str | None) -> dict[str, str]:
-        if not token or len(token) < 32:
-            raise HTTPException(status_code=503, detail="Production API is not configured: set a 32+ character CINEMATIC_API_TOKEN")
-        if not authorization or not authorization.startswith("Bearer "):
-            raise HTTPException(status_code=401, detail="Bearer token required")
-        principal = app.state.identity_store.authenticate(authorization.removeprefix("Bearer "))
-        if principal is None:
-            raise HTTPException(status_code=401, detail="Bearer token invalid or revoked")
-        return principal
-
-    @app.get("/api/auth/me")
-    def auth_me(authorization: str | None = Header(default=None)) -> dict[str, str]:
-        return require_auth(authorization)
-
-    @app.get("/api/projects")
-    def list_projects(authorization: str | None = Header(default=None)) -> dict[str, Any]:
-        return {"projects": app.state.identity_store.list_projects(require_auth(authorization))}
-
-    @app.post("/api/projects", status_code=201)
-    def create_project(payload: dict[str, Any], authorization: str | None = Header(default=None)) -> dict[str, Any]:
-        principal = require_auth(authorization)
+    def require_auth(authorization: str | None) -> None:
+        if not expected_username or not expected_password:
+            raise HTTPException(status_code=503, detail="Private login is not configured: set CINEMATIC_USERNAME and CINEMATIC_PASSWORD")
+        challenge = {"WWW-Authenticate": "Basic realm=\"Cinematic Studio\""}
+        if not authorization or not authorization.startswith("Basic "):
+            raise HTTPException(status_code=401, detail="Username and password required", headers=challenge)
         try:
-            return app.state.identity_store.create_project(principal["principal_id"], payload.get("name"))
-        except ValueError as exc:
-            raise HTTPException(status_code=422, detail=str(exc)) from None
+            decoded = base64.b64decode(authorization.removeprefix("Basic "), validate=True).decode("utf-8")
+            supplied_username, separator, supplied_password = decoded.partition(":")
+        except (ValueError, UnicodeDecodeError):
+            supplied_username, separator, supplied_password = "", "", ""
+        valid = bool(separator) and hmac.compare_digest(supplied_username.encode("utf-8"), expected_username.encode("utf-8")) and hmac.compare_digest(supplied_password.encode("utf-8"), expected_password.encode("utf-8"))
+        if not valid:
+            raise HTTPException(status_code=401, detail="Invalid username or password", headers=challenge)
 
-    @app.post("/api/admin/tokens", status_code=201)
-    def issue_access_token(payload: dict[str, Any], authorization: str | None = Header(default=None)) -> dict[str, str]:
-        principal = require_auth(authorization)
-        if principal["role"] != "admin": raise HTTPException(status_code=403, detail="Administrator role required")
-        try:
-            token_value = app.state.identity_store.issue_token(payload.get("principal_id"), payload.get("role", "user"), payload.get("label", ""))
-        except ValueError as exc:
-            raise HTTPException(status_code=422, detail=str(exc)) from None
-        return {"principal_id": payload["principal_id"], "role": payload.get("role", "user"), "token": token_value}
-
-    @app.post("/api/admin/tokens/revoke")
-    def revoke_access_token(payload: dict[str, Any], authorization: str | None = Header(default=None)) -> dict[str, bool]:
-        principal = require_auth(authorization)
-        if principal["role"] != "admin": raise HTTPException(status_code=403, detail="Administrator role required")
-        value = payload.get("token")
-        if not isinstance(value, str) or not value: raise HTTPException(status_code=422, detail="token is required")
-        return {"revoked": app.state.identity_store.revoke_token(value)}
+    @app.get("/api/auth/check")
+    def auth_check(authorization: str | None = Header(default=None)) -> dict[str, bool]:
+        require_auth(authorization)
+        return {"authenticated": True}
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -101,11 +77,8 @@ def create_app(*, workspace: Path | None = None, api_token: str | None = None) -
         }
 
     @app.post("/api/jobs", status_code=202)
-    async def submit_job(request: Request, authorization: str | None = Header(default=None), x_project_id: str | None = Header(default=None)) -> dict[str, str]:
-        principal = require_auth(authorization)
-        project_id = x_project_id or ("default" if principal["role"] == "admin" else "")
-        if not project_id or not app.state.identity_store.authorize_project(principal, project_id):
-            raise HTTPException(status_code=404, detail="Project not found")
+    async def submit_job(request: Request, authorization: str | None = Header(default=None)) -> dict[str, str]:
+        require_auth(authorization)
         raw = await request.body()
         if not raw or len(raw) > MAX_MANIFEST_BYTES:
             raise HTTPException(status_code=413, detail="Production JSON must be between 1 byte and 2 MiB")
@@ -136,7 +109,7 @@ def create_app(*, workspace: Path | None = None, api_token: str | None = None) -
             incoming.mkdir(parents=True, exist_ok=True)
             outputs.mkdir(parents=True, exist_ok=True)
             source.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-            app.state.job_store.enqueue(job_id, source, output, owner_id=app.state.identity_store.get_project(project_id)["owner_id"], project_id=project_id, max_pending=8)
+            app.state.job_store.enqueue(job_id, source, output, max_pending=8)
         except OverflowError:
             source.unlink(missing_ok=True)
             raise HTTPException(status_code=429, detail="Render queue is full; retry after a job completes") from None
@@ -146,20 +119,19 @@ def create_app(*, workspace: Path | None = None, api_token: str | None = None) -
         return {"job_id": job_id, "status": "QUEUED", "status_url": f"/api/jobs/{job_id}"}
 
     @app.get("/api/jobs")
-    def list_jobs(authorization: str | None = Header(default=None), limit: int = 20, x_project_id: str | None = Header(default=None)) -> dict[str, Any]:
-        principal = require_auth(authorization)
-        if (principal["role"] != "admin" and not x_project_id) or (x_project_id and not app.state.identity_store.authorize_project(principal, x_project_id)): raise HTTPException(status_code=404, detail="Project not found")
-        return {"jobs": app.state.job_store.list_recent(limit=limit, owner_id=principal["principal_id"], project_id=x_project_id, admin=principal["role"] == "admin")}
+    def list_jobs(authorization: str | None = Header(default=None), limit: int = 20) -> dict[str, Any]:
+        require_auth(authorization)
+        return {"jobs": app.state.job_store.list_recent(limit=limit, admin=True)}
 
     @app.post("/api/jobs/{job_id}/cancel")
-    def cancel_job(job_id: str, authorization: str | None = Header(default=None), x_project_id: str | None = Header(default=None)) -> dict[str, str]:
-        principal = require_auth(authorization)
+    def cancel_job(job_id: str, authorization: str | None = Header(default=None)) -> dict[str, str]:
+        require_auth(authorization)
         try:
             uuid.UUID(job_id)
         except ValueError:
             raise HTTPException(status_code=404, detail="Job not found") from None
         job = app.state.job_store.get(job_id)
-        if not app.state.identity_store.authorize_job(principal, job, x_project_id): raise HTTPException(status_code=404, detail="Job not found")
+        if job is None: raise HTTPException(status_code=404, detail="Job not found")
         status = app.state.job_store.request_cancel(job_id)
         if status is None:
             raise HTTPException(status_code=404, detail="Job not found")
@@ -171,14 +143,13 @@ def create_app(*, workspace: Path | None = None, api_token: str | None = None) -
         raise HTTPException(status_code=409, detail=f"Job is already terminal; current status is {status}")
 
     @app.get("/api/jobs/{job_id}")
-    def inspect_job(job_id: str, authorization: str | None = Header(default=None), x_project_id: str | None = Header(default=None)) -> dict[str, Any]:
-        principal = require_auth(authorization)
+    def inspect_job(job_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        require_auth(authorization)
         try:
             uuid.UUID(job_id)
         except ValueError:
             raise HTTPException(status_code=404, detail="Job not found") from None
         queued = app.state.job_store.get(job_id)
-        if not app.state.identity_store.authorize_job(principal, queued, x_project_id): raise HTTPException(status_code=404, detail="Job not found")
         if queued is None:
             raise HTTPException(status_code=404, detail="Job not found")
         if queued["status"] in ("QUEUED", "RUNNING"):
@@ -204,10 +175,10 @@ def create_app(*, workspace: Path | None = None, api_token: str | None = None) -
         }
 
     @app.get("/api/jobs/{job_id}/download")
-    def download_job(job_id: str, authorization: str | None = Header(default=None), x_project_id: str | None = Header(default=None)) -> FileResponse:
-        principal = require_auth(authorization)
+    def download_job(job_id: str, authorization: str | None = Header(default=None)) -> FileResponse:
+        require_auth(authorization)
         job = app.state.job_store.get(job_id)
-        if not app.state.identity_store.authorize_job(principal, job, x_project_id): raise HTTPException(status_code=404, detail="Completed video not found")
+        if job is None: raise HTTPException(status_code=404, detail="Completed video not found")
         try:
             uuid.UUID(job_id)
             state = ProductionOrchestrator(root).inspect(job_id)
