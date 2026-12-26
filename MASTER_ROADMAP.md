@@ -1282,3 +1282,7 @@ The next workstation session is an acceptance run, not a coding prerequisite: co
 ### Asset preview continuation
 
 Installed and checksum-verified assets can now be opened in the local Blender GUI from Asset Studio. The launcher disables automatic script execution and supports OBJ, GLB/GLTF, FBX and native BLEND previews. This is an external Blender preview, not an embedded in-app viewport; an embedded viewport remains a future UX enhancement.
+
+### Rigged character asset continuation
+
+The desktop Control Center now has **Generate Rigged Character**. It invokes a bundled, application-owned Blender Python generator to create a CC0 humanoid armature, bone-weighted mesh and walk-cycle action, then registers, checksums, stages and installs the native `.blend` asset. The scene composer imports native BLEND objects/actions and applies transforms only to imported hierarchy roots, preserving rig relationships. CI smoke now exercises this generation/import path; motion quality still needs human creative review.
