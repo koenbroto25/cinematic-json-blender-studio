@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from cinematic_studio.core.sandbox import SandboxUnavailable, build_sandbox_command
@@ -15,7 +16,7 @@ from cinematic_studio.core.sandbox import SandboxUnavailable, build_sandbox_comm
 class SandboxPolicyTests(unittest.TestCase):
     def test_missing_bubblewrap_fails_closed(self):
         with tempfile.TemporaryDirectory() as directory:
-            with unittest.mock.patch("cinematic_studio.core.sandbox.shutil.which", return_value=None):
+            with patch("cinematic_studio.core.sandbox.shutil.which", return_value=None):
                 with self.assertRaises(SandboxUnavailable):
                     build_sandbox_command([sys.executable, "-c", "pass"], Path(directory))
 
