@@ -133,7 +133,7 @@ Evidence: [R0 implementation commit](https://github.com/koenbroto25/cinematic-js
 
 The R0 contract/safety baseline passes. The phase remains **IN_PROGRESS** pending additive schema-evolution fixtures, final architecture/security review and owner sign-off, and any final scene/action/preset contract refinements.
 
-This is not a completed multi-agent product runtime. Nemotron API invocation, provider capability probing, agent scheduling, ToolGateway action execution, scoped patch apply/review/rollback UI, Asset Studio/download/install, and asset-driven native Blender scene composition are still not implemented by these contract/store primitives. No live model call, asset import or Blender production render is claimed.
+The runtime now includes a bounded Nemotron provider adapter and capability probe, persisted DAG orchestration with owner review and cancellation/stale propagation, a scoped ToolGateway with host-verified one-use patch grants and rollback, local safe-category asset registration/quarantine/install, and a declarative asset-driven Blender scene compiler. These are software implementation capabilities; live NVIDIA NIM credentials, target-workstation Blender asset render, interactive 3D preview, in-flight cancellation and full human acceptance remain unverified.
 
 ### G. Asset Studio architecture
 Asset Studio is a first-class native application service and UI, not a folder of downloadable models.
