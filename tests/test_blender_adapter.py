@@ -110,11 +110,13 @@ class BlenderAdapterTests(unittest.TestCase):
                     path = Path(shot_dir) / f"frame_{n:04d}.png"
                     path.write_bytes(b"\x89PNG\r\n\x1a\n" + b"test")
                     paths.append(str(path))
+                (Path(shot_dir) / "scene.blend").write_bytes(b"native-blend-project-fixture" * 100)
                 return {"status": "success", "frames": paths}
             worker.render.side_effect = fake_render
             result = render_blender_shots(plan, Path(td), worker=worker)
             self.assertEqual(24, result["frame_count"])
             self.assertEqual("blender-layer", result["backend"])
+            self.assertTrue(Path(result["shots"][0]["blend_file"]).is_file())
 
 
 if __name__ == "__main__":
