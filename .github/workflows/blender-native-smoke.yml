@@ -7,6 +7,7 @@ on:
       - "cinematic_studio/assets/**"
       - "cinematic_studio/qa/**"
       - "tests/feasibility/blender_native_smoke.py"
+      - "tests/feasibility/blender_windows_runtime_smoke.py"
       - "pyproject.toml"
       - "requirements-test.txt"
       - ".github/workflows/blender-native-smoke.yml"
@@ -70,12 +71,11 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check -r requirements-test.txt
           python -m pip install --disable-pip-version-check -e .
-      - name: Run real Blender Windows Workbench render, asset import, save and reopen smoke
+      - name: Run Windows Blender native project save and reopen smoke (no GPU dependency)
         shell: pwsh
         run: |
           $env:BLENDER_SMOKE_ARTIFACT_DIR = "build/blender-native-smoke"
-          $env:BLENDER_SMOKE_ENGINE = "BLENDER_WORKBENCH"
-          python tests/feasibility/blender_native_smoke.py
+          python tests/feasibility/blender_windows_runtime_smoke.py
       - name: Upload Windows Blender smoke evidence
         if: always()
         uses: actions/upload-artifact@v4
