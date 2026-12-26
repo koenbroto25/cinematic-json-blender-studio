@@ -1731,3 +1731,26 @@ The Asset Scene Composer is now reachable through the normal browser submission 
 - Orchestrator forwards mapping/project-root arguments and pins mapping identity across retry/resume.
 
 **Operational boundary:** project assets must already be installed and verified under `CINEMATIC_WORKSPACE/projects/{project_id}`. This integration does not download assets, bypass owner approval, enable hosted identity, or deploy the application. Blender execution remains local/private and requires the configured Blender Worker.
+
+---
+
+## 2026-12-27 — Asset Scene Workspace Validation Hardening
+
+**Status: implementation on `main`; final CI for the latest hardening commit is running.**
+
+Follow-up work strengthened the browser-to-Blender asset scene path beyond the initial G0 #627 green baseline.
+
+- The project asset endpoint now exposes only installed assets that have an accepted licence status and at least one Blender-importable file (`blend`, `glb`, `gltf`, `fbx`, or `obj`). It includes the verified project-manifest binding hash and supported file metadata.
+- The asset composer and browser asset endpoint both verify that the project asset manifest belongs to the requested Production project; copied or mismatched project manifests are rejected.
+- Workspace-generated frame ranges are clipped to the approved Production timeline, matching the renderer's exact shot-frame validation.
+- Submission limits are now independent: Production JSON up to 2 MiB, scene mappings up to 1 MiB, and an envelope transport ceiling with bounded JSON overhead. Legacy raw Production JSON submission remains supported.
+- Additional automated coverage exercises the real asset catalogue install and manifest binding during browser submission, worker loading of the persisted sidecar and project root, project-manifest ownership rejection, and independent request-size boundaries.
+
+### Verification checkpoint
+
+- G0 #627 on `af89ef7`: all four jobs SUCCESS.
+- Blender Native Integration Smoke #99 on `9cb1e0c`: both jobs SUCCESS.
+- G0 #635 on `7d46ea3`: `production-contract`, `windows-contract`, and `svg-ffmpeg-smoke` SUCCESS; browser container build was still running at the time of this checkpoint.
+- G0 #638 on the latest implementation commit `f53a771`: verification running; do not mark the hardening checkpoint fully green until all jobs complete.
+
+**Remaining acceptance gate:** run a real local browser-to-Blender render using an owner-installed starter asset in the actual project workspace, then inspect the resulting MP4 and saved `.blend` provenance. CI smoke tests do not substitute for that operator-level visual acceptance. No deployment or external model inference was enabled.
