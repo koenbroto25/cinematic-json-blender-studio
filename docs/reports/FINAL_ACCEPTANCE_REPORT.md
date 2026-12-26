@@ -178,3 +178,10 @@ The repository now includes a durable approved-production orchestrator (`run-pro
 Orchestrator contract tests cover persisted success/provenance, retry in a fresh attempt, interrupted-process recovery, source-change rejection, orphaned attempt-directory avoidance and UUID path traversal. GUI command construction uses separate argv values and subprocesses use `shell=False`.
 
 This is implementation evidence only. The full desktop app still requires manual Windows interaction and review; no GUI automation, live Gemini API call, audio listening approval, all-style visual review, production Cycles benchmark or clean-machine packaging acceptance is claimed. The storyboard/scene timeline canvas and waveform editor are not implemented. Product/release acceptance remains OPEN.
+
+
+## Continuation addendum — 2026-12-26
+
+Newly implemented repository work: restart recovery for in-flight agent tasks with a three-attempt ceiling; bundled original CC0 starter meshes and a desktop installation action; native `.blend` persistence with packed external image data and embedded provenance; Blender engine compatibility resolution; and automated audio-stream timing checks.
+
+The repository also contains separate Linux real-render and Windows native save/reopen smoke workflows. A workflow definition or a prior false-green run is not acceptance evidence: the latest run results must be checked after the final code SHA. Actual local EEVEE/GPU rendering, live Nemotron access, offline reopen on the target machine, human visual/audio review and owner sign-off remain acceptance gates. **Release status remains NOT ACCEPTED.**
