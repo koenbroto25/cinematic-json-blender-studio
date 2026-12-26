@@ -162,9 +162,18 @@ class AssetCatalog:
 
     def preview(self, asset_id: str, version: str) -> dict[str, Any]:
         item = self._get(asset_id, version)
+        installed = item["installed_status"] == "installed"
+        installed_files = []
+        if installed:
+            asset_root = self.library_dir / asset_id / version
+            for entry in item["files"]:
+                candidate = asset_root / entry["filename"]
+                if candidate.is_file() and not candidate.is_symlink():
+                    installed_files.append(str(candidate))
         return {"asset_id": asset_id, "version": version, "title": item["title"],
                 "category": item["category"], "license": item["license"],
                 "files": item["files"], "blender_compatibility": item["blender_compatibility"],
+                "installed_status": item["installed_status"], "installed_files": installed_files,
                 "offline": True}
 
     def _get(self, asset_id: str, version: str) -> dict[str, Any]:
