@@ -120,6 +120,7 @@ class BoundedProcessTests(unittest.TestCase):
         process.kill.assert_called_once_with()
         self.assertEqual(5, process.communicate.call_args.kwargs['timeout'])
 
+    @unittest.skipUnless(os.name == "posix", "POSIX pipe cleanup is tested only on POSIX")
     @patch("cinematic_studio.core.process.subprocess.Popen")
     def test_timeout_pipe_drain_is_bounded_when_descendant_holds_pipe(self, popen):
         process = Mock()
