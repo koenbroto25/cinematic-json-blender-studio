@@ -44,6 +44,7 @@ def build_sandbox_command(command: Sequence[str], workspace: Path) -> list[str]:
         "--unshare-pid",
         "--unshare-net",
         "--ro-bind", "/", "/",
+        "--dir", "/workspace",
         "--bind", str(root), "/workspace",
         "--tmpfs", "/home",
         "--tmpfs", "/root",
