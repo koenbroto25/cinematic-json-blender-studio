@@ -135,7 +135,7 @@ class BoundedProcessTests(unittest.TestCase):
         process.wait.return_value = 0
         popen.return_value = process
 
-        with patch("cinematic_studio.core.process.os.name", "posix"), \\
+        with patch("cinematic_studio.core.process.os.name", "posix"), \
              patch("cinematic_studio.core.process.os.killpg"):
             with self.assertRaises(subprocess.TimeoutExpired):
                 run_bounded(["renderer"], timeout=2)
