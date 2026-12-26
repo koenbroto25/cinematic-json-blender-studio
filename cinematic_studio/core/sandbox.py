@@ -25,6 +25,9 @@ def build_sandbox_command(command: Sequence[str], workspace: Path) -> list[str]:
     executable = shutil.which("bwrap")
     if not executable:
         raise SandboxUnavailable("Bubblewrap is unavailable; refusing unsandboxed execution")
+    limiter = shutil.which("prlimit")
+    if not limiter:
+        raise SandboxUnavailable("prlimit is unavailable; refusing execution without resource limits")
     if isinstance(command, (str, bytes)) or not command:
         raise ValueError("Sandbox command must be a non-empty argument sequence")
     argv = list(command)
@@ -37,15 +40,15 @@ def build_sandbox_command(command: Sequence[str], workspace: Path) -> list[str]:
     if not root.is_dir():
         raise SandboxUnavailable("Sandbox workspace must be an existing directory")
 
-    # Linux resource limits are inherited by every process started in the
-    # namespace. These complement wall-clock supervision in ToolGateway.
-    import resource
-    resource_limits = [
-        (resource.RLIMIT_CPU, 120, 120),
-        (resource.RLIMIT_FSIZE, 1024 * 1024 * 1024, 1024 * 1024 * 1024),
-        (resource.RLIMIT_NOFILE, 256, 256),
-        (resource.RLIMIT_NPROC, 64, 64),
-        (resource.RLIMIT_AS, 4 * 1024 * 1024 * 1024, 4 * 1024 * 1024 * 1024),
+    # prlimit applies inherited Linux limits before exec; descendants inherit
+    # them. This complements ToolGateway's wall-clock supervisor.
+    resource_args = [
+        "--cpu=120:120",
+        "--fsize=1073741824:1073741824",
+        "--nofile=256:256",
+        "--nproc=64:64",
+        "--as=4294967296:4294967296",
+        "--",
     ]
 
     # Root is visible read-only; sensitive home trees are replaced with private
@@ -54,7 +57,6 @@ def build_sandbox_command(command: Sequence[str], workspace: Path) -> list[str]:
         executable,
         "--die-with-parent",
         "--new-session",
-        *[part for limit in resource_limits for part in ("--rlimit", str(limit[0]), str(limit[1]), str(limit[2]))],
         "--unshare-user",
         "--unshare-pid",
         "--unshare-net",
@@ -74,5 +76,7 @@ def build_sandbox_command(command: Sequence[str], workspace: Path) -> list[str]:
         "--proc", "/proc",
         "--dev", "/dev",
         "--",
+        limiter,
+        *resource_args,
         *argv,
     ]
