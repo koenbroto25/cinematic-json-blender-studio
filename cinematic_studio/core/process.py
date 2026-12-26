@@ -92,23 +92,33 @@ def run_bounded(
         kwargs["start_new_session"] = True
 
     process = subprocess.Popen(argv, **kwargs)
-    deadline = time.monotonic() + timeout
-    while True:
-        if cancel_event is not None and cancel_event.is_set():
-            _terminate_process_tree(process)
-            _drain_after_termination(process)
-            raise ProcessCancelled("Process cancelled by worker control plane")
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
+    if cancel_event is None:
+        try:
+            stdout, stderr = process.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired as exc:
             _terminate_process_tree(process)
             stdout, stderr = _drain_after_termination(process)
-            raise subprocess.TimeoutExpired(argv, timeout, output=stdout, stderr=stderr)
-        try:
-            stdout, stderr = process.communicate(
-                timeout=min(0.2, remaining) if cancel_event is not None else remaining
-            )
-            break
-        except subprocess.TimeoutExpired:
-            continue
+            raise subprocess.TimeoutExpired(
+                argv, timeout,
+                output=stdout if stdout is not None else exc.output,
+                stderr=stderr if stderr is not None else exc.stderr,
+            ) from exc
+    else:
+        deadline = time.monotonic() + timeout
+        while True:
+            if cancel_event.is_set():
+                _terminate_process_tree(process)
+                _drain_after_termination(process)
+                raise ProcessCancelled("Process cancelled by worker control plane")
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                _terminate_process_tree(process)
+                stdout, stderr = _drain_after_termination(process)
+                raise subprocess.TimeoutExpired(argv, timeout, output=stdout, stderr=stderr)
+            try:
+                stdout, stderr = process.communicate(timeout=min(0.2, remaining))
+                break
+            except subprocess.TimeoutExpired:
+                continue
 
     return subprocess.CompletedProcess(argv, process.returncode, stdout, stderr)
