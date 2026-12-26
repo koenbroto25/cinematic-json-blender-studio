@@ -4,6 +4,7 @@ import hashlib
 import json
 import tempfile
 import unittest
+from unittest.mock import Mock
 from pathlib import Path
 
 from cinematic_studio.assets.catalog import AssetCatalog
@@ -80,6 +81,35 @@ class AssetSceneComposerTests(unittest.TestCase):
         self.assertIn("CFG = json.loads(base64.b64decode", script)
         self.assertNotIn("eval(", script)
         self.assertNotIn("exec(", script)
+
+
+    def test_render_accepts_verified_png_sequence_and_records_blend_hash(self):
+        output = self.root / "render-output"
+        output.mkdir(parents=True)
+        frame_paths = []
+        for frame_no in range(1, 25):
+            frame = output / f"frame_{frame_no:04d}.png"
+            frame.write_bytes(b"\\x89PNG\\r\\n\\x1a\\nvalid-frame")
+            frame_paths.append(str(frame))
+        blend = output / "scene.blend"
+        blend.write_bytes(b"native-blend" * 200)
+        self.composer.build_script = Mock(return_value="trusted-script")
+        worker = Mock()
+        worker.render.return_value = {"status": "success", "frame_count": 24, "frames": frame_paths}
+        result = self.composer.render(self.scene, output, worker=worker)
+        self.assertEqual(24, result["frame_count"])
+        self.assertEqual(hashlib.sha256(blend.read_bytes()).hexdigest(), result["blend_sha256"])
+
+    def test_render_rejects_invalid_png_signature(self):
+        output = self.root / "invalid-render-output"
+        output.mkdir(parents=True)
+        frame = output / "frame_0001.png"
+        frame.write_bytes(b"not-a-png")
+        self.composer.build_script = Mock(return_value="trusted-script")
+        worker = Mock()
+        worker.render.return_value = {"status": "success", "frame_count": 24, "frames": [str(frame)]}
+        with self.assertRaisesRegex(AssetSceneError, "invalid PNG"):
+            self.composer.render(self.scene, output, worker=worker)
 
     def test_asset_tampering_blocks_scene_compilation(self):
         asset_file = self.root / "assets" / "library" / "environment-1" / "1.0.0" / "environment.glb"
