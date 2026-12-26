@@ -32,9 +32,19 @@ class JobStoreTests(unittest.TestCase):
         self.assertEqual(1, claimed["attempts"])
         self.assertIsNone(self.store.claim_next())
 
-    def test_worker_restart_recovers_running_job(self):
+    def test_worker_restart_recovers_running_job_with_expired_lease(self):
+        import sqlite3
+
         self.enqueue()
         self.store.claim_next()
+        # A fresh heartbeat belongs to a live worker and must not be reclaimed.
+        self.assertEqual(0, self.store.recover_running())
+        # Model a process that died without being able to refresh its lease.
+        with sqlite3.connect(self.store.db_path) as db:
+            db.execute(
+                "UPDATE render_jobs SET heartbeat_at=? WHERE job_id=?",
+                (0, "job-1"),
+            )
         self.assertEqual(1, self.store.recover_running())
         self.assertEqual("QUEUED", self.store.get("job-1")["status"])
 
