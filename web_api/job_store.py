@@ -15,6 +15,7 @@ class JobStore:
         self.db_path = Path(workspace) / "control" / "jobs.sqlite3"
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as db:
+            db.execute("PRAGMA journal_mode=WAL")
             db.execute("""
                 CREATE TABLE IF NOT EXISTS render_jobs (
                     job_id TEXT PRIMARY KEY,
@@ -35,7 +36,6 @@ class JobStore:
         try:
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA busy_timeout=10000")
-            db.execute("PRAGMA journal_mode=WAL")
             db.execute("PRAGMA synchronous=FULL")
             yield db
         finally:

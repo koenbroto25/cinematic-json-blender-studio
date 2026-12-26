@@ -27,5 +27,6 @@ services:
       - cinematic-workspace:/var/lib/cinematic-studio
     restart: unless-stopped
     init: true
+    stop_grace_period: 10m
 volumes:
   cinematic-workspace:
