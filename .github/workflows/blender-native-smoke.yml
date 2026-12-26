@@ -70,11 +70,11 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check -r requirements-test.txt
           python -m pip install --disable-pip-version-check -e .
-      - name: Run real Blender Windows CPU render, asset import, save and reopen smoke
+      - name: Run real Blender Windows Workbench render, asset import, save and reopen smoke
         shell: pwsh
         run: |
           $env:BLENDER_SMOKE_ARTIFACT_DIR = "build/blender-native-smoke"
-          $env:BLENDER_SMOKE_ENGINE = "CYCLES"
+          $env:BLENDER_SMOKE_ENGINE = "BLENDER_WORKBENCH"
           python tests/feasibility/blender_native_smoke.py
       - name: Upload Windows Blender smoke evidence
         if: always()
