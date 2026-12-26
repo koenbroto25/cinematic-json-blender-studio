@@ -1061,3 +1061,10 @@ All renderer process launches must pass through `run_bounded`, use `shell=False`
 ## CI checkpoint — 2026-12-26
 
 G0 #479: PASS 3/3 on `d74c03c98e2c6c2b4fed807f8d7c3debf466dcd5`; Linux production-contract, Windows contract and SVG/FFmpeg smoke all succeeded. The bounded process supervisor suite is now included in both Linux and Windows jobs. G0 #480 caught a Windows test-fixture error because the POSIX test patched unavailable `os.killpg`; the test is now platform-gated, and the Windows-specific tree-termination test remains active. G0 #481 passes 3/3 with the process supervisor tests passing on both platforms. These checks validate timeout/process-tree handling, not an OS-level security sandbox. Filesystem/network isolation and resource quotas remain open.
+
+
+## Process termination fallback and renderer timeout QA — 2026-12-26
+
+G0 #482 passed 3/3 on commit 114df73f3c21fb04b27585b670ec6ad8a6b0f98d. Linux and Windows both passed the bounded process supervisor suite, including fallback coverage when POSIX killpg or Windows taskkill fails. The helper then attempts direct-child termination. This remains best-effort cleanup, not a security sandbox or a guarantee against detached/escaped descendants.
+
+The next implementation commit normalizes Inkscape timeout exceptions: 30 seconds for capability detection and 120 seconds per rendered frame. Tests now cover both timeout paths. G0 #483 and Blender Native #57 are the required CI gates for that code change; their results must be checked before marking this follow-up PASS. OS-level filesystem/network isolation and CPU/memory quotas remain NOT IMPLEMENTED.
