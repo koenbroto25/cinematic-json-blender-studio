@@ -65,6 +65,9 @@ class ControlCenterTests(unittest.TestCase):
         class FakeProvider:
             def __init__(self, config):
                 self.config = config
+                self_test = config.allow_external_context
+                if self_test:
+                    raise AssertionError("project context must remain disabled during provider probe")
             def probe_capabilities(self):
                 return {"provider_id": "nvidia_nim", "model_id": self.config.model_id,
                         "available": True, "structured_output": True,
@@ -77,7 +80,6 @@ class ControlCenterTests(unittest.TestCase):
         }), patch("cinematic_studio.ui.control_center.NemotronProvider", FakeProvider):
             result = self.service.probe_nemotron()
         self.assertTrue(result["available"])
-        self.assertTrue(self.service._provider().config.allow_external_context is False)
         self.assertNotIn("test-secret-not-returned", json.dumps(result))
 
     def test_owner_confirmed_patch_apply_and_rollback(self):
