@@ -1037,3 +1037,12 @@ The worker invokes the existing `ProductionOrchestrator`, not a new rendering im
 The browser API exposes an authenticated recent-job endpoint and an atomic cancellation endpoint for QUEUED work. Cancellation changes the durable SQLite state to CANCELLED before the staged manifest is removed. A job already claimed by the worker cannot be cancelled by this endpoint and returns HTTP 409; no unsafe process kill is attempted. Existing queue databases are migrated in place to include CANCELLED while preserving job rows. The recent-job API excludes internal error details.
 
 The worker still supports one active render at a time. The queue capacity is eight active/queued jobs, including the currently running job. Safe cancellation of running descendants, automatic retries, lease/heartbeat monitoring, tenant ownership and multi-worker scheduling remain future work.
+
+
+## Decision record — private shared team login (2026-12-26)
+
+The product is private and single-team. The active login contract is one shared CINEMATIC_USERNAME / CINEMATIC_PASSWORD pair, supplied through local environment configuration and used by every team member. Browser/API access uses HTTP Basic authentication. There is no user registry, token issuance/revocation UI, OIDC, role hierarchy, tenant ownership, or project membership. All authenticated team members share one local workspace, job queue and render history. Old SQLite owner/project fields are inert compatibility metadata.
+
+Because Basic credentials are reusable, keep the service on localhost or behind a trusted private HTTPS reverse proxy; never expose it on public unencrypted HTTP. The shared password must not be committed to Git.
+
+Production acceptance is separate from authentication: the target Windows workstation must render a real approved project through Blender, save/reopen the native .blend, produce frames and a playable MP4, and pass human visual/audio review. Hosted Windows CI currently validates Blender project save/reopen but cannot render without a supported device; Linux CI supplies the real EEVEE smoke.
