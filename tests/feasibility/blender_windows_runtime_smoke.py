@@ -78,7 +78,7 @@ def main() -> None:
             f"open({json.dumps(str(rig_reopen_report))}, 'w', encoding='utf-8').write(json.dumps({{"
             "'bone_count': len(rig.data.bones), "
             "'action': rig.animation_data.action.name, "
-            "'vertex_group_count': len(mesh.vertex_groups)}}))"
+            "'vertex_group_count': len(mesh.vertex_groups)}))"
         )
         rig_reopened = subprocess.run(
             [blender_path, "--background", str(rigged_blend), "--python-expr", rig_inspect_script],
