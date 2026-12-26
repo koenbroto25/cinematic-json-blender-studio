@@ -45,7 +45,12 @@ class BubblewrapIntegrationTests(unittest.TestCase):
             workspace = Path(directory)
             script = r"""
 from pathlib import Path
+import os
 import socket
+if os.getpid() != 1:
+    raise SystemExit(f'PID namespace not isolated: pid={os.getpid()}')
+if Path('/home/runner').exists():
+    raise SystemExit('host runner home is visible inside sandbox')
 Path('/tmp/workspace/allowed.txt').write_text('sandbox-ok', encoding='utf-8')
 try:
     Path('/etc/cinematic-sandbox-denied').write_text('no', encoding='utf-8')
