@@ -326,12 +326,32 @@ class MissionOrchestrator:
             for future in as_completed(futures):
                 results.append(future.result())
         record = self._read(mission_id)
+        # Re-read after workers finish so concurrent stale/cancel requests are not overwritten.
+        record = self._read(mission_id)
         for result in results:
             task = record["tasks"][result["task_id"]]
             task.update({key: value for key, value in result.items() if key != "task_id"})
-            task["state"] = "review" if result["state"] == "review" else "failed"
-            task["review"] = "awaiting_owner" if result["state"] == "review" else "blocked"
-            record["events"].append({"event": "task_" + result["state"], "task_id": result["task_id"], "at": _now()})
+            if result["state"] == "review" and task.get("cancel_requested"):
+                self.runs.transition(result["run_id"], "cancelled", actor_id="studio-orchestrator",
+                                     actor_role="system", note="An upstream dependency became invalid before result persistence.")
+                task["state"] = "blocked"
+                task["review"] = "blocked_by_dependency"
+                task.pop("cancel_requested", None)
+                event_state = "blocked"
+            elif result["state"] == "review":
+                task["state"] = "review"
+                task["review"] = "awaiting_owner"
+                event_state = "review"
+            elif result["state"] == "cancelled":
+                task["state"] = "blocked"
+                task["review"] = "blocked_by_dependency"
+                task.pop("cancel_requested", None)
+                event_state = "blocked"
+            else:
+                task["state"] = "failed"
+                task["review"] = "blocked"
+                event_state = "failed"
+            record["events"].append({"event": "task_" + event_state, "task_id": result["task_id"], "at": _now()})
         record["updated_at"] = _now()
         self._write(self._path(mission_id), record)
         return record
