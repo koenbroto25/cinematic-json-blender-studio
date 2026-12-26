@@ -104,12 +104,23 @@ class AssetCatalog:
         if category not in cls.SAFE_CATEGORIES:
             raise AssetCatalogError("This asset category is not available in the local catalog")
         files = metadata.get("files", [])
+        tags = metadata.get("tags", [])
+        dependencies = metadata.get("dependencies", [])
+        license_data = metadata.get("license", {})
+        if not isinstance(files, list):
+            files = []
+        if not isinstance(tags, list):
+            tags = []
+        if not isinstance(dependencies, list):
+            dependencies = []
+        if not isinstance(license_data, dict):
+            license_data = {}
         text = " ".join([
             str(metadata.get("title", "")), str(metadata.get("source_url", "")),
-            " ".join(str(tag) for tag in metadata.get("tags", [])),
+            " ".join(str(tag) for tag in tags),
             " ".join(str(item.get("filename", "")) for item in files if isinstance(item, dict)),
-            " ".join(str(item) for item in metadata.get("dependencies", [])),
-            str(metadata.get("license", {}).get("attribution_text", "")),
+            " ".join(str(item) for item in dependencies),
+            str(license_data.get("attribution_text", "")),
         ]).casefold()
         terms = set(re.findall(r"[a-z0-9]+", text))
         if terms & cls.RESTRICTED_TERMS:
