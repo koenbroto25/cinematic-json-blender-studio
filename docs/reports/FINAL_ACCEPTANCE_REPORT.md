@@ -1,19 +1,22 @@
 # Final Acceptance Report — Cinematic JSON Blender Studio
 
 **Repository:** koenbroto25/cinematic-json-blender-studio  
-**Branch:** main  
-**Historical baseline commit:** `6109b2755e8dee4669ee3df8f7bba6beab0f18d2`  
-**Current remote HEAD:** `466e55089e29d8d7764c06f0c96675a140cbac9f` (`main`)  
-**Report date:** 2026-12-26 (historical workstation evidence retained below)  
-**Machine:** Windows 11 Pro build 26300, Mybook Pro L3, i3-1215U (6c/8t), 12 GB RAM, Intel UHD Graphics 2 GB
+**Branch:** `main`  
+**Report date:** 2026-12-26  
+**Latest validated implementation SHA:** `502801c3316d9ee163eaed2d21bca1b3bb6604dc`  
+**G0 CI:** [#439 — PASS 3/3](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51895627620)  
+**Blender Native CI:** [#48 — PASS](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51895627574)  
+**Status:** ENGINEERING VALIDATED; OWNER ACCEPTANCE OPEN
 
-## Current R1–R8 engineering checkpoint — 2026-12-26
+## Current acceptance checkpoint — 2026-12-26
 
-**Checkpoint snapshot HEAD:** `466e55089e29d8d7764c06f0c96675a140cbac9f` (subsequent commits update documentation only). Latest full validation: [CI #51889310485](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51889310485), tested code SHA `a02f4e446bbec814bb01dee87099dc7052cecafe`, **PASS 3/3**: 216 Linux tests, 216 Windows tests, and a 24-frame SVG/FFmpeg smoke test. Commits after the tested code SHA are documentation-only.
+G0 #439 passed Linux production contracts, Windows contracts and SVG/FFmpeg smoke. Blender Native #48 passed Linux Blender 5.0.1 asset/rig/scene/EEVEE/save/reopen/technical-QA smoke and Windows Blender 5.3.0 rig generation/native save/reopen smoke on the same implementation SHA. Evidence artifacts are linked below in the verified CI section.
 
-R1–R8 now have initial runtime implementations and regression coverage: Nemotron provider/probes and versioned proposal validation; bounded DAG orchestration with stale propagation; scoped ToolGateway with one-use owner grants, patch apply/rollback and file locks; local-only safe asset catalog with transactional install; Blender asset-scene compiler and script/path hardening; technical render QA; desktop Agent Control Center; and a hash-bound acceptance ledger with semantic NIM evidence validation.
+Implementation continuation: bounded agent restart recovery (maximum three attempts), four bundled original CC0 OBJ starter assets, local rigged-character generation with walk-cycle action, native `.blend` import with action preservation, packed scene persistence/provenance, audio-stream timing checks, and external Blender asset preview with automatic script execution disabled.
 
-**The product is still NOT RELEASE-ACCEPTED.** Live NVIDIA NIM credentials/inference, a curated bundled asset starter library, real Blender asset rendering on the target Windows workstation, rigged character animation, interactive 3D preview, visual/audio human review, offline project reopen, target-machine benchmark and final owner acceptance remain open. The in-flight HTTP request itself is not interrupted when a dependency becomes stale; its result is discarded. No deployment or release was performed.
+**Not yet accepted:** live NVIDIA NIM inference; OS-level process sandbox validation; the user's target Windows laptop GPU/driver EEVEE run; human visual/audio review; human review of rig animation quality; and owner sign-off. Hosted Windows runner success does not validate the physical workstation. No deployment or release is authorized.
+
+> The remainder of this report contains historical acceptance records. Older repository SHAs, test totals, and statuses are retained for audit traceability and are superseded by this current checkpoint.
 
 ## Acceptance Summary Table
 
