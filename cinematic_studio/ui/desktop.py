@@ -33,6 +33,7 @@ class StudioWindow:
         self.process: subprocess.Popen | None = None
         self.events: queue.Queue = queue.Queue()
         self._owner_grants: dict[str, dict] = {}
+        self._inspected_patch_ids: set[str] = set()
         self.fields = {
             key: tk.StringVar() for key in
             ("production", "workspace", "output", "blender", "inkscape", "audio")
@@ -290,16 +291,34 @@ class StudioWindow:
             messagebox.showerror("Review decision failed", str(exc))
 
     def inspect_control_patch(self) -> None:
-        if not self.project or not self.cc_patches.curselection():
-            self.cc_status.set("Select a patch proposal first.")
+        patch_id = self._selected_patch_id()
+        if not self.project or not patch_id:
             return
         try:
             service = ControlCenterService(self.project.root)
-            proposal = service.read_patch_proposal(self.cc_patches.get(self.cc_patches.curselection()[0]))
+            proposal = service.read_patch_proposal(f"{patch_id}.json")
             preview = json.dumps({key: value for key, value in proposal.items() if key != "patch_text"},
                                  ensure_ascii=False, indent=2)
-            preview += "\n\n" + proposal.get("patch_text", "")[:5000]
-            messagebox.showinfo("Patch proposal — review only", preview)
+            preview += "\n\n" + proposal.get("patch_text", "")
+            window = tk.Toplevel(self)
+            window.title(f"Patch review — {patch_id}")
+            window.geometry("900x650")
+            text_frame = ttk.Frame(window, padding=8)
+            text_frame.pack(fill="both", expand=True)
+            view = tk.Text(text_frame, wrap="none", font=("Consolas", 10))
+            vertical = ttk.Scrollbar(text_frame, orient="vertical", command=view.yview)
+            horizontal = ttk.Scrollbar(text_frame, orient="horizontal", command=view.xview)
+            view.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
+            view.grid(row=0, column=0, sticky="nsew")
+            vertical.grid(row=0, column=1, sticky="ns")
+            horizontal.grid(row=1, column=0, sticky="ew")
+            text_frame.rowconfigure(0, weight=1)
+            text_frame.columnconfigure(0, weight=1)
+            view.insert("1.0", preview)
+            view.configure(state="disabled")
+            ttk.Button(window, text="Close review", command=window.destroy).pack(anchor="e", padx=8, pady=8)
+            self._inspected_patch_ids.add(patch_id)
+            self.cc_status.set(f"Patch {patch_id} displayed for full review. Select Apply after inspecting the complete diff.")
         except Exception as exc:
             messagebox.showerror("Patch review failed", str(exc))
 
@@ -389,6 +408,11 @@ class StudioWindow:
         patch_id = self._selected_patch_id()
         if not patch_id or not self.project:
             return
+        if patch_id not in self._inspected_patch_ids:
+            self.inspect_control_patch()
+            self.cc_status.set("Review the complete patch diff first, then select Apply again.")
+            return
+        self._inspected_patch_ids.discard(patch_id)
         try:
             service = ControlCenterService(self.project.root, approval_verifier=self._verify_owner_approval)
             proposal = service.read_patch_proposal(f"{patch_id}.json")
