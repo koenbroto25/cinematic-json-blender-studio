@@ -63,10 +63,13 @@ class BlenderWorker:
 
     def detect(self) -> dict[str, Any]:
         """Detect Blender version and capabilities."""
-        result = subprocess.run(
-            [self.blender_path, "--version"],
-            capture_output=True, text=True,
-        )
+        try:
+            result = subprocess.run(
+                [self.blender_path, "--version"],
+                capture_output=True, text=True, timeout=30,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise BlenderError("Blender version probe exceeded the 30-second limit") from exc
         if result.returncode != 0:
             raise BlenderError(f"Blender not found or not executable: {self.blender_path}")
         version_line = result.stdout.splitlines()[0]
@@ -86,10 +89,13 @@ class BlenderWorker:
         if not self._verified:
             self.detect()
         import subprocess as sp
-        result = sp.run(
-            [self.blender_path, "--background", "--python", "-c", "import bpy"],
-            capture_output=True, text=True,
-        )
+        try:
+            result = sp.run(
+                [self.blender_path, "--background", "--python", "-c", "import bpy"],
+                capture_output=True, text=True, timeout=60,
+            )
+        except sp.TimeoutExpired as exc:
+            raise BlenderError("Blender Python API probe exceeded the 60-second limit") from exc
         return result.returncode == 0
 
     @staticmethod
