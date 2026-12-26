@@ -94,7 +94,7 @@ class ToolGatewayTests(unittest.TestCase):
         with self.gateway.locks.hold("tests/sample.txt", owner_id="other-task"):
             with self.assertRaises(ToolGatewayError):
                 self.gateway.execute(apply_request)
-        self.assertEqual("approved text\\n", (self.root / "tests/sample.txt").read_text())
+        self.assertEqual("approved text\n", (self.root / "tests/sample.txt").read_text())
 
     def test_patch_apply_rejects_stale_target_and_unverified_grant(self):
         self.gateway.execute(request("patch.propose", ["tests/sample.txt"],
