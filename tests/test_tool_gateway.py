@@ -161,7 +161,7 @@ class ToolGatewayTests(unittest.TestCase):
         self.assertEqual("1", child_env["PYTHONSAFEPATH"])
         self.assertTrue(observed["capture_output"])
         self.assertTrue(observed["text"])
-        self.assertEqual(self.root, observed["cwd"])
+        self.assertEqual(self.root.resolve(), Path(observed["cwd"]).resolve())
         self.assertEqual(self.gateway.timeout_seconds, observed["timeout"])
 
     def test_registered_test_runner_uses_bounded_process_tree_timeout(self):
@@ -171,7 +171,7 @@ class ToolGatewayTests(unittest.TestCase):
         ) as run:
             result = self.gateway._run_tests("contracts")
         self.assertEqual("timeout", result["status"])
-        self.assertEqual(7, run.call_args.kwargs["timeout"])
+        self.assertEqual(self.gateway.timeout_seconds, run.call_args.kwargs["timeout"])
         self.assertFalse(run.call_args.kwargs.get("shell", False))
         self.assertEqual(self.root, run.call_args.kwargs["cwd"])
 
