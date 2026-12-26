@@ -87,7 +87,20 @@ def create_app(*, workspace: Path | None = None, username: str | None = None, pa
         except (UnicodeDecodeError, json.JSONDecodeError):
             raise HTTPException(status_code=400, detail="Request body must be valid UTF-8 JSON") from None
         if not isinstance(manifest, dict):
-            raise HTTPException(status_code=422, detail="Production JSON root must be an object")
+            raise HTTPException(status_code=422, detail="Production submission root must be an object")
+        asset_scenes: dict[str, dict[str, Any]] = {}
+        if "production" in manifest:
+            envelope = manifest
+            if set(envelope) - {"production", "asset_scenes"}:
+                raise HTTPException(status_code=422, detail="Submission envelope accepts only production and asset_scenes")
+            manifest = envelope.get("production")
+            asset_scenes = envelope.get("asset_scenes", {})
+            if not isinstance(manifest, dict) or not isinstance(asset_scenes, dict):
+                raise HTTPException(status_code=422, detail="production must be an object and asset_scenes must be an object keyed by Blender shot ID")
+            if len(json.dumps(asset_scenes, ensure_ascii=False).encode("utf-8")) > 1024 * 1024:
+                raise HTTPException(status_code=413, detail="Asset scene mappings must not exceed 1 MiB")
+            if any(not isinstance(key, str) or not key or not isinstance(value, dict) for key, value in asset_scenes.items()):
+                raise HTTPException(status_code=422, detail="Each asset_scenes entry must map a non-empty shot ID to a scene object")
         validation = ProductionContract().validate(manifest)
         errors = validation["schema"] + validation["semantic"]
         if errors:
@@ -96,25 +109,51 @@ def create_app(*, workspace: Path | None = None, username: str | None = None, pa
         if approval.get("facts_approved") is not True or approval.get("storyboard_approved") is not True:
             raise HTTPException(status_code=409, detail="Human facts and storyboard approvals are required before rendering")
         try:
-            compile_production(manifest, require_approval=True)
+            plan = compile_production(manifest, require_approval=True)
+            blender_shot_ids = {
+                shot.id for scene in plan.scenes for shot in scene.shots
+                if "blender" in shot.backends
+            }
+            unknown_shots = sorted(set(asset_scenes) - blender_shot_ids)
+            if unknown_shots:
+                raise ValueError(f"Asset scene mappings reference unknown or non-Blender shots: {unknown_shots}")
+            if asset_scenes:
+                project_id = plan.project_id
+                if not isinstance(project_id, str) or not __import__("re").fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", project_id) or project_id in {".", ".."}:
+                    raise ValueError("Production project_id is not a safe local workspace identifier")
+                from cinematic_studio.renderers.asset_scene_composer import AssetSceneComposer
+                project_root = (root / "projects" / project_id).resolve()
+                projects_root = (root / "projects").resolve()
+                project_root.relative_to(projects_root)
+                composer = AssetSceneComposer(project_root)
+                for shot_id, scene_spec in asset_scenes.items():
+                    if scene_spec.get("project_id") != project_id:
+                        raise ValueError(f"Asset scene for shot {shot_id} must belong to Production project {project_id}")
+                    composer.resolve_assets(scene_spec)
         except Exception as exc:
-            raise HTTPException(status_code=422, detail=f"Production compilation rejected the manifest: {exc}") from None
+            raise HTTPException(status_code=422, detail=f"Production or asset scene validation rejected the submission: {exc}") from None
 
         job_id = str(uuid.uuid4())
         incoming = root / "incoming"
         outputs = root / "outputs"
         source = incoming / f"{job_id}.json"
         output = outputs / f"{job_id}.mp4"
+        asset_scene_file = root / "asset-scenes" / f"{job_id}.json"
         try:
             incoming.mkdir(parents=True, exist_ok=True)
             outputs.mkdir(parents=True, exist_ok=True)
             source.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+            if asset_scenes:
+                asset_scene_file.parent.mkdir(parents=True, exist_ok=True)
+                asset_scene_file.write_text(json.dumps(asset_scenes, ensure_ascii=False, sort_keys=True, indent=2), encoding="utf-8")
             app.state.job_store.enqueue(job_id, source, output, max_pending=8)
         except OverflowError:
             source.unlink(missing_ok=True)
+            asset_scene_file.unlink(missing_ok=True)
             raise HTTPException(status_code=429, detail="Render queue is full; retry after a job completes") from None
         except Exception:
             source.unlink(missing_ok=True)
+            asset_scene_file.unlink(missing_ok=True)
             raise HTTPException(status_code=503, detail="Render worker could not accept the job") from None
         return {"job_id": job_id, "status": "QUEUED", "status_url": f"/api/jobs/{job_id}"}
 
