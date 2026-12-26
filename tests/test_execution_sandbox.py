@@ -72,7 +72,7 @@ expected = dict(zip((resource.RLIMIT_CPU, resource.RLIMIT_FSIZE, resource.RLIMIT
 for key, limit in expected.items():
     soft, hard = resource.getrlimit(key)
     if soft != limit or hard != limit:
-        raise SystemExit(f'resource limit not enforced: {key}={soft},{hard}')
+        raise SystemExit('resource limit not enforced: ' + str(key) + '=' + str(soft) + ',' + str(hard))
 if os.getpid() == {host_pid}:
     raise SystemExit(f'PID namespace not isolated: pid={{os.getpid()}}')
 if Path('/home/runner').exists():
