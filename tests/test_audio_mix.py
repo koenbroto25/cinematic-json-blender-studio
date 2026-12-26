@@ -37,7 +37,7 @@ class AudioMixTests(unittest.TestCase):
                     stderr = ""
                 return Result()
 
-            with patch("cinematic_studio.ffmpeg.subprocess.run", side_effect=fake_run) as run:
+            with patch("cinematic_studio.ffmpeg.run_bounded", side_effect=fake_run) as run:
                 result = FFmpegPipeline().mix_audio_tracks(
                     [narration], [music], output, sample_rate=48000
                 )
