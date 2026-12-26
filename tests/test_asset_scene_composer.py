@@ -89,7 +89,7 @@ class AssetSceneComposerTests(unittest.TestCase):
         frame_paths = []
         for frame_no in range(1, 25):
             frame = output / f"frame_{frame_no:04d}.png"
-            frame.write_bytes(b"\\x89PNG\\r\\n\\x1a\\nvalid-frame")
+            frame.write_bytes(b"\x89PNG\r\n\x1a\nvalid-frame")
             frame_paths.append(str(frame))
         blend = output / "scene.blend"
         blend.write_bytes(b"native-blend" * 200)
