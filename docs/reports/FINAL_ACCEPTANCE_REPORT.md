@@ -203,3 +203,13 @@ Asset Studio now resolves installed file paths within the project asset library 
 ### Rigged character generation update — 2026-12-26
 
 A local Blender generator now creates an original CC0 humanoid starter with an armature, weighted mesh and walk-cycle action. The desktop Control Center generates and installs the resulting native `.blend` through the normal checksum and owner-approval path. Scene composition imports Blender object hierarchies and actions while applying transforms only to hierarchy roots. Automated CI verifies the rig, action, bone groups and native reopen; animation quality and suitability still require human review on the target workstation.
+
+
+## Final repository validation — 2026-12-26
+
+- **G0 run #439 — PASS**, source SHA `502801c3316d9ee163eaed2d21bca1b3bb6604dc`. Production, Windows and SVG/FFmpeg contracts passed, including the R2 recovery, R3/R4 ToolGateway/Asset Studio, R5 scene composer, and R6 QA test groups. [Run #439](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51895627620)
+- **Blender native run #48 — PASS**, same source SHA. Linux Blender 5.0.1 passed the full asset-import, rig generation, native BLEND import/action preservation, EEVEE render, packed project save, reopen/provenance and technical QA smoke. Windows Blender 5.3.0 passed rig generation and native project save/reopen without relying on a hosted GPU. [Run #48](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51895627574)
+- [Linux Blender evidence artifact](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51895627574/artifacts/17891142765) — scene.blend, rigged character .blend, frames, contact sheet and JSON report.
+- [Windows Blender evidence artifact](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51895627574/artifacts/17892090255) — rigged character .blend and native reopen report.
+
+**Remaining acceptance gates:** live Nemotron probe with the owner's NVIDIA NIM credentials; OS-level process sandboxing beyond the existing scoped ToolGateway; embedded in-app viewport (installed assets now open in the external Blender GUI with auto-run disabled); visual/audio human review; target laptop GPU/driver EEVEE check; and owner sign-off. CI proves repository and hosted Blender behavior, not the target laptop's hardware or creative quality. **Release remains NOT ACCEPTED.**
