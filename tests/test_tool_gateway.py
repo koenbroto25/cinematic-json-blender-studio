@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import os
+import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from cinematic_studio.ai.tool_gateway import ToolGateway, ToolGatewayError
@@ -130,6 +133,33 @@ class ToolGatewayTests(unittest.TestCase):
             self.gateway.execute(request("repository.read", ["tests"], {"path": "../README.md"}))
         with self.assertRaises(ToolGatewayError):
             self.gateway.execute(request("task.dispatch", ["tests"], {}))
+
+    def test_registered_test_runner_does_not_inherit_secrets_or_python_overrides(self):
+        observed = {}
+
+        def fake_run(command, **kwargs):
+            observed.update(kwargs)
+            return subprocess.CompletedProcess(command, 0, "ok", "")
+
+        with patch.dict(os.environ, {
+            "OPENAI_API_KEY": "must-not-leak",
+            "AWS_SECRET_ACCESS_KEY": "must-not-leak",
+            "PYTHONPATH": "/attacker/path",
+            "PYTHONHOME": "/attacker/python",
+            "HOME": "/private/home",
+        }, clear=False), patch("cinematic_studio.ai.tool_gateway.subprocess.run", side_effect=fake_run):
+            result = self.gateway._run_tests("contracts")
+
+        self.assertEqual("passed", result["status"])
+        child_env = observed["env"]
+        self.assertNotIn("OPENAI_API_KEY", child_env)
+        self.assertNotIn("AWS_SECRET_ACCESS_KEY", child_env)
+        self.assertNotIn("PYTHONPATH", child_env)
+        self.assertNotIn("PYTHONHOME", child_env)
+        self.assertNotIn("HOME", child_env)
+        self.assertEqual("1", child_env["PYTHONNOUSERSITE"])
+        self.assertEqual("1", child_env["PYTHONSAFEPATH"])
+        self.assertFalse(observed["shell"])
 
     def test_test_runner_uses_only_registered_profile(self):
         self.gateway._run_tests = lambda profile: {"status": "passed", "returncode": 0, "command_profile": profile}
