@@ -103,6 +103,11 @@ def create_app(*, workspace: Path | None = None, api_token: str | None = None) -
             raise HTTPException(status_code=503, detail="Render worker could not accept the job") from None
         return {"job_id": job_id, "status": "QUEUED", "status_url": f"/api/jobs/{job_id}"}
 
+    @app.get("/api/jobs")
+    def list_jobs(authorization: str | None = Header(default=None), limit: int = 20) -> dict[str, Any]:
+        require_auth(authorization)
+        return {"jobs": app.state.job_store.list_recent(limit=limit)}
+
     @app.get("/api/jobs/{job_id}")
     def inspect_job(job_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
         require_auth(authorization)

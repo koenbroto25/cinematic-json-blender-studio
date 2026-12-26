@@ -66,6 +66,10 @@ class WebApiTests(unittest.TestCase):
         response = self.client.post("/api/jobs", headers=self.headers, content=b" " * (2 * 1024 * 1024 + 1))
         self.assertEqual(413, response.status_code)
 
+    def test_job_list_requires_authentication(self):
+        response = self.client.get("/api/jobs")
+        self.assertEqual(401, response.status_code)
+
     def test_invalid_job_id_is_not_disclosed(self):
         response = self.client.get("/api/jobs/not-a-uuid", headers=self.headers)
         self.assertEqual(404, response.status_code)

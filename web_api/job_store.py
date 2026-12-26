@@ -87,3 +87,12 @@ class JobStore:
         with self._connect() as db:
             row = db.execute("SELECT * FROM render_jobs WHERE job_id=?", (job_id,)).fetchone()
             return dict(row) if row else None
+
+    def list_recent(self, *, limit: int = 20) -> list[dict[str, Any]]:
+        safe_limit = max(1, min(int(limit), 100))
+        with self._connect() as db:
+            rows = db.execute(
+                "SELECT job_id,status,attempts,error,created_at,updated_at FROM render_jobs ORDER BY created_at DESC, job_id DESC LIMIT ?",
+                (safe_limit,),
+            ).fetchall()
+            return [dict(row) for row in rows]
