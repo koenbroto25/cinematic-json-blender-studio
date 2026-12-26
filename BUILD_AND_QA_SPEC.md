@@ -1,6 +1,6 @@
 # BUILD_AND_QA_SPEC.md
 # Cinematic JSON Blender Studio — Build and QA Specification
-Updated: 2026-12-25
+Updated: 2026-12-26
 Repository: https://github.com/koenbroto25/cinematic-json-blender-studio
 
 
