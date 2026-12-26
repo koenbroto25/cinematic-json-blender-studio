@@ -34,6 +34,21 @@ class NemotronProviderTests(unittest.TestCase):
         self.env.start()
         self.addCleanup(self.env.stop)
 
+
+    def test_endpoint_path_normalizes_openai_v1_prefix(self):
+        root_provider = NemotronProvider(self.config)
+        versioned = NemotronProvider(NemotronConfig(
+            endpoint_url="https://integrate.api.nvidia.com/v1",
+            model_id="nvidia/test-nemotron",
+            credential_ref="env:TEST_NIM_KEY",
+        ))
+        self.assertEqual("https://integrate.api.nvidia.com/v1/models",
+                         root_provider._url("/v1/models"))
+        self.assertEqual("https://integrate.api.nvidia.com/v1/models",
+                         versioned._url("/v1/models"))
+        self.assertEqual("https://integrate.api.nvidia.com/v1/chat/completions",
+                         versioned._url("/v1/chat/completions"))
+
     def test_config_rejects_insecure_endpoint_and_embedded_secret(self):
         with self.assertRaises(ValueError):
             NemotronConfig("http://localhost:8000", "model")
