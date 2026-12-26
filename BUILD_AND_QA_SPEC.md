@@ -1030,3 +1030,12 @@ Required non-mock acceptance evidence remains separate from CI:
 Asset import remains local-only; licence metadata, safe category checks, archive validation and owner approval are required before installation.
 
 The `acceptance-report` CLI produces a BLOCKED report until each required gate has hash-bound evidence. A local provider configuration or a mocked provider response does not count as live NIM evidence. A generated Blender script or unit test does not count as a real render. Final release remains false unless the owner separately authorizes it.
+
+
+## Native Blender and media QA continuation (2026-12-26)
+
+The scene composer must leave an editable `scene.blend` beside the rendered frame sequence. Before saving, it packs external image data and records the project ID, scene ID and resolved asset IDs as scene custom properties. The composer validates that the saved native file exists and is non-trivial in size before returning success.
+
+The real-Blender smoke imports a checksum-verified local OBJ asset, creates a scene and animation, renders a short sequence, validates frame dimensions/count, and reopens the saved `.blend` to inspect its objects and embedded provenance. Linux CI is intended to exercise the EEVEE render path; Windows CI separately verifies native project creation and reopen without assuming a graphics device exists on the hosted runner. The user's workstation must still complete local EEVEE/GPU acceptance.
+
+Video QA records audio codec/sample-rate/channel metadata and flags missing audio, audio/video duration drift greater than 150 ms, or stream start-time offset greater than 50 ms. These checks are technical gates only; they do not replace human listening, lip-sync review, or creative approval.
