@@ -55,10 +55,13 @@ class SVGRenderer:
         self.inkscape_path = inkscape_path or os.environ.get("INKSCAPE_PATH") or shutil.which("inkscape") or INKSCAPE_DEFAULT
 
     def detect(self) -> dict[str, Any]:
-        result = run_bounded(
-            [self.inkscape_path, "--version"],
-            capture_output=True, text=True, timeout=30,
-        )
+        try:
+            result = run_bounded(
+                [self.inkscape_path, "--version"],
+                capture_output=True, text=True, timeout=30,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise SVGError("Inkscape version probe exceeded the 30-second limit") from exc
         if result.returncode != 0:
             raise SVGError(f"Inkscape not found: {self.inkscape_path}")
         version_line = result.stdout.strip().splitlines()[0]
@@ -82,16 +85,21 @@ class SVGRenderer:
             png_path = output_dir / f"frame_{frame.index:04d}.png"
             svg_path.write_text(frame.svg_content, encoding="utf-8")
 
-            result = run_bounded(
-                [
-                    self.inkscape_path,
-                    str(svg_path),
-                    f"--export-filename={png_path}",
-                    f"--export-width={frame.width}",
-                    f"--export-height={frame.height}",
-                ],
-                capture_output=True, text=True, timeout=120,
-            )
+            try:
+                result = run_bounded(
+                    [
+                        self.inkscape_path,
+                        str(svg_path),
+                        f"--export-filename={png_path}",
+                        f"--export-width={frame.width}",
+                        f"--export-height={frame.height}",
+                    ],
+                    capture_output=True, text=True, timeout=120,
+                )
+            except subprocess.TimeoutExpired as exc:
+                raise SVGError(
+                    f"Inkscape render exceeded the 120-second limit for frame {frame.index}"
+                ) from exc
             if result.returncode != 0:
                 raise SVGError(
                     f"Inkscape failed for frame {frame.index}: {result.stderr}"
