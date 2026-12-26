@@ -136,7 +136,7 @@ def main() -> None:
             "camera": {"object_id": "camera-1", "movement": "static", "target_object_id": "hero"},
             "lights": [{"object_id": "key-light", "light_type": "area", "intensity": 900}],
             "render_settings": {
-                "engine": "BLENDER_EEVEE_NEXT",
+                "engine": os.environ.get("BLENDER_SMOKE_ENGINE", "BLENDER_EEVEE_NEXT"),
                 "resolution_x": 320,
                 "resolution_y": 180,
                 "fps": 24,
@@ -180,6 +180,7 @@ def main() -> None:
         evidence = {
             "status": "PASS",
             "blender": detected,
+            "render_engine": os.environ.get("BLENDER_SMOKE_ENGINE", "BLENDER_EEVEE_NEXT"),
             "asset_import": "PASS",
             "editable_blend_saved": "scene.blend",
             "blend_sha256": hashlib.sha256(blend_file.read_bytes()).hexdigest(),
