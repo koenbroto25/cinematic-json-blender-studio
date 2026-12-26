@@ -110,6 +110,25 @@ class AssetCatalogTests(unittest.TestCase):
             self.catalog.stage_install("tree-01", "1.0.0", link,
                                        owner_approved=True, approval_id="stage-grant")
 
+
+    def test_local_asset_folder_nested_symlink_is_rejected(self):
+        outside = self.root / "outside"
+        outside.mkdir()
+        data = b"asset fixture bytes"
+        (outside / "tree.glb").write_bytes(data)
+        try:
+            (self.source / "linked").symlink_to(outside, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Directory symlinks are not available on this runner")
+        metadata = dict(self.metadata)
+        metadata["asset_id"] = "nested-link-asset"
+        metadata["files"] = [{"filename": "linked/tree.glb", "format": "glb",
+                              "size_bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}]
+        self.catalog.add(metadata)
+        with self.assertRaises(AssetCatalogError):
+            self.catalog.stage_install("nested-link-asset", "1.0.0", self.source,
+                                       owner_approved=True, approval_id="stage-grant")
+
     def test_zip_slip_entry_is_rejected(self):
         archive = self.root / "bad.zip"
         with zipfile.ZipFile(archive, "w") as bundle:
