@@ -1,0 +1,5 @@
+# Keep source-controlled Blender assets and metadata byte-stable on Windows.
+*.obj text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.py text eol=lf
