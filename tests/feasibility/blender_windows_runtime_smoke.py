@@ -67,6 +67,7 @@ def main() -> None:
         assert rig_report["status"] == "PASS"
         assert rig_report["bone_count"] >= 12
         assert rig_report["animation_action"] == "StarterHumanoid_WalkCycle"
+        assert set(rig_report["bone_names"]) >= set(rig_report["vertex_groups"])
         rig_reopen_report = root / "rigged-reopen.json"
         rig_inspect_script = (
             "import bpy, json; "
