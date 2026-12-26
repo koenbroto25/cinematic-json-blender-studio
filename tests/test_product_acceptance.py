@@ -36,6 +36,29 @@ class ProductAcceptanceTests(unittest.TestCase):
         self.assertEqual("invalid_evidence", report["gates"]["linux_ci"]["status"])
         self.assertIn("linux_ci", report["blocking_gates"])
 
+
+    def test_live_nemotron_gate_requires_real_capability_probe_shape(self):
+        invalid = self.root / "invalid-nim.json"
+        invalid.write_text(json.dumps({"status": "ready"}), encoding="utf-8")
+        with self.assertRaises(AcceptanceError):
+            self.acceptance.record_evidence("live_nemotron", invalid, status="passed")
+
+        valid = {
+            "status": "ready", "project_context_uploaded": False,
+            "model": {"available": True, "model_id": "nvidia/test-nemotron"},
+            "capabilities": {"provider_id": "nvidia_nim", "model_id": "nvidia/test-nemotron",
+                             "available": True, "structured_output": True, "tool_calling": True,
+                             "vision": False},
+        }
+        evidence = self.root / "nim-probe.json"
+        evidence.write_text(json.dumps(valid), encoding="utf-8")
+        self.acceptance.record_evidence("live_nemotron", evidence, status="passed")
+        self.assertEqual("passed", self.acceptance.build_report()["gates"]["live_nemotron"]["status"])
+        valid["project_context_uploaded"] = True
+        evidence.write_text(json.dumps(valid), encoding="utf-8")
+        report = self.acceptance.build_report()
+        self.assertEqual("invalid_evidence", report["gates"]["live_nemotron"]["status"])
+
     def test_final_owner_acceptance_requires_reviewer_and_note(self):
         evidence = self.root / "owner.txt"
         evidence.write_text("approved", encoding="utf-8")
