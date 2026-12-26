@@ -190,15 +190,55 @@ class WebApiTests(unittest.TestCase):
     def test_browser_submission_persists_validated_asset_scene_mapping(self):
         fixture = Path(__file__).parent / "fixtures" / "production-valid-minimal.json"
         manifest = json.loads(fixture.read_text(encoding="utf-8"))
-        scene = {"project_id": "minimal-001", "scene_id": "scene-01"}
+        project_id = "minimal-001"
+        project_root = Path(self.temp.name) / "projects" / project_id
+        source = Path(self.temp.name) / "asset-source"
+        source.mkdir()
+        payload = b"generated workspace mapping fixture"
+        (source / "environment.glb").write_bytes(payload)
+        catalog = AssetCatalog(project_root, project_id)
+        catalog.add({
+            "asset_id": "environment-01", "version": "1.0.0", "category": "environment",
+            "title": "Verified Environment", "source_url": "https://example.invalid/environment",
+            "license": {"status": "verified", "identifier": "CC0-1.0",
+                        "url": "https://example.invalid/license", "evidence_ref": "license-proof",
+                        "attribution_text": None},
+            "files": [{"filename": "environment.glb", "format": "glb", "size_bytes": len(payload),
+                       "sha256": hashlib.sha256(payload).hexdigest()}],
+            "blender_compatibility": {"minimum_version": "4.2", "maximum_version": None,
+                                      "tested_versions": []},
+            "dependencies": [], "tags": ["environment"], "installed_status": "catalogued",
+        })
+        catalog.stage_install("environment-01", "1.0.0", source,
+                              owner_approved=True, approval_id="stage-grant")
+        catalog.install_staged("environment-01", "1.0.0",
+                               owner_approved=True, approval_id="install-grant")
+        project_manifest = json.loads(catalog.manifest_path.read_text(encoding="utf-8"))
+        binding_sha = project_manifest["assets"][0]["sha256"]
+        scene = {
+            "scene_version": "1.0.0", "scene_id": "shot-01-asset-scene", "project_id": project_id,
+            "blender_version": "4.2", "frame_rate": {"numerator": 24, "denominator": 1},
+            "frame_range": {"start": 0, "end": 23},
+            "asset_bindings": [{"asset_id": "environment-01", "version": "1.0.0",
+                                "sha256": binding_sha, "role": "environment"}],
+            "objects": [
+                {"object_id": "asset-environment-01", "kind": "asset", "asset_id": "environment-01",
+                 "transform": {"location": [0, 0, 0], "rotation": [0, 0, 0], "scale": [1, 1, 1]}},
+                {"object_id": "camera-main", "kind": "camera",
+                 "transform": {"location": [7, -10, 6], "rotation": [0, 0, 0], "scale": [1, 1, 1]}},
+            ],
+            "animations": [],
+            "camera": {"object_id": "camera-main", "movement": "static",
+                       "target_object_id": "asset-environment-01"},
+            "lights": [{"object_id": "key-light", "light_type": "area", "intensity": 1200}],
+            "render_settings": {"engine": "BLENDER_EEVEE_NEXT", "resolution_x": 1920,
+                                "resolution_y": 1080, "fps": 24, "samples": 16},
+        }
         plan = SimpleNamespace(
-            project_id="minimal-001",
+            project_id=project_id,
             scenes=[SimpleNamespace(shots=[SimpleNamespace(id="shot-01", backends=("blender", "svg"))])],
         )
-        with patch("web_api.app.compile_production", return_value=plan), patch(
-            "cinematic_studio.renderers.asset_scene_composer.AssetSceneComposer.resolve_assets",
-            return_value=[],
-        ) as resolve_assets:
+        with patch("web_api.app.compile_production", return_value=plan):
             response = self.client.post(
                 "/api/jobs", headers=self.headers,
                 json={"production": manifest, "asset_scenes": {"shot-01": scene}},
@@ -208,7 +248,6 @@ class WebApiTests(unittest.TestCase):
         sidecar = Path(self.temp.name) / "asset-scenes" / f"{job_id}.json"
         self.assertTrue(sidecar.is_file())
         self.assertEqual({"shot-01": scene}, json.loads(sidecar.read_text(encoding="utf-8")))
-        resolve_assets.assert_called_once_with(scene)
 
     def test_browser_submission_rejects_mapping_for_unknown_or_non_blender_shot(self):
         fixture = Path(__file__).parent / "fixtures" / "production-valid-minimal.json"
