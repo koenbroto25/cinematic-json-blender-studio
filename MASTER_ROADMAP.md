@@ -1424,3 +1424,15 @@ Run these workstreams concurrently behind stable interfaces, with integration ga
 6. **Release acceptance:** renderer version pinning, image SBOM/licence review, secrets/HTTPS, backup/restore, observability and real browser-to-Blender-to-MP4 acceptance on a selected cloud provider.
 
 **Release status: BLOCKED / NOT ACCEPTED.** No provider, cloud resource, paid service or public deployment has been activated.
+
+
+## Job lifecycle extension — cancellation and queue schema migration (2026-12-26)
+
+- Added authenticated `POST /api/jobs/{job_id}/cancel` for queued jobs. The cancellation is an atomic state transition in SQLite; the pending manifest is removed only after the queue confirms the job was still QUEUED.
+- Running jobs are deliberately not force-killed through the API. They return HTTP 409; safe cooperative process cancellation and descendant cleanup remain a worker-isolation workstream.
+- Browser UI now exposes a queued-job cancellation action.
+- Queue schema migration upgrades existing pilot SQLite ledgers to include the terminal `CANCELLED` state while preserving prior job records. Recent-job listing omits internal error strings.
+- Tests cover queued cancellation, running-job rejection, atomic claim-vs-cancel behavior, schema migration, and the existing durable queue/worker recovery paths.
+- The first migration test fixture collided with the test's already-created database; this was found in G0 logs and corrected by isolating the legacy database fixture. G0 for the corrected current commit [#51933192625](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51933192625) is queued at the time of this note. Do not mark cancellation/migration CI green until it completes.
+
+**Next parallel work:** (1) add OIDC/project ownership and per-job access controls, (2) implement secure asset upload/quarantine and storage adapters, (3) complete worker heartbeat, lease/cancellation/retry/resource isolation, (4) expand visual Studio project/scene/timeline UX, and (5) integrate Nemotron agents through the governed project/asset/job interfaces. Keep the current one-host/one-worker SQLite constraint until a managed queue is selected and tested.

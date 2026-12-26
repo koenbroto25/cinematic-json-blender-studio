@@ -1146,3 +1146,10 @@ Operational acceptance constraints:
 - Docker build and renderer executable presence are packaging checks only, not evidence of a valid MP4 render.
 - Latest G0 #51932723329 on `6fcc100a85f766d06e142899cd9cfe6c83ef29b8` was still running at the time this record was written; do not infer a pass from earlier SHA runs.
 - No multi-user authorization, cloud object store, GPU render, or hosted browser-to-MP4 acceptance is claimed.
+
+
+### Job cancellation and SQLite migration tests — 2026-12-26
+
+- API contract tests verify authenticated queued-job cancellation, rejection of running-job cancellation, and removal of the pending manifest only after successful cancellation.
+- Job-store tests verify the CANCELLED terminal state, that cancelled jobs cannot be claimed, running jobs remain RUNNING when cancellation is attempted, and legacy queue schema migration preserves records.
+- The initial migration fixture accidentally reused the test setup database and failed with "table already exists". The fixture was isolated into its own legacy workspace and its SQLite connection is explicitly closed. Latest G0 run [#51933192625](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51933192625) is queued for the corrected commit; its outcome is not yet known.

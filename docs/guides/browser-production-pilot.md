@@ -45,3 +45,8 @@ This pilot does not yet provide multi-user accounts, per-user project ownership,
 - The worker requeues stale RUNNING claims when it starts. If the ProductionOrchestrator has an existing RUNNING state, the worker invokes its supported resume path so an interrupted attempt is marked and a fresh isolated attempt is created.
 - Run exactly one worker replica in this SQLite pilot. Multiple workers are not a supported scaling mode until concurrency, lease ownership, shutdown and crash-recovery tests are expanded.
 - Queue state is durable, but browser identity and job ownership remain shared-token pilot limitations.
+
+
+## Job history and cancellation
+
+The browser displays the latest 20 jobs and can cancel a job while it is still QUEUED. Cancellation is atomic in the SQLite queue and removes the pending JSON only after the state changes to CANCELLED. A job already RUNNING cannot be force-stopped through this endpoint; the API returns HTTP 409. Cooperative cancellation, process-tree cleanup and automatic retry policies remain future worker-hardening tasks. The queue accepts up to eight QUEUED/RUNNING jobs, with one worker rendering at a time.

@@ -1030,3 +1030,10 @@ The browser API now writes approved render requests into `web_api/job_store.py`,
 The worker invokes the existing `ProductionOrchestrator`, not a new rendering implementation. On startup it requeues queue records left RUNNING, then resumes an existing orchestrator RUNNING state through the orchestrator's supported `resume=True` path. The orchestrator's OS-released per-job lock and fresh attempt directories remain the execution safety boundary.
 
 **Supported topology remains one host, one API replica and one render-worker replica.** SQLite/WAL is not a multi-host shared queue. Do not horizontally scale this pilot or mount the SQLite workspace over network filesystems. Account identity, tenant isolation, object storage, per-job worker containers, cancellation, automatic retry policy, heartbeat/lease expiry, GPU scheduling and real cloud acceptance remain open. The shared bearer token is still a pilot gate only.
+
+
+### Job cancellation and recent-job history
+
+The browser API exposes an authenticated recent-job endpoint and an atomic cancellation endpoint for QUEUED work. Cancellation changes the durable SQLite state to CANCELLED before the staged manifest is removed. A job already claimed by the worker cannot be cancelled by this endpoint and returns HTTP 409; no unsafe process kill is attempted. Existing queue databases are migrated in place to include CANCELLED while preserving job rows. The recent-job API excludes internal error details.
+
+The worker still supports one active render at a time. The queue capacity is eight active/queued jobs, including the currently running job. Safe cancellation of running descendants, automatic retries, lease/heartbeat monitoring, tenant ownership and multi-worker scheduling remain future work.
