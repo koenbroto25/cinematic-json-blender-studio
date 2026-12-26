@@ -1515,3 +1515,25 @@ The product remains a local-first engineering build and is NOT approved for publ
 - Regression coverage added for owner-scoped cancellation polling, durable RUNNING cancellation, worker cancellation completion, and API acceptance of RUNNING cancellation.
 - Windows cancellation regression test now uses the platform-available termination signal constant.
 - CI must pass Linux production-contract, Windows contract, SVG/FFmpeg smoke, and browser-container build for this exact checkpoint before P0 cancellation is marked complete. This remains a single-host/single-worker pilot; authentication is still a shared bearer token.
+
+
+## P1 — local identity, project ownership and API isolation — 2026-12-26
+
+Implementation checkpoint: bearer identity registry and project/job authorization are implemented on main; CI is the acceptance gate before P1 is marked PASS.
+
+### Implemented
+- Added web_api/identity.py with principals, hashed access-token registry, one-time token issuance, revocation, project ownership and admin/user roles.
+- The configured CINEMATIC_API_TOKEN remains a bootstrap administrator credential for compatibility. New user tokens are random, returned once, and stored only as SHA-256 digests. Admin-only API routes issue and revoke user tokens.
+- Added /api/auth/me and project list/create endpoints. Users can list only their own active projects.
+- Added owner_id and project_id to durable render jobs, including migration defaults for existing jobs (bootstrap-admin / default).
+- Job submission requires an owned project for user principals; the bootstrap admin retains the default project compatibility path.
+- Job listing is filtered by principal and optional project. Inspect, cancel, and download conceal jobs not owned by the caller (404); administrators retain support access.
+- Browser workspace now has a project selector and sends X-Project-ID with project-scoped job operations.
+- Added API regression coverage for user isolation, cross-user job inspection/cancellation, cross-project submission denial, role restrictions, token revocation, and queue filtering.
+
+### Security boundaries and remaining release gates
+- This is a local-first bearer-token identity adapter, not a hosted OIDC login. Token provisioning is administrator-controlled; no OAuth provider, public sign-up, password login, cookies, or external identity service is activated.
+- Project membership/sharing and per-project roles are not implemented; project access is owner-only plus administrator.
+- Existing legacy jobs migrate to the bootstrap administrator's default project. Operators must review legacy records before issuing user access.
+- P1 may be marked PASS only after G0 Linux/Windows, browser-container build and all new negative authorization tests pass for the exact commit. Do not describe this pilot as public multi-user production-ready.
+- No deployment, paid service, external identity provider, or live Nemotron inference is enabled.
