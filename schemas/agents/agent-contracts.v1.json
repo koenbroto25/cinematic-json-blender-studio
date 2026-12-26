@@ -2256,6 +2256,64 @@
           }
         }
       }
+    },
+    "agentProposal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "summary",
+        "proposed_actions",
+        "risks",
+        "acceptance_checks",
+        "unresolved_questions"
+      ],
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "proposed_actions": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "object",
+                "maxProperties": 30
+              }
+            ]
+          }
+        },
+        "risks": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "acceptance_checks": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "unresolved_questions": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      }
     }
   }
 }
