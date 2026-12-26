@@ -97,7 +97,7 @@ class FFmpegPipeline:
         if spec.faststart:
             cmd += ["-movflags", "+faststart"]
         cmd.append(str(output_path))
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=7200)
+        result = run_bounded(cmd, capture_output=True, text=True, timeout=7200)
         if result.returncode != 0:
             raise FFmpegError(f"FFmpeg encode failed: {result.stderr}")
         if not output_path.is_file() or output_path.stat().st_size == 0:
@@ -137,7 +137,7 @@ class FFmpegPipeline:
         if spec.faststart:
             command += ["-movflags", "+faststart"]
         command.append(str(output_path))
-        result = subprocess.run(command, capture_output=True, text=True, timeout=7200)
+        result = run_bounded(command, capture_output=True, text=True, timeout=7200)
         if result.returncode != 0:
             raise FFmpegError(f"FFmpeg layered composition failed: {result.stderr}")
         if not output_path.is_file() or output_path.stat().st_size == 0:
@@ -179,7 +179,7 @@ class FFmpegPipeline:
             cmd += ["-movflags", "+faststart"]
         cmd += [str(output_path), "-y"]
 
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=7200)
+        result = run_bounded(cmd, capture_output=True, text=True, timeout=7200)
         if result.returncode != 0:
             raise FFmpegError(f"FFmpeg compose failed: {result.stderr}")
 
@@ -214,7 +214,7 @@ class FFmpegPipeline:
             "-shortest",
             "-y", str(output_path),
         ]
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=7200)
+        result = run_bounded(cmd, capture_output=True, text=True, timeout=7200)
         if result.returncode != 0:
             raise FFmpegError(f"FFmpeg audio mux failed: {result.stderr}")
         if not output_path.is_file() or output_path.stat().st_size == 0:
@@ -274,7 +274,7 @@ class FFmpegPipeline:
         else:
             filters.append("[voice]alimiter=limit=0.95[out]")
         command += ["-filter_complex", ";".join(filters), "-map", "[out]", "-ar", str(sample_rate), "-c:a", "aac", "-b:a", "192k", str(output_path), "-y"]
-        result = subprocess.run(command, capture_output=True, text=True, timeout=7200)
+        result = run_bounded(command, capture_output=True, text=True, timeout=7200)
         if result.returncode != 0:
             raise FFmpegError(f"FFmpeg audio mix failed: {result.stderr}")
         if not output_path.is_file():
@@ -311,7 +311,7 @@ class FFmpegPipeline:
             "-af", f"loudnorm=I={target_lufs}:TP={true_peak_limit_dbtp}:LRA={loudness_range}:print_format=json",
             "-f", "null", "-"
         ]
-        result = subprocess.run(command, capture_output=True, text=True, timeout=7200)
+        result = run_bounded(command, capture_output=True, text=True, timeout=7200)
         if result.returncode != 0:
             raise FFmpegError(f"FFmpeg loudness analysis failed: {result.stderr}")
         stderr = result.stderr or ""
