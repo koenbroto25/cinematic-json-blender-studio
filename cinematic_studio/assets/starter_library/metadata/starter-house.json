@@ -1,0 +1,36 @@
+{
+  "asset_id": "starter-house",
+  "version": "1.0.0",
+  "category": "environment",
+  "title": "Stylized House",
+  "creator": "Cinematic JSON Blender Studio project contributors",
+  "source_url": "https://github.com/koenbroto25/cinematic-json-blender-studio/blob/main/cinematic_studio/assets/starter_library/files/starter-house/house.obj",
+  "license": {
+    "status": "verified",
+    "identifier": "CC0-1.0",
+    "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "evidence_ref": "starter_library/LICENSE.md",
+    "attribution_text": "No attribution required; CC0 1.0."
+  },
+  "files": [
+    {
+      "filename": "house.obj",
+      "format": "obj",
+      "size_bytes": 283,
+      "sha256": "be3c57ac9fc591c9cea721433764b97660d379ead030606f1afdde5e7206c416"
+    }
+  ],
+  "blender_compatibility": {
+    "minimum_version": "3.0",
+    "maximum_version": null,
+    "tested_versions": []
+  },
+  "dependencies": [],
+  "tags": [
+    "starter",
+    "house",
+    "environment",
+    "low-poly"
+  ],
+  "installed_status": "catalogued"
+}
