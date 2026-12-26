@@ -104,6 +104,9 @@ class JobStoreTests(unittest.TestCase):
         finally:
             db.close()
         migrated = JobStore(legacy_root)
+        row = migrated.get("legacy")
+        self.assertEqual("bootstrap-admin", row["owner_id"])
+        self.assertEqual("default", row["project_id"])
         self.assertEqual("CANCELLED", migrated.cancel_queued("legacy"))
 
     def test_recent_jobs_can_be_filtered_by_owner_and_project(self):
