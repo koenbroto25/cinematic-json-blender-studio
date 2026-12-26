@@ -265,3 +265,15 @@ docker compose up --build
 ```
 
 Open `http://localhost:8080`. Keep the named `cinematic-workspace` volume. The API and worker must share this same persistent volume. Exactly one worker replica is supported; SQLite is not a distributed multi-host queue. The shared bearer token is not multi-user identity or tenant isolation. Do not expose this pilot to anonymous public traffic or treat it as hosted production. See [Browser Production Pilot](docs/guides/browser-production-pilot.md) for limits and acceptance gates.
+
+
+## Private team login
+
+Configure one shared team login in the local, uncommitted .env file:
+
+```dotenv
+CINEMATIC_USERNAME=studio-team
+CINEMATIC_PASSWORD=replace-with-a-long-private-password
+```
+
+Every member of the internal team uses the same username and password in the browser workspace. The API has no public registration, per-user accounts, token administration, OIDC or tenant management. Never commit the real .env file or credentials. Docker Compose binds the web port to localhost by default; for remote team access, use a trusted private network and HTTPS reverse proxy.
