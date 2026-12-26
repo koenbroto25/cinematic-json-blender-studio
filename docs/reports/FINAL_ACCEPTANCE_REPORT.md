@@ -185,3 +185,13 @@ This is implementation evidence only. The full desktop app still requires manual
 Newly implemented repository work: restart recovery for in-flight agent tasks with a three-attempt ceiling; bundled original CC0 starter meshes and a desktop installation action; native `.blend` persistence with packed external image data and embedded provenance; Blender engine compatibility resolution; and automated audio-stream timing checks.
 
 The repository also contains separate Linux real-render and Windows native save/reopen smoke workflows. A workflow definition or a prior false-green run is not acceptance evidence: the latest run results must be checked after the final code SHA. Actual local EEVEE/GPU rendering, live Nemotron access, offline reopen on the target machine, human visual/audio review and owner sign-off remain acceptance gates. **Release status remains NOT ACCEPTED.**
+
+
+## Verified CI evidence — 2026-12-26
+
+- **G0 run #417:** PASS on source SHA `db4d62b8a2a52874bb4b23fac7f1345851987758`. Production contract, Windows contract and SVG/FFmpeg smoke all completed successfully. [Run #417](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51894391738)
+- **Blender native run #33:** PASS on Blender implementation SHA `1474e1f0b5cf95224ed72b5872ee1415f1b671d1`. Linux Blender 5.0.1 completed asset import, EEVEE frame rendering, packed editable `.blend` save, reopen/provenance inspection and technical frame QA. Windows Blender 5.3.0 completed native project save and reopen validation without assuming a GPU. [Run #33](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51894335334)
+- **Linux Blender evidence:** [download CI artifact](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51894335334/artifacts/17889874891) — includes the native scene, rendered frames, contact sheet and report.
+- **Windows Blender evidence:** [download CI artifact](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51894335334/artifacts/17891196876) — includes the native project and reopen report.
+
+The Windows hosted runner does not validate the user's physical GPU/driver or EEVEE display environment. The target workstation must still run the documented local EEVEE smoke and review the resulting frames and audio. Live Nemotron readiness remains unverified until the owner supplies a valid NVIDIA NIM credential/model configuration and runs the secret-free probe. Human visual/audio approval, ToolGateway OS-level sandbox validation, interactive 3D asset preview and final owner sign-off remain open. **Release status: NOT ACCEPTED.**
