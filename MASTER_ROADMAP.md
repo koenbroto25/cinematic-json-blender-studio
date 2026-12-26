@@ -250,6 +250,17 @@ Important boundary: the permission checker, run-state store and lock manager are
 - Add independent security review and test review.
 - Exit: an engineering agent can complete one bounded Python task and one bounded Blender Python task through the application, with patch diffs, tests and owner review.
 
+
+
+**S1 — OS-enforced execution sandbox (security prerequisite; parallel track)**
+- Separate process lifecycle management from security containment. `run_bounded` remains a timeout/process-tree supervisor and must never be described as a sandbox.
+- Introduce an explicit sandbox policy for agent-launched tests, Blender scripts and other executable tools: `required`, `best_effort`, and owner-controlled `disabled` modes. The agent runtime must use `required`; unavailable/unsupported enforcement must fail before child-process creation, with no silent unsandboxed fallback.
+- **Linux backend:** capability-detect Bubblewrap (`bwrap`) and enforce a private mount namespace, read-only system/runtime mounts, an explicit writable task workspace and temporary directory, and network namespace isolation by default. Any additional Blender runtime/library/cache mounts must be explicit and documented. Apply OS resource limits only where enforcement is verified.
+- **Windows backend:** evaluate and implement an actual restricted execution boundary (AppContainer/restricted token plus filesystem ACL and network policy). Job Objects may supplement process/memory/time limits but are not filesystem/network isolation. Until the full boundary is verified, Windows `required` mode must refuse execution.
+- Add adversarial integration tests proving workspace writes are allowed, out-of-scope writes and network access are denied, limits are enforced, descendants are contained, and missing/unsupported backends fail closed. Mocked command-construction tests do not count as OS-enforcement evidence.
+- Integrate the policy into ToolGateway and every agent-controlled executable path; renderer/Blender calls must not bypass it. Preserve a separately identified trusted-owner local workflow only where explicitly configured.
+- Exit: Linux and Windows each have a verified backend or an explicit unsupported/blocked status; no agent task can silently fall back to an unsandboxed process; security evidence is hash-bound and CI/target-OS verified.
+
 **R4 — Asset Studio and curated Starter Library**
 - Implement catalog/metadata schema, local search, categories, thumbnails, 3D preview, license records, checksum, download staging, install, cache and offline behavior.
 - Curate a small coherent starter library rather than downloading all marketplace content.
