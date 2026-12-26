@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import sys
 from pathlib import Path
 from typing import Sequence
 
@@ -19,7 +20,7 @@ class SandboxUnavailable(RuntimeError):
 
 def build_sandbox_command(command: Sequence[str], workspace: Path) -> list[str]:
     """Return a Bubblewrap command; never fall back to an ordinary subprocess."""
-    if os.name != "posix" or not Path("/proc").exists():
+    if not sys.platform.startswith("linux") or not Path("/proc").exists():
         raise SandboxUnavailable("Required execution sandbox is not supported on this platform")
     executable = shutil.which("bwrap")
     if not executable:
