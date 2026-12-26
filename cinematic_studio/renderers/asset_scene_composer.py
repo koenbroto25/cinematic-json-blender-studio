@@ -125,7 +125,10 @@ for spec in SCENE["objects"]:
             apply_transform(obj, spec["transform"])
             obj.name = spec["object_id"] if len(imported) == 1 else f"{spec['object_id']}_{index}"
             obj["cinematic_object_id"] = spec["object_id"]
-        object_map[spec["object_id"]] = imported[0]
+        object_map[spec["object_id"]] = next(
+            (obj for obj in imported if obj and obj.type == "ARMATURE"),
+            next((obj for obj in imported if obj), imported[0]),
+        )
     elif kind == "primitive":
         primitive = spec["primitive"]
         location = tuple(spec["transform"]["location"])
