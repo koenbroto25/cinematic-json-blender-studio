@@ -82,7 +82,7 @@ class WebApiTests(unittest.TestCase):
         self.assertEqual("CANCELLED", cancelled.json()["status"])
         self.assertFalse((Path(self.temp.name) / "incoming" / f"{job_id}.json").exists())
 
-    def test_running_job_cannot_be_cancelled(self):
+    def test_running_job_accepts_cooperative_cancel_request(self):
         fixture = Path(__file__).parent / "fixtures" / "production-valid-minimal.json"
         manifest = json.loads(fixture.read_text(encoding="utf-8"))
         with patch("web_api.app.compile_production"):
@@ -90,7 +90,9 @@ class WebApiTests(unittest.TestCase):
         job_id = response.json()["job_id"]
         self.app.state.job_store.claim_next()
         cancelled = self.client.post(f"/api/jobs/{job_id}/cancel", headers=self.headers)
-        self.assertEqual(409, cancelled.status_code)
+        self.assertEqual(200, cancelled.status_code)
+        self.assertEqual('CANCEL_REQUESTED', cancelled.json()['status'])
+        self.assertTrue(self.app.state.job_store.get(job_id)['cancel_requested'])
 
     def test_invalid_job_id_is_not_disclosed(self):
         response = self.client.get("/api/jobs/not-a-uuid", headers=self.headers)

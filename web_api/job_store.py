@@ -32,7 +32,8 @@ class JobStore:
                     created_at REAL NOT NULL,
                     updated_at REAL NOT NULL,
                     worker_id TEXT,
-                    heartbeat_at REAL
+                    heartbeat_at REAL,
+                    cancel_requested INTEGER NOT NULL DEFAULT 0
                 )
             """)
             legacy = db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='render_jobs_legacy'").fetchone()
@@ -48,6 +49,8 @@ class JobStore:
                 db.execute("ALTER TABLE render_jobs ADD COLUMN worker_id TEXT")
             if "heartbeat_at" not in columns:
                 db.execute("ALTER TABLE render_jobs ADD COLUMN heartbeat_at REAL")
+            if "cancel_requested" not in columns:
+                db.execute("ALTER TABLE render_jobs ADD COLUMN cancel_requested INTEGER NOT NULL DEFAULT 0")
             db.execute("CREATE INDEX IF NOT EXISTS idx_render_jobs_status_created ON render_jobs(status, created_at)")
             db.execute("CREATE INDEX IF NOT EXISTS idx_render_jobs_heartbeat ON render_jobs(status, heartbeat_at)")
             db.commit()
@@ -100,6 +103,33 @@ class JobStore:
             )
             return cursor.rowcount == 1
 
+    def cancel_requested(self, job_id: str, worker_id: str) -> bool:
+        """Return the durable cancellation request only for the current lease owner."""
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT cancel_requested FROM render_jobs WHERE job_id=? AND status='RUNNING' AND worker_id=?",
+                (job_id, worker_id),
+            ).fetchone()
+            return bool(row["cancel_requested"]) if row else False
+
+    def request_cancel(self, job_id: str) -> str | None:
+        """Atomically cancel queued work or persist a cooperative RUNNING cancellation request."""
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT status FROM render_jobs WHERE job_id=?", (job_id,)).fetchone()
+            if row is None:
+                db.rollback()
+                return None
+            status = row["status"]
+            if status == "QUEUED":
+                db.execute("UPDATE render_jobs SET status='CANCELLED', updated_at=? WHERE job_id=? AND status='QUEUED'", (time.time(), job_id))
+                status = "CANCELLED"
+            elif status == "RUNNING":
+                db.execute("UPDATE render_jobs SET cancel_requested=1, updated_at=? WHERE job_id=? AND status='RUNNING'", (time.time(), job_id))
+                status = "CANCEL_REQUESTED"
+            db.commit()
+            return status
+
     def recover_running(self) -> int:
         """Recover only abandoned leases; a live worker keeps its lease fresh."""
         now = time.time()
@@ -128,17 +158,18 @@ class JobStore:
             db.commit()
             return status
 
-    def finish(self, job_id: str, *, succeeded: bool, error: str | None = None, worker_id: str | None = None) -> None:
+    def finish(self, job_id: str, *, succeeded: bool, cancelled: bool = False, error: str | None = None, worker_id: str | None = None) -> None:
+        terminal_status = "CANCELLED" if cancelled else ("SUCCEEDED" if succeeded else "FAILED")
         with self._connect() as db:
             if worker_id is None:
                 db.execute(
                     "UPDATE render_jobs SET status=?, error=?, updated_at=?, worker_id=NULL, heartbeat_at=NULL WHERE job_id=? AND status='RUNNING'",
-                    ("SUCCEEDED" if succeeded else "FAILED", error[:2000] if error else None, time.time(), job_id),
+                    (terminal_status, error[:2000] if error else None, time.time(), job_id),
                 )
             else:
                 db.execute(
                     "UPDATE render_jobs SET status=?, error=?, updated_at=?, worker_id=NULL, heartbeat_at=NULL WHERE job_id=? AND status='RUNNING' AND worker_id=?",
-                    ("SUCCEEDED" if succeeded else "FAILED", error[:2000] if error else None, time.time(), job_id, worker_id),
+                    (terminal_status, error[:2000] if error else None, time.time(), job_id, worker_id),
                 )
 
     def get(self, job_id: str) -> dict[str, Any] | None:
@@ -150,7 +181,7 @@ class JobStore:
         safe_limit = max(1, min(int(limit), 100))
         with self._connect() as db:
             rows = db.execute(
-                "SELECT job_id,status,attempts,created_at,updated_at FROM render_jobs ORDER BY created_at DESC, job_id DESC LIMIT ?",
+                "SELECT job_id,status,attempts,created_at,updated_at,cancel_requested FROM render_jobs ORDER BY created_at DESC, job_id DESC LIMIT ?",
                 (safe_limit,),
             ).fetchall()
             return [dict(row) for row in rows]

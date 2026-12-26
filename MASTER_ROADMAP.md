@@ -1504,3 +1504,14 @@ The product remains a local-first engineering build and is NOT approved for publ
 - If heartbeat ownership is actually lost (heartbeat returns false), the worker logs the loss and owner-bound completion prevents that worker from terminalizing a lease now owned by another worker. Cooperative interruption of an already-running Blender render is still a separate worker-cancellation/fencing gate; do not claim hard cancellation is implemented.
 
 **P0 status: PASS — implementation and CI validation complete.** The worker lease stabilization scope is accepted for the current single-host/single-worker architecture. Known boundary: heartbeat-loss logging plus owner-bound terminalization does not forcibly interrupt an in-progress Blender render; cooperative process cancellation/fencing remains a separate follow-up gate. No deployment, release, additional branch, paid service, or live Nemotron inference is authorized.
+
+
+## Cooperative RUNNING job cancellation — implementation checkpoint
+
+- Browser API cancellation now handles QUEUED and RUNNING jobs. QUEUED cancellation remains atomic; RUNNING cancellation persists a cancel_requested flag in SQLite and returns CANCEL_REQUESTED.
+- Worker polls the durable request under its current worker identity, signals the cooperative Blender process cancellation event, and records CANCELLED only while it still owns the lease. Lease loss remains separate and never permits stale-worker finalization.
+- Job inspection surfaces CANCEL_REQUESTED while the durable queue row remains RUNNING; browser polling continues until a terminal result.
+- SQLite startup migration adds cancel_requested with a false default to existing queue ledgers. Existing queue migration behavior is preserved.
+- Regression coverage added for owner-scoped cancellation polling, durable RUNNING cancellation, worker cancellation completion, and API acceptance of RUNNING cancellation.
+- Windows cancellation regression test now uses the platform-available termination signal constant.
+- CI must pass Linux production-contract, Windows contract, SVG/FFmpeg smoke, and browser-container build for this exact checkpoint before P0 cancellation is marked complete. This remains a single-host/single-worker pilot; authentication is still a shared bearer token.

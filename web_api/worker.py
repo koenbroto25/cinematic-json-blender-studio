@@ -9,6 +9,7 @@ import uuid
 from pathlib import Path
 
 from cinematic_studio.renderers.orchestrator import ProductionOrchestrator
+from cinematic_studio.core.process import ProcessCancelled
 from web_api.job_store import JobStore
 
 stopping = False
@@ -24,16 +25,24 @@ def execute_job(job_store: JobStore, job_workspace: Path, job: dict, worker_id: 
     worker_id = worker_id or job.get("worker_id") or "legacy-worker"
     heartbeat_stop = threading.Event()
     cancellation_event = threading.Event()
+    lease_lost_event = threading.Event()
+    api_cancel_event = threading.Event()
 
     def keep_lease_alive() -> None:
         retry_delay = 1
-        while not heartbeat_stop.wait(15):
+        while not heartbeat_stop.wait(2):
             try:
                 if not job_store.heartbeat(job_id, worker_id):
+                    lease_lost_event.set()
                     cancellation_event.set()
                     print(f"lease ownership lost for job {job_id}; cancelling active render for job {job_id}", flush=True)
                     return
                 retry_delay = 1
+                if job_store.cancel_requested(job_id, worker_id):
+                    api_cancel_event.set()
+                    cancellation_event.set()
+                    print(f"API cancellation requested for job {job_id}; stopping active render", flush=True)
+                    return
             except sqlite3.OperationalError as exc:
                 # SQLite may briefly reject a heartbeat while another transaction
                 # holds the write lock. Keep retrying with a bounded delay rather
@@ -60,17 +69,25 @@ def execute_job(job_store: JobStore, job_workspace: Path, job: dict, worker_id: 
             job_id=job_id, resume=state_path.is_file(),
             cancel_event=cancellation_event,
         )
-        if cancellation_event.is_set():
+        if lease_lost_event.is_set():
             return
         state = orchestrator.inspect(job_id)
         success = state.get("status") == "SUCCEEDED"
+        cancelled = api_cancel_event.is_set() and not success
         job_store.finish(
-            job_id, succeeded=success,
-            error=None if success else str(state.get("error") or "Render did not reach SUCCEEDED"),
+            job_id, succeeded=success, cancelled=cancelled,
+            error=None if success or cancelled else str(state.get("error") or "Render did not reach SUCCEEDED"),
             worker_id=worker_id,
         )
+    except ProcessCancelled as exc:
+        if api_cancel_event.is_set() and not lease_lost_event.is_set():
+            job_store.finish(job_id, succeeded=False, cancelled=True, error=str(exc), worker_id=worker_id)
+        elif not lease_lost_event.is_set():
+            job_store.finish(job_id, succeeded=False, error=f"{type(exc).__name__}: {exc}", worker_id=worker_id)
     except Exception as exc:
-        if not cancellation_event.is_set():
+        if api_cancel_event.is_set() and not lease_lost_event.is_set():
+            job_store.finish(job_id, succeeded=False, cancelled=True, error=str(exc), worker_id=worker_id)
+        elif not lease_lost_event.is_set():
             job_store.finish(job_id, succeeded=False, error=f"{type(exc).__name__}: {exc}", worker_id=worker_id)
     finally:
         heartbeat_stop.set()

@@ -183,6 +183,34 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual("RUNNING", current["status"])
         self.assertEqual(job["worker_id"], current["worker_id"])
 
+    def test_api_cancel_request_stops_render_and_finishes_cancelled(self):
+        from cinematic_studio.core.process import ProcessCancelled
+        job = self.make_running()
+        class FakeEvent:
+            def __init__(self):
+                self.flag = False
+            def wait(self, _seconds):
+                return False
+            def is_set(self):
+                return self.flag
+            def set(self):
+                self.flag = True
+        class FakeThread:
+            def __init__(self, target, **_kwargs):
+                self.target = target
+            def start(self):
+                self.target()
+            def join(self, timeout=None):
+                pass
+        with patch("web_api.worker.threading.Event", FakeEvent), \
+             patch("web_api.worker.threading.Thread", FakeThread), \
+             patch.object(self.store, "heartbeat", return_value=True), \
+             patch.object(self.store, "cancel_requested", return_value=True), \
+             patch("web_api.worker.ProductionOrchestrator") as orchestrator:
+            orchestrator.return_value.run.side_effect = ProcessCancelled("API cancellation")
+            execute_job(self.store, self.root, job)
+        self.assertEqual("CANCELLED", self.store.get(job["job_id"])["status"])
+
     def test_worker_cannot_heartbeat_another_workers_job(self):
         job = self.make_running()
         self.assertFalse(self.store.heartbeat(job["job_id"], "different-worker"))

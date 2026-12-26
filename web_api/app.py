@@ -115,13 +115,15 @@ def create_app(*, workspace: Path | None = None, api_token: str | None = None) -
             uuid.UUID(job_id)
         except ValueError:
             raise HTTPException(status_code=404, detail="Job not found") from None
-        status = app.state.job_store.cancel_queued(job_id)
+        status = app.state.job_store.request_cancel(job_id)
         if status is None:
             raise HTTPException(status_code=404, detail="Job not found")
-        if status != "CANCELLED":
-            raise HTTPException(status_code=409, detail=f"Only queued jobs can be cancelled; current status is {status}")
-        (root / "incoming" / f"{job_id}.json").unlink(missing_ok=True)
-        return {"job_id": job_id, "status": "CANCELLED"}
+        if status == "CANCELLED":
+            (root / "incoming" / f"{job_id}.json").unlink(missing_ok=True)
+            return {"job_id": job_id, "status": "CANCELLED"}
+        if status == "CANCEL_REQUESTED":
+            return {"job_id": job_id, "status": "CANCEL_REQUESTED"}
+        raise HTTPException(status_code=409, detail=f"Job is already terminal; current status is {status}")
 
     @app.get("/api/jobs/{job_id}")
     def inspect_job(job_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
@@ -134,7 +136,8 @@ def create_app(*, workspace: Path | None = None, api_token: str | None = None) -
         if queued is None:
             raise HTTPException(status_code=404, detail="Job not found")
         if queued["status"] in ("QUEUED", "RUNNING"):
-            return {"job_id": job_id, "status": queued["status"], "attempts": queued["attempts"]}
+            visible_status = "CANCEL_REQUESTED" if queued.get("cancel_requested") else queued["status"]
+            return {"job_id": job_id, "status": visible_status, "attempts": queued["attempts"]}
         state_path = root / "jobs" / job_id / "job.json"
         if not state_path.is_file():
             return {"job_id": job_id, "status": queued["status"], "error": queued["error"], "attempts": queued["attempts"]}

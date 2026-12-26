@@ -160,7 +160,7 @@ class BoundedProcessTests(unittest.TestCase):
              patch("cinematic_studio.core.process.os.killpg", create=True) as killpg:
             with self.assertRaises(ProcessCancelled):
                 run_bounded(["renderer"], timeout=30, cancel_event=event)
-        killpg.assert_called_once_with(5432, signal.SIGKILL)
+        killpg.assert_called_once_with(5432, expected_signal)
         process.communicate.assert_called_once_with(timeout=5)
 
     def test_non_positive_timeout_is_rejected_before_launch(self):

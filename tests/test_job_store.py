@@ -70,6 +70,16 @@ class JobStoreTests(unittest.TestCase):
         self.assertEqual("CANCELLED", self.store.get("job-1")["status"])
         self.assertIsNone(self.store.claim_next())
 
+    def test_running_job_cancel_request_is_durable_and_owner_scoped(self):
+        self.enqueue()
+        self.store.claim_next(worker_id="worker-a")
+        self.assertEqual("CANCEL_REQUESTED", self.store.request_cancel("job-1"))
+        self.assertTrue(self.store.cancel_requested("job-1", "worker-a"))
+        self.assertFalse(self.store.cancel_requested("job-1", "worker-b"))
+        self.assertEqual("RUNNING", self.store.get("job-1")["status"])
+        self.store.finish("job-1", succeeded=False, cancelled=True, error="cancelled", worker_id="worker-a")
+        self.assertEqual("CANCELLED", self.store.get("job-1")["status"])
+
     def test_running_job_cannot_be_cancelled_as_queued(self):
         self.enqueue()
         self.store.claim_next()
