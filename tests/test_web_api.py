@@ -101,17 +101,21 @@ class WebApiTests(unittest.TestCase):
         project = self.client.post("/api/projects", headers=user_headers, json={"name": "User A project"})
         self.assertEqual(201, project.status_code)
         project_id = project.json()["project_id"]
+        user_project_headers = {**user_headers, "X-Project-ID": project_id}
+        second_project = self.client.post("/api/projects", headers=user_headers, json={"name": "User A second project"})
+        second_project_id = second_project.json()["project_id"]
         fixture = Path(__file__).parent / "fixtures" / "production-valid-minimal.json"
         manifest = json.loads(fixture.read_text(encoding="utf-8"))
         with patch("web_api.app.compile_production"):
-            submitted = self.client.post("/api/jobs", headers={**user_headers, "X-Project-ID": project_id}, json=manifest)
+            submitted = self.client.post("/api/jobs", headers=user_project_headers, json=manifest)
         self.assertEqual(202, submitted.status_code)
         job_id = submitted.json()["job_id"]
-        self.assertEqual(200, self.client.get(f"/api/jobs/{job_id}", headers=user_headers).status_code)
+        self.assertEqual(200, self.client.get(f"/api/jobs/{job_id}", headers=user_project_headers).status_code)
+        self.assertEqual(404, self.client.get(f"/api/jobs/{job_id}", headers={**user_headers, "X-Project-ID": second_project_id}).status_code)
         other = self.client.post("/api/admin/tokens", headers=self.headers, json={"principal_id": "user-b", "role": "user", "label": "test"})
         other_headers = {"Authorization": "Bearer " + other.json()["token"]}
         self.assertEqual(404, self.client.get(f"/api/jobs/{job_id}", headers=other_headers).status_code)
-        self.assertEqual(404, self.client.post(f"/api/jobs/{job_id}/cancel", headers=other_headers).status_code)
+        self.assertEqual(404, self.client.post(f"/api/jobs/{job_id}/cancel", headers={**other_headers, "X-Project-ID": project_id}).status_code)
         self.assertEqual([], self.client.get("/api/jobs", headers=other_headers).json()["jobs"])
         self.assertEqual(404, self.client.post("/api/jobs", headers={**other_headers, "X-Project-ID": project_id}, json=manifest).status_code)
 
