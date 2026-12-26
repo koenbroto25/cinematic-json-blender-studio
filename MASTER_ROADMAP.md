@@ -322,7 +322,7 @@ The application should evolve from a renderer with manual prompt handoff into a 
 - QA agents and human review protect technical quality, visual quality, and source fidelity.
 - The user directs the work through one control center and can inspect the plan, changes, tests, assets, previews, and final evidence.
 
-This is the target design. It does not claim that Nemotron integration, multi-agent execution, Asset Studio, or asset-driven Blender composition has been implemented yet.
+This section defines the target design. Initial R1–R8 runtime foundations are now implemented and regression-tested on `main`; remaining live-provider, target-machine Blender, curated asset-library, rich preview, multimodal QA and owner-acceptance gaps are listed in the R1–R8 implementation checkpoint below.
 
 ---
 
