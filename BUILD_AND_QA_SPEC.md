@@ -87,7 +87,7 @@ R0 implementation evidence — 2026-12-25 (CONTRACTS AND SAFETY FOUNDATION PASS;
 
 R0 implementation baseline: **PASS**. R0 phase: **IN_PROGRESS**. Remaining R0 exit items are additive schema-evolution/version-migration fixtures, final cross-document architecture/security review and owner sign-off, and any required refinement of separate character-action/camera/light-preset contracts.
 
-The CI run validates contract and safety foundations plus the existing SVG/FFmpeg smoke workflow. It does not exercise live Nemotron inference, a production agent scheduler, actual ToolGateway patch execution, Asset Studio downloads/installation, asset import into Blender, real Blender scene rendering, or visual/human production acceptance. Do not mark those product capabilities as delivered.
+CI now covers mocked Nemotron provider/capability probes, bounded mission orchestration and dependency gates, ToolGateway patch proposal/apply/rollback with owner grants, local asset catalogue and quarantine/install, Blender scene compilation and output-path escaping, render QA, Control Center actions and acceptance-ledger validation. CI does not prove a live NVIDIA NIM call, a real Blender render on the target workstation, visual/audio human review, in-flight cancellation, or final owner acceptance.
 
 R0 exit: architecture decisions, schemas, examples, compatibility rules, and security boundaries are reviewed and committed; no runtime feature is marked complete merely because a schema exists.
 
