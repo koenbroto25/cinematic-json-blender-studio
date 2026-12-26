@@ -100,6 +100,7 @@ class ProductionIntegrationTests(unittest.TestCase):
                     frame = Path(shot_dir) / f"frame_{n:04d}.png"
                     frame.write_bytes(b"\x89PNG\r\n\x1a\n" + b"fake")
                     paths.append(str(frame))
+                (Path(shot_dir) / "scene.blend").write_bytes(b"native-blend-project-fixture" * 100)
                 return {"status": "success", "frames": paths}
             worker.render.side_effect = fake_blender_render
             svg = Mock()
