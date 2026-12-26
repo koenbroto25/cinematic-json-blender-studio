@@ -4,6 +4,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from cinematic_studio.ui.control_center import ControlCenterError, ControlCenterService
 from cinematic_studio.ai.tool_gateway import ToolGateway
@@ -58,6 +59,26 @@ class ControlCenterTests(unittest.TestCase):
         with self.assertRaises(ControlCenterError):
             self.service.dispatch_ready("not-a-mission")
 
+
+
+    def test_nemotron_probe_uses_synthetic_context_policy_and_no_live_network(self):
+        class FakeProvider:
+            def __init__(self, config):
+                self.config = config
+            def probe_capabilities(self):
+                return {"provider_id": "nvidia_nim", "model_id": self.config.model_id,
+                        "available": True, "structured_output": True,
+                        "tool_calling": True, "vision": False}
+
+        with patch.dict("os.environ", {
+            "NVIDIA_NIM_ENDPOINT": "https://nim.example.com/v1",
+            "NVIDIA_NIM_MODEL_ID": "nvidia/test-nemotron",
+            "NVIDIA_NIM_API_KEY": "test-secret-not-returned",
+        }), patch("cinematic_studio.ui.control_center.NemotronProvider", FakeProvider):
+            result = self.service.probe_nemotron()
+        self.assertTrue(result["available"])
+        self.assertTrue(self.service._provider().config.allow_external_context is False)
+        self.assertNotIn("test-secret-not-returned", json.dumps(result))
 
     def test_owner_confirmed_patch_apply_and_rollback(self):
         target = self.root / "tests"
