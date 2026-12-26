@@ -127,22 +127,47 @@ class MissionOrchestrator:
         changed = False
         blocked_states = {"failed", "cancelled", "blocked", "stale"}
         # Iterate to a fixed point: persisted task order is not guaranteed to be
-        # topological, so a single pass can leave deeper descendants queued.
+        # topological. Invalidate already-approved descendants as well as queued work.
         while True:
-            newly_blocked = []
+            affected = []
             for task_id, task in record["tasks"].items():
-                if task["state"] != "queued":
+                if task["state"] not in {"queued", "review", "approved", "running"}:
                     continue
                 dependencies = task["envelope"]["depends_on"]
                 if any(record["tasks"][dep]["state"] in blocked_states for dep in dependencies):
-                    newly_blocked.append(task_id)
-            if not newly_blocked:
+                    affected.append(task_id)
+            if not affected:
                 break
-            for task_id in newly_blocked:
-                record["tasks"][task_id]["state"] = "blocked"
-                record["tasks"][task_id]["review"] = "blocked_by_dependency"
-                record["events"].append({"event": "task_blocked", "task_id": task_id, "at": _now()})
-            changed = True
+            for task_id in affected:
+                task = record["tasks"][task_id]
+                if task["state"] == "running":
+                    if not task.get("cancel_requested"):
+                        task["cancel_requested"] = True
+                        record["events"].append({"event": "task_cancel_requested",
+                                                 "task_id": task_id, "at": _now()})
+                    changed = True
+                    continue
+                if task["state"] == "review" and task.get("run_id"):
+                    self.runs.transition(task["run_id"], "cancelled", actor_id="studio-orchestrator",
+                                         actor_role="system", note="Dependency became invalid before review completed.")
+                    task["state"] = "blocked"
+                    task["review"] = "blocked_by_dependency"
+                    record["events"].append({"event": "task_blocked", "task_id": task_id, "at": _now()})
+                elif task["state"] == "approved":
+                    if task.get("run_id"):
+                        self.runs.transition(task["run_id"], "stale", actor_id="studio-orchestrator",
+                                             actor_role="system", note="An upstream approved result became stale.")
+                    task["state"] = "stale"
+                    task["review"] = "stale"
+                    task["review_note"] = "An upstream dependency became stale or blocked."
+                    record["events"].append({"event": "task_marked_stale", "task_id": task_id, "at": _now()})
+                else:
+                    task["state"] = "blocked"
+                    task["review"] = "blocked_by_dependency"
+                    record["events"].append({"event": "task_blocked", "task_id": task_id, "at": _now()})
+                changed = True
+            if not changed:
+                break
         if changed:
             record["updated_at"] = _now()
             self._write(self._path(mission_id), record)
@@ -183,6 +208,9 @@ class MissionOrchestrator:
         task = record["tasks"].get(task_id)
         if not task or task["state"] != "approved":
             raise MissionError("Only an approved task can be invalidated as stale")
+        if task.get("run_id"):
+            self.runs.transition(task["run_id"], "stale", actor_id=reviewer_id,
+                                 actor_role="owner", note=reason)
         task["state"] = "stale"
         task["review"] = "stale"
         task["review_note"] = reason
