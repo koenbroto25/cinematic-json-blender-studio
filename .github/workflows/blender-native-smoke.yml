@@ -1,0 +1,48 @@
+name: Blender Native Integration Smoke
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cinematic_studio/renderers/**"
+      - "cinematic_studio/assets/**"
+      - "cinematic_studio/qa/**"
+      - "tests/feasibility/blender_native_smoke.py"
+      - "pyproject.toml"
+      - "requirements-test.txt"
+      - ".github/workflows/blender-native-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  blender-native-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install Blender and media test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          python -m pip install --disable-pip-version-check -r requirements-test.txt
+          python -m pip install --disable-pip-version-check -e .
+      - name: Record Blender runtime
+        run: blender --version
+      - name: Run real asset import, EEVEE render, native save and reopen smoke
+        env:
+          BLENDER_PATH: blender
+        run: |
+          mkdir -p build/blender-native-smoke
+          python tests/feasibility/blender_native_smoke.py | tee build/blender-native-smoke/report.json
+      - name: Upload Blender smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-native-smoke-evidence
+          path: build/blender-native-smoke/
+          if-no-files-found: warn
+          retention-days: 14
