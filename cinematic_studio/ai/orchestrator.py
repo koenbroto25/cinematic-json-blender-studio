@@ -231,6 +231,20 @@ class MissionOrchestrator:
         self.runs.create_run(run_id, mission_id, task_id, approval_required=True)
         self.runs.transition(run_id, "ready", actor_id="studio-orchestrator")
         self.runs.transition(run_id, "running", actor_id=envelope["assigned_agent_id"])
+
+        def cancelled_result() -> dict[str, Any]:
+            self.runs.transition(run_id, "cancelled", actor_id="studio-orchestrator",
+                                 actor_role="system", note="An upstream dependency became invalid.")
+            return {"task_id": task_id, "run_id": run_id, "state": "cancelled",
+                    "error": "dependency_invalidated"}
+
+        def cancellation_requested() -> bool:
+            latest = self._read(mission_id)
+            current = latest["tasks"].get(task_id, {})
+            return bool(current.get("cancel_requested"))
+
+        if cancellation_requested():
+            return cancelled_result()
         system = _AGENT_BRIEFS.get(envelope["assigned_agent_id"], "You are a specialist production agent.")
         system += (
             "\nReturn one JSON object with keys: summary, proposed_actions, risks, "
@@ -253,6 +267,8 @@ class MissionOrchestrator:
                 max_output_tokens=envelope["resource_budget"]["max_output_tokens"],
                 approved_external_context=external_context_approved,
             )
+            if cancellation_requested():
+                return cancelled_result()
             if envelope["output_contract"].get("schema_id") != "proposal.v1":
                 raise MissionError("Unsupported task output contract")
             validation = self.contracts.validate_agent_proposal(response.get("json"))
@@ -263,6 +279,8 @@ class MissionOrchestrator:
                         "error": "invalid_proposal"}
             self.runs.transition(run_id, "waiting_approval", actor_id=envelope["assigned_agent_id"],
                                  note="Validated model proposal recorded; awaiting independent owner review.")
+            if cancellation_requested():
+                return cancelled_result()
             return {"task_id": task_id, "run_id": run_id, "state": "review",
                     "output": response["json"], "usage": response["usage"],
                     "provider_id": response["provider_id"], "model_id": response["model_id"]}
