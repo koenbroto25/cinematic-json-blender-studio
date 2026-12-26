@@ -105,9 +105,16 @@ def import_asset(binding):
     elif fmt == "blend":
         with bpy.data.libraries.load(path, link=False) as (source, target):
             target.objects = list(source.objects)
+            target.actions = list(source.actions)
+        loaded_actions = [action for action in target.actions if action is not None]
         for obj in target.objects:
             if obj is not None:
                 scene.collection.objects.link(obj)
+                if obj.type == "ARMATURE" and loaded_actions:
+                    obj.animation_data_create()
+                    if obj.animation_data.action is None:
+                        action = next((item for item in loaded_actions if "WalkCycle" in item.name), loaded_actions[0])
+                        obj.animation_data.action = action
     else:
         raise RuntimeError("Unsupported Blender asset format: " + fmt)
     return [obj for obj in set(bpy.data.objects) - before if obj is not None]
