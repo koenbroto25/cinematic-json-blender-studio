@@ -51,6 +51,10 @@ class ControlCenterService:
         service = MissionOrchestrator(self.root, None, contracts=self.contracts)
         return service.create_mission(dag, task_envelopes)
 
+    def probe_nemotron(self) -> dict[str, Any]:
+        """Run synthetic provider checks only; no project context is sent."""
+        return self._provider().probe_capabilities()
+
     def dispatch_ready(self, mission_id: str) -> dict[str, Any]:
         service = MissionOrchestrator(self.root, self._provider(), contracts=self.contracts)
         return service.dispatch_ready(mission_id)
