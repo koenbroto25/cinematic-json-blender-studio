@@ -76,6 +76,50 @@ class BoundedProcessTests(unittest.TestCase):
             popen.call_args.kwargs["creationflags"],
         )
 
+
+    @unittest.skipUnless(os.name == "posix", "POSIX process-group behavior is tested only on POSIX")
+    @patch("cinematic_studio.core.process.os.killpg", side_effect=PermissionError("denied"))
+    @patch("cinematic_studio.core.process.subprocess.Popen")
+    def test_posix_timeout_falls_back_to_direct_child_kill(self, popen, killpg):
+        process = Mock()
+        process.pid = 4322
+        process.returncode = None
+        process.poll.return_value = None
+        process.communicate.side_effect = [
+            subprocess.TimeoutExpired(["renderer"], 2),
+            ("", ""),
+        ]
+        popen.return_value = process
+
+        with patch("cinematic_studio.core.process.os.name", "posix"):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                run_bounded(["renderer"], timeout=2)
+
+        killpg.assert_called_once_with(4322, signal.SIGKILL)
+        process.kill.assert_called_once_with()
+        process.communicate.assert_called_with()
+
+    @patch("cinematic_studio.core.process.subprocess.run", side_effect=subprocess.TimeoutExpired(["taskkill"], 10))
+    @patch("cinematic_studio.core.process.subprocess.Popen")
+    def test_windows_timeout_falls_back_when_taskkill_fails(self, popen, taskkill):
+        process = Mock()
+        process.pid = 2469
+        process.returncode = None
+        process.poll.return_value = None
+        process.communicate.side_effect = [
+            subprocess.TimeoutExpired(["renderer"], 3),
+            ("", ""),
+        ]
+        popen.return_value = process
+
+        with patch("cinematic_studio.core.process.os.name", "nt"):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                run_bounded(["renderer"], timeout=3)
+
+        taskkill.assert_called_once()
+        process.kill.assert_called_once_with()
+        process.communicate.assert_called_with()
+
     def test_non_positive_timeout_is_rejected_before_launch(self):
         with patch("cinematic_studio.core.process.subprocess.Popen") as popen:
             with self.assertRaisesRegex(ValueError, "positive"):
