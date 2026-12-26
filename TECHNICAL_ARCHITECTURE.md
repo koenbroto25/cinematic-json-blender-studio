@@ -244,6 +244,19 @@ The latest approval-gate implementation is in `main` (code `8734a348`, tests `0a
 
 The CLI now calls ProductionContract before `render-blender`, `render-svg` and `export`. It requires `facts_approved=true` and `storyboard_approved=true`; when an audio section exists it additionally requires `audio_approved=true`. The manifest must pass both JSON Schema and semantic validation. This is a human-declared manifest gate, not an authentication mechanism and not proof that the reviewer actually inspected the output.
 
+
+
+### OS-enforced execution boundary — S1 implementation contract
+The existing `run_bounded` helper is only a timeout and best-effort process-tree supervisor. ToolGateway path checks and environment allowlists are defense-in-depth, not OS isolation. They do not prevent a child process from reading arbitrary host files, opening network connections, consuming unbounded resources, or escaping process-group cleanup.
+
+The agent execution boundary therefore has a separate sandbox policy and backend:
+- Policy modes are `required`, `best_effort`, and `disabled`. Agent-controlled execution uses `required`; the default agent policy must never silently downgrade. If the platform/backend cannot enforce the requested policy, reject before process creation.
+- Linux implementation target is Bubblewrap with a private mount namespace, read-only system/runtime mounts, only the task workspace writable, isolated temporary storage, and network namespace isolation. Runtime libraries, Blender assets and caches are explicit read-only or scoped writable mounts, not broad host-home access.
+- Windows requires a verified restricted-token/AppContainer and ACL/network boundary. A Job Object alone is only process/resource management and does not satisfy the sandbox contract. Until verified, Windows required-mode execution is blocked rather than run unsandboxed.
+- Resource controls (CPU, memory, process count, wall-clock) are reported individually as enforced, unsupported or not configured; no aggregate claim is made from partial controls.
+- Acceptance requires adversarial tests against the actual OS backend: permitted workspace write, denied out-of-workspace write, denied network egress, resource-limit behavior, descendant containment, and fail-closed behavior when the backend is missing. Unit tests of generated command arguments are necessary but insufficient.
+- Trusted owner-run local workflows may be separately configured, visibly labeled and excluded from claims about agent sandboxing. No model-generated command or script may select or weaken the policy.
+
 Remaining architecture gaps: the style registry is not yet eight complete renderer adapters; the production manifest is not yet fully compiled into trusted Blender/SVG scene instructions; the full automated source-to-final-video orchestrator is incomplete; the GUI is not implemented; Blender scripts remain trusted local worker inputs and require a tighter isolation/allowlist boundary before untrusted script content is accepted. Gemini tests are mocked; live Developer API account access and listening QA are not verified. No app-side LLM generation has been added. No deployment or database changes were made.
 
 ## 1. Purpose and boundary
