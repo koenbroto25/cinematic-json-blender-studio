@@ -106,6 +106,14 @@ class JobStoreTests(unittest.TestCase):
         migrated = JobStore(legacy_root)
         self.assertEqual("CANCELLED", migrated.cancel_queued("legacy"))
 
+    def test_recent_jobs_can_be_filtered_by_owner_and_project(self):
+        self.store.enqueue("job-a", self.root / "a.json", self.root / "a.mp4", owner_id="alice", project_id="project-a")
+        self.store.enqueue("job-b", self.root / "b.json", self.root / "b.mp4", owner_id="bob", project_id="project-b")
+        self.assertEqual(["job-a"], [row["job_id"] for row in self.store.list_recent(owner_id="alice")])
+        self.assertEqual(["job-a"], [row["job_id"] for row in self.store.list_recent(owner_id="alice", project_id="project-a")])
+        self.assertEqual([], self.store.list_recent(owner_id="alice", project_id="project-b"))
+        self.assertEqual(2, len(self.store.list_recent(admin=True)))
+
     def test_queue_limit_is_enforced(self):
         self.enqueue()
         with self.assertRaises(OverflowError):
