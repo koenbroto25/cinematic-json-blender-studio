@@ -259,6 +259,10 @@ class AssetSceneComposer:
             catalog = json.loads(self.catalog_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
             raise AssetSceneError("Project asset manifest or catalog is unavailable") from exc
+        if manifest.get("project_id") != scene["project_id"]:
+            raise AssetSceneError("Project asset manifest belongs to a different project")
+        if not isinstance(manifest.get("assets"), list) or not isinstance(catalog.get("assets"), list):
+            raise AssetSceneError("Project asset manifest or catalog has an invalid structure")
         resolved = []
         for binding in scene["asset_bindings"]:
             entry = next((item for item in manifest["assets"]
