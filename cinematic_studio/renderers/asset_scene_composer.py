@@ -87,7 +87,13 @@ def import_asset(binding):
     elif fmt == "fbx":
         bpy.ops.import_scene.fbx(filepath=path)
     elif fmt == "obj":
-        bpy.ops.wm.obj_import(filepath=path)
+        # Blender 3.x exposes the legacy importer; Blender 4.x uses wm.obj_import.
+        if hasattr(bpy.ops.wm, "obj_import"):
+            bpy.ops.wm.obj_import(filepath=path)
+        elif hasattr(bpy.ops.import_scene, "obj"):
+            bpy.ops.import_scene.obj(filepath=path)
+        else:
+            raise RuntimeError("OBJ importer is unavailable in this Blender build")
     elif fmt == "blend":
         with bpy.data.libraries.load(path, link=False) as (source, target):
             target.objects = list(source.objects)
