@@ -32,7 +32,14 @@ import bpy
 
 CFG = json.loads(base64.b64decode("__PAYLOAD_B64__").decode("utf-8"))
 scene = bpy.context.scene
-scene.render.engine = CFG["engine"]
+requested_engine = CFG["engine"]
+available_engines = {item.identifier for item in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items}
+engine_aliases = {"BLENDER_EEVEE": "BLENDER_EEVEE_NEXT", "BLENDER_EEVEE_NEXT": "BLENDER_EEVEE"}
+if requested_engine not in available_engines:
+    requested_engine = engine_aliases.get(requested_engine, requested_engine)
+if requested_engine not in available_engines:
+    raise RuntimeError("Requested Blender render engine is unavailable: " + CFG["engine"])
+scene.render.engine = requested_engine
 scene.render.resolution_x = CFG["width"]
 scene.render.resolution_y = CFG["height"]
 scene.render.resolution_percentage = 100
@@ -129,6 +136,7 @@ fill.location = (-5, -1, 3)
 scene.render.image_settings.file_format = "PNG"
 scene.frame_set(CFG["frame_start"])
 bpy.ops.render.render(animation=True)
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(CFG["output_dir"], "scene.blend"))
 '''
 
 
@@ -244,10 +252,13 @@ def render_blender_shots(
             result = worker.render(job, script, shot_dir, **({"cancel_event": cancel_event} if cancel_event is not None else {}))
             frame_paths = [Path(item) for item in result.get("frames", [])]
             frame_paths = sorted(frame_paths)
+            blend_file = shot_dir / "scene.blend"
             if result.get("status") != "success" or len(frame_paths) != len(expected):
                 raise BlenderAdapterError(
                     f"Blender shot {shot.id} returned {len(frame_paths)} frames; expected {len(expected)}"
                 )
+            if not blend_file.is_file() or blend_file.stat().st_size < 1024:
+                raise BlenderAdapterError(f"Blender shot {shot.id} did not save a valid native .blend project")
             for frame_no, frame_path in zip(sorted(expected), frame_paths):
                 if not frame_path.is_file() or not frame_path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):
                     raise BlenderAdapterError(f"Blender frame is missing or invalid: {frame_path}")
@@ -260,7 +271,8 @@ def render_blender_shots(
                 "scene_id": scene.id, "shot_id": shot.id,
                 "frame_start": start, "frame_end": end,
                 "frame_count": len(frame_paths), "engine": engine,
-                "output_dir": str(shot_dir),
+                "output_dir": str(shot_dir), "blend_file": str(blend_file),
+                "blend_sha256": hashlib.sha256(blend_file.read_bytes()).hexdigest(),
             })
 
     required: set[int] = set()
