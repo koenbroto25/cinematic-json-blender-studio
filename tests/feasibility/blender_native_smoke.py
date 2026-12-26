@@ -110,6 +110,7 @@ def main() -> None:
         assert rigged_report["status"] == "PASS"
         assert rigged_report["bone_count"] >= 12
         assert rigged_report["animation_action"] == "StarterHumanoid_WalkCycle"
+        assert set(rigged_report["bone_names"]) >= set(rigged_report["vertex_groups"])
         assert len(rigged_report["vertex_groups"]) >= 12
         scene = {
             "scene_version": "1.0.0",
