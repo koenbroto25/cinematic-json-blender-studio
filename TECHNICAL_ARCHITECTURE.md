@@ -122,7 +122,7 @@ No unrestricted shell tool is exposed to agents. The application may run fixed, 
 ### R0 implementation baseline — 2026-12-25 (CONTRACTS AND SAFETY FOUNDATION PASS; PHASE IN PROGRESS)
 
 The following R0 implementation is present on `main`:
-- `schemas/agents/agent-contracts.v1.json`: 17 contract definitions, including task/ToolGateway/run-state, permission, patch/evidence, model/inference, asset lifecycle and declarative Blender scene data.
+- `schemas/agents/agent-contracts.v1.json`: 18 contract definitions, including task/ToolGateway/run-state, permission, patch/evidence, model/inference, untrusted agent proposals, asset lifecycle and declarative Blender scene data.
 - `schemas/agents/agent-registry.v1.json`: 14 specialist roles.
 - `schemas/agents/permission-policy.v1.json`: complete 14-operation matrix mapping operation to permission tier and permitted role, including owner-grant requirements.
 - `cinematic_studio/ai/agent_contracts.py`: `AgentContractValidator` provides meta-schema and semantic validation; role/policy consistency; operation authorization; explicit owner grant; task-authorized path confinement; DAG and scene/asset validation; executable/raw-secret rejection.
