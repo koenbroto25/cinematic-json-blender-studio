@@ -6,7 +6,7 @@ Repository: https://github.com/koenbroto25/cinematic-json-blender-studio
 
 ## AUTHORITATIVE ROADMAP REVISION — NEMOTRON MULTI-AGENT + ASSET-DRIVEN BLENDER
 Revision date: 2026-12-25
-Status: ROADMAP DESIGN — implementation has not started from this amendment.
+Status: TARGET ARCHITECTURE WITH R1–R8 FOUNDATIONS IMPLEMENTED — see the dated R1–R8 implementation checkpoint and the latest release-readiness report for code evidence and outstanding acceptance gates.
 Scope: this is the controlling product-direction revision for AI, engineering agents, asset management, and Blender scene production.
 
 ### Authority and supersession
