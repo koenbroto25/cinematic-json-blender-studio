@@ -100,6 +100,8 @@ class AssetCatalog:
 
     @classmethod
     def _assert_safe_metadata(cls, metadata: dict[str, Any]) -> None:
+        if not isinstance(metadata, dict):
+            raise AssetCatalogError("Asset metadata must be a JSON object")
         category = str(metadata.get("category", "")).casefold()
         if category not in cls.SAFE_CATEGORIES:
             raise AssetCatalogError("This asset category is not available in the local catalog")
