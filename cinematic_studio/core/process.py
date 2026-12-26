@@ -29,7 +29,7 @@ def run_bounded(
     # A bare string is itself a Sequence[str]; reject it rather than
     # accidentally treating each character as a separate executable argument.
     if isinstance(command, (str, bytes)) or not command:
-        raise ValueError("Process command must be a non-empty sequence of string arguments")
+        raise ValueError("Process command must contain non-empty string arguments")
     argv = list(command)
     if any(not isinstance(part, str) or not part for part in argv):
         raise ValueError("Process command must contain non-empty string arguments")
