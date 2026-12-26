@@ -1286,3 +1286,12 @@ Installed and checksum-verified assets can now be opened in the local Blender GU
 ### Rigged character asset continuation
 
 The desktop Control Center now has **Generate Rigged Character**. It invokes a bundled, application-owned Blender Python generator to create a CC0 humanoid armature, bone-weighted mesh and walk-cycle action, then registers, checksums, stages and installs the native `.blend` asset. The scene composer imports native BLEND objects/actions and applies transforms only to imported hierarchy roots, preserving rig relationships. CI smoke now exercises this generation/import path; motion quality still needs human creative review.
+
+
+### Final repository validation — 2026-12-26
+
+- G0 #439 PASS on `502801c3316d9ee163eaed2d21bca1b3bb6604dc`: production, Windows and SVG/FFmpeg contracts.
+- Blender native #48 PASS on the same SHA: Linux Blender 5.0.1 full EEVEE asset/rig/scene/save/reopen QA; Windows Blender 5.3.0 rig generation and native save/reopen.
+- Evidence artifacts and remaining acceptance gates are recorded in `docs/reports/FINAL_ACCEPTANCE_REPORT.md`.
+
+Repository implementation is ready for the owner workstation acceptance session. It is not release-accepted until the NVIDIA NIM live probe, OS-level sandbox decision, target laptop GPU/EEVEE run, human visual/audio review and owner sign-off are complete.
