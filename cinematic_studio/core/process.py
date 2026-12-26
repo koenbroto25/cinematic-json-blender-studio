@@ -26,7 +26,12 @@ def run_bounded(
     """Run a command with a deadline and terminate its process tree on timeout."""
     if not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("Process timeout must be finite and positive")
-    if not command or any(not isinstance(part, str) or not part for part in command):
+    # A bare string is itself a Sequence[str]; reject it rather than
+    # accidentally treating each character as a separate executable argument.
+    if isinstance(command, (str, bytes)) or not command:
+        raise ValueError("Process command must be a non-empty sequence of string arguments")
+    argv = list(command)
+    if any(not isinstance(part, str) or not part for part in argv):
         raise ValueError("Process command must contain non-empty string arguments")
     kwargs = {
         "stdout": subprocess.PIPE if capture_output else None,
@@ -41,7 +46,7 @@ def run_bounded(
     else:
         kwargs["start_new_session"] = True
 
-    process = subprocess.Popen(list(command), **kwargs)
+    process = subprocess.Popen(argv, **kwargs)
     try:
         stdout, stderr = process.communicate(timeout=timeout)
     except subprocess.TimeoutExpired as exc:
@@ -68,8 +73,8 @@ def run_bounded(
                     process.kill()
         stdout, stderr = process.communicate()
         raise subprocess.TimeoutExpired(
-            command, timeout, output=stdout if stdout is not None else exc.output,
+            argv, timeout, output=stdout if stdout is not None else exc.output,
             stderr=stderr if stderr is not None else exc.stderr,
         ) from exc
 
-    return subprocess.CompletedProcess(list(command), process.returncode, stdout, stderr)
+    return subprocess.CompletedProcess(argv, process.returncode, stdout, stderr)
