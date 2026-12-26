@@ -16,7 +16,7 @@ class BoundedProcessTests(unittest.TestCase):
     def test_posix_timeout_kills_process_group_and_raises_timeout(self, popen, killpg):
         process = Mock()
         process.pid = 4321
-        process.returncode = -signal.SIGKILL
+        process.returncode = -getattr(signal, "SIGKILL", signal.SIGTERM)
         process.poll.return_value = None
         process.communicate.side_effect = [
             subprocess.TimeoutExpired(["renderer"], 2),
