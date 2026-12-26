@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,6 +17,19 @@ class BlenderWorkerOutputTests(unittest.TestCase):
         instance = BlenderWorker("blender", max_retries=retries)
         instance._verified = True
         return instance
+
+
+    def test_job_path_and_engine_substitutions_are_valid_python_literals(self):
+        hostile_path = 'C:/Studio/output"; __import__("os").system("not-run") #'
+        job = BlenderJob(engine='BLENDER_EEVEE"; print("not-run") #')
+        script = BlenderWorker._inject_job_values(
+            'OUTPUT = __OUTPUT_DIR__\\nENGINE = __ENGINE__\\nSTART = __FRAME_START__',
+            job, hostile_path,
+        )
+        parsed = ast.parse(script)
+        self.assertEqual(hostile_path, ast.literal_eval(parsed.body[0].value))
+        self.assertEqual(job.engine, ast.literal_eval(parsed.body[1].value))
+        self.assertEqual(job.frame_start, ast.literal_eval(parsed.body[2].value))
 
     def test_rejects_nonempty_output_directory_to_prevent_stale_frames(self):
         with tempfile.TemporaryDirectory() as td:
