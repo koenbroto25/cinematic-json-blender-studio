@@ -157,7 +157,7 @@ class BoundedProcessTests(unittest.TestCase):
         event.is_set.return_value = True
         with patch("cinematic_studio.core.process.subprocess.Popen", return_value=process), \
              patch("cinematic_studio.core.process.os.name", "posix"), \
-             patch("cinematic_studio.core.process.os.killpg") as killpg:
+             patch("cinematic_studio.core.process.os.killpg", create=True) as killpg:
             with self.assertRaises(ProcessCancelled):
                 run_bounded(["renderer"], timeout=30, cancel_event=event)
         killpg.assert_called_once_with(5432, signal.SIGKILL)
