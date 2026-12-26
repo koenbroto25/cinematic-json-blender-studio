@@ -22,7 +22,7 @@ class SandboxPolicyTests(unittest.TestCase):
 
     def test_windows_is_explicitly_unsupported(self):
         with tempfile.TemporaryDirectory() as directory:
-            with unittest.mock.patch("cinematic_studio.core.sandbox.os.name", "nt"):
+            with patch("cinematic_studio.core.sandbox.sys.platform", "win32"):
                 with self.assertRaises(SandboxUnavailable):
                     build_sandbox_command([sys.executable, "-c", "pass"], Path(directory))
 
