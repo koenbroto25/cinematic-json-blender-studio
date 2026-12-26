@@ -99,12 +99,16 @@ class ControlCenterService:
         except Exception as exc:
             raise ControlCenterError(str(exc)) from exc
 
-    def _verify_approval(self, approval: dict[str, Any], action: str, resource: str) -> None:
+    @staticmethod
+    def _validate_approval(approval: dict[str, Any], action: str, resource: str) -> None:
         if (not isinstance(approval, dict) or approval.get("action") != action
                 or approval.get("resource") != resource or not approval.get("owner_approved")
                 or not approval.get("grant_id") or not approval.get("approved_by")
                 or not approval.get("approved_at")):
             raise ControlCenterError("A scoped owner approval grant is required")
+
+    def _verify_approval(self, approval: dict[str, Any], action: str, resource: str) -> None:
+        self._validate_approval(approval, action, resource)
         if self.approval_verifier is None or not self.approval_verifier(approval):
             raise ControlCenterError("Owner approval grant was not issued by the desktop host")
 
@@ -122,7 +126,9 @@ class ControlCenterService:
 
     def _patch_lifecycle_request(self, patch_id: str, operation: str,
                                   approval: dict[str, Any]) -> dict[str, Any]:
-        self._verify_approval(approval, operation, patch_id)
+        self._validate_approval(approval, operation, patch_id)
+        if self.approval_verifier is None:
+            raise ControlCenterError("Desktop owner approval verifier is not configured")
         proposal = self.read_patch_proposal(f"{patch_id}.json")
         artifact = proposal["artifact"]
         target_path = artifact["files"][0]["path"]
