@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import tempfile
 import threading
 import unittest
@@ -47,6 +48,31 @@ class MissionOrchestratorTests(unittest.TestCase):
         self.service = MissionOrchestrator(Path(self.temp.name), self.provider)
     def tearDown(self):
         self.temp.cleanup()
+
+    def test_restart_requeues_interrupted_run_with_a_new_attempt_id(self):
+        dag, tasks = mission_plan()
+        self.service.create_mission(dag, tasks)
+        self.service.runs.create_run("run-task-a", "mission-1", "task-a")
+        self.service.runs.transition("run-task-a", "ready", actor_id="studio-orchestrator")
+        self.service.runs.transition("run-task-a", "running", actor_id="python_engineer")
+        mission_path = Path(self.temp.name) / "agent-missions" / "mission-1.json"
+        record = json.loads(mission_path.read_text(encoding="utf-8"))
+        task = record["tasks"]["task-a"]
+        task.update({"state": "running", "attempt": 1, "run_id": "run-task-a", "review": "pending"})
+        mission_path.write_text(json.dumps(record), encoding="utf-8")
+
+        restarted = MissionOrchestrator(Path(self.temp.name), self.provider)
+        recovered = restarted.get_mission("mission-1")["tasks"]["task-a"]
+        self.assertEqual("queued", recovered["state"])
+        self.assertIsNone(recovered["run_id"])
+        self.assertEqual("failed", restarted.runs.get("run-task-a")["state"])
+
+        result = restarted.dispatch_ready("mission-1")
+        retried = result["tasks"]["task-a"]
+        self.assertEqual("review", retried["state"])
+        self.assertEqual(2, retried["attempt"])
+        self.assertEqual("run-task-a-rev-2", retried["run_id"])
+        self.assertEqual("waiting_approval", restarted.runs.get("run-task-a-rev-2")["state"])
 
     def test_create_mission_and_dependency_readiness(self):
         dag, tasks = mission_plan()
