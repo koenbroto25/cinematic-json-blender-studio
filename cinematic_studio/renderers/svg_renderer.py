@@ -55,7 +55,7 @@ class SVGRenderer:
     def detect(self) -> dict[str, Any]:
         result = subprocess.run(
             [self.inkscape_path, "--version"],
-            capture_output=True, text=True,
+            capture_output=True, text=True, timeout=30,
         )
         if result.returncode != 0:
             raise SVGError(f"Inkscape not found: {self.inkscape_path}")
@@ -88,7 +88,7 @@ class SVGRenderer:
                     f"--export-width={frame.width}",
                     f"--export-height={frame.height}",
                 ],
-                capture_output=True, text=True,
+                capture_output=True, text=True, timeout=120,
             )
             if result.returncode != 0:
                 raise SVGError(
