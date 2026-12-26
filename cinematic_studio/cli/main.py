@@ -632,14 +632,17 @@ def cmd_nemotron_probe(args: argparse.Namespace) -> int:
             "provider_id": "nvidia_nim", "model_id": model_id, "available": False,
             "structured_output": False, "tool_calling": False, "vision": False,
         }
-        report = {"status": "available" if capabilities["available"] else "model_unavailable",
-                  "model": model, "capabilities": capabilities,
+        ready = bool(capabilities["available"] and capabilities.get("structured_output")
+                     and capabilities.get("tool_calling"))
+        status = ("ready" if ready else
+                  "capability_incomplete" if capabilities["available"] else "model_unavailable")
+        report = {"status": status, "model": model, "capabilities": capabilities,
                   "project_context_uploaded": False}
         output = json.dumps(report, ensure_ascii=False, indent=2)
         print(output)
         if args.output:
             Path(args.output).expanduser().write_text(output + "\\n", encoding="utf-8")
-        return 0 if capabilities["available"] and capabilities.get("structured_output") else 1
+        return 0 if ready else 1
     except (NemotronError, ValueError, OSError) as exc:
         report = {"status": "failed", "error": getattr(exc, "code", "configuration_or_io_error"),
                   "message": str(exc), "project_context_uploaded": False}
