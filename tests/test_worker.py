@@ -104,7 +104,7 @@ class WorkerTests(unittest.TestCase):
 
     def test_heartbeat_retries_transient_sqlite_lock_error(self):
         job = self.make_running()
-        waits = [False, False, True]
+        waits = [False, False, False, True]
         heartbeat_calls = []
 
         class FakeEvent:
