@@ -1256,3 +1256,16 @@ The following implementation foundations have been committed to the single `main
 - **R8 — Acceptance ledger:** `cinematic_studio/qa/acceptance.py` and `cinematic-studio acceptance-report` provide hash-bound evidence records and a fail-closed gate report. The ledger cannot self-approve final release.
 
 CI now separates R1–R2, R3–R4, R5–R6 and R7–R8 test groups on Linux and Windows, alongside the existing production regression suite. The active Actions run must pass before this checkpoint is considered regression-verified. No live Nemotron inference or real Blender asset-driven render is claimed. The application is **not finalized**, and no release/deployment/pilot is authorized by this checkpoint.
+
+
+## 2026-12-26 implementation continuation
+
+Additional implementation now committed on `main`:
+
+- **R2:** persisted run IDs are written before provider dispatch; interrupted running tasks are reconciled on service startup, dependency-invalid work remains blocked, and restart retries are bounded to three attempts.
+- **R4/R7:** four original CC0 OBJ starter assets are bundled as package data. The desktop Control Center provides a one-action, offline install flow through metadata registration, checksum verification, staging and owner approval.
+- **R5:** Blender scene composition saves `scene.blend`, packs external image data, records project/scene/asset provenance and resolves EEVEE engine aliases across Blender versions.
+- **R6:** video QA now checks required audio presence, audio/video duration mismatch and start-time offset. Human visual and listening review remains mandatory.
+- **R8:** Linux real-Blender and Windows native-project smoke workflows are available; their current run status is tracked in GitHub Actions rather than inferred from the workflow definition.
+
+Release remains **NOT ACCEPTED** until the latest Blender smoke workflows pass, live Nemotron is probed with an authorized NVIDIA credential, and the target Windows workstation completes the actual EEVEE/GPU, asset, playback, visual and audio acceptance checks. No deployment or release authorization is implied by these code changes.
