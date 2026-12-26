@@ -72,7 +72,7 @@ class ProductionRunnerTests(unittest.TestCase):
                 frames = []
                 for frame_no in range(24):
                     frame = shot_dir / f"frame_{frame_no:04d}.png"
-                    frame.write_bytes(b"\\x89PNG\\r\\n\\x1a\\nframe")
+                    frame.write_bytes(b"\x89PNG\r\n\x1a\nframe")
                     frames.append(str(frame))
                 blend_file = shot_dir / "scene.blend"
                 blend_file.write_bytes(b"native blend fixture" * 100)
