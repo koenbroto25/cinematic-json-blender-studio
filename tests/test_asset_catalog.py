@@ -48,6 +48,10 @@ class AssetCatalogTests(unittest.TestCase):
         self.assertEqual("installed", installed["status"])
         self.assertEqual("installed", self.catalog._get("tree-01", "1.0.0")["installed_status"])
         self.assertTrue((self.root / "project" / installed["relative_path"] / "tree.glb").is_file())
+        preview = self.catalog.preview("tree-01", "1.0.0")
+        self.assertEqual("installed", preview["installed_status"])
+        self.assertEqual(1, len(preview["installed_files"]))
+        self.assertTrue(Path(preview["installed_files"][0]).is_file())
 
 
 
