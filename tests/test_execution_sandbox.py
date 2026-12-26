@@ -35,6 +35,18 @@ class SandboxPolicyTests(unittest.TestCase):
         self.assertIn("--bind", command)
         self.assertIn("/tmp/workspace", command)
         self.assertNotIn("--share-net", command)
+        # CPU, output size, open files, process count and address space are
+        # capped by inherited Linux rlimits, not just by caller-side timeout.
+        self.assertEqual(5, command.count("--rlimit"))
+        self.assertIn(str(120), command)
+        self.assertIn(str(256), command)
+        self.assertIn(str(64), command)
+        self.assertIn(str(4 * 1024 * 1024 * 1024), command)
+
+    def test_unresolvable_workspace_fails_closed(self):
+        with patch("cinematic_studio.core.sandbox.shutil.which", return_value="/usr/bin/bwrap"):
+            with self.assertRaises(SandboxUnavailable):
+                build_sandbox_command([sys.executable, "-c", "pass"], Path("/definitely/not/a/real/workspace"))
 
 
 @unittest.skipUnless(sys.platform.startswith("linux") and shutil.which("bwrap"),
