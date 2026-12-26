@@ -261,6 +261,14 @@ Important boundary: the permission checker, run-state store and lock manager are
 - Integrate the policy into ToolGateway and every agent-controlled executable path; renderer/Blender calls must not bypass it. Preserve a separately identified trusted-owner local workflow only where explicitly configured.
 - Exit: Linux and Windows each have a verified backend or an explicit unsupported/blocked status; no agent task can silently fall back to an unsandboxed process; security evidence is hash-bound and CI/target-OS verified.
 
+**S1 implementation checkpoint — 2026-12-26**
+- Linux Bubblewrap backend implemented in `cinematic_studio/core/sandbox.py`. It creates user/PID/network namespaces, makes the host root read-only, binds the task workspace writable, and replaces temporary/home/runtime mount locations with private tmpfs mounts.
+- `ToolGateway.tests.run` now requires this backend and returns `blocked` before process launch if Bubblewrap or platform support is unavailable. No ordinary-subprocess fallback is allowed.
+- Actual Linux integration test verified a write inside the task workspace, denial of a host-root write, and unavailable network access. Missing-backend and unsupported-platform policy tests also pass.
+- G0 run [#51912197113](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51912197113) — **3/3 jobs PASS** on `f0589d63c700ea58c5e0a2a308f03ebc812c2c6d` (Linux production contract, Windows contract, SVG/FFmpeg smoke).
+- **Still open:** Windows has no verified AppContainer/restricted-token backend and required agent execution remains blocked there. CPU and memory quotas are not implemented. Wall-clock timeout remains separate process supervision. Sandbox integration currently covers registered ToolGateway test execution; Blender preview/render and any other agent-controlled executable path must be routed through the same policy before broader S1 completion.
+- Therefore S1 is **PARTIAL**, not complete and not a release gate pass.
+
 **R4 — Asset Studio and curated Starter Library**
 - Implement catalog/metadata schema, local search, categories, thumbnails, 3D preview, license records, checksum, download staging, install, cache and offline behavior.
 - Curate a small coherent starter library rather than downloading all marketplace content.
