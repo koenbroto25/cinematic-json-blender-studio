@@ -8,6 +8,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 from cinematic_studio.ai.tool_gateway import ToolGateway, ToolGatewayError
+from cinematic_studio.core.sandbox import SandboxUnavailable
 
 
 def request(operation, paths, args, agent="python_engineer"):
@@ -32,6 +33,12 @@ PATCH = "--- a/tests/sample.txt\n+++ b/tests/sample.txt\n@@ -1 +1 @@\n-approved 
 
 class ToolGatewayTests(unittest.TestCase):
     def setUp(self):
+        self.sandbox_builder_patch = patch(
+            "cinematic_studio.ai.tool_gateway.build_sandbox_command",
+            side_effect=lambda command, workspace: list(command),
+        )
+        self.sandbox_builder_patch.start()
+        self.addCleanup(self.sandbox_builder_patch.stop)
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         (self.root / "tests").mkdir()
@@ -174,6 +181,17 @@ class ToolGatewayTests(unittest.TestCase):
         self.assertEqual(self.gateway.timeout_seconds, run.call_args.kwargs["timeout"])
         self.assertFalse(run.call_args.kwargs.get("shell", False))
         self.assertEqual(self.root.resolve(), Path(run.call_args.kwargs["cwd"]).resolve())
+
+
+    def test_registered_test_runner_fails_closed_before_process_launch_without_sandbox(self):
+        with patch(
+            "cinematic_studio.ai.tool_gateway.build_sandbox_command",
+            side_effect=SandboxUnavailable("Bubblewrap unavailable"),
+        ), patch("cinematic_studio.ai.tool_gateway.run_bounded") as run:
+            result = self.gateway._run_tests("contracts")
+        self.assertEqual("blocked", result["status"])
+        self.assertEqual("required-unavailable", result["sandbox"])
+        run.assert_not_called()
 
     def test_test_runner_uses_only_registered_profile(self):
         self.gateway._run_tests = lambda profile: {"status": "passed", "returncode": 0, "command_profile": profile}
