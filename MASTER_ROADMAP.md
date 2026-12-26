@@ -1754,3 +1754,12 @@ Follow-up work strengthened the browser-to-Blender asset scene path beyond the i
 - G0 #638 on the latest implementation commit `f53a771`: verification running; do not mark the hardening checkpoint fully green until all jobs complete.
 
 **Remaining acceptance gate:** run a real local browser-to-Blender render using an owner-installed starter asset in the actual project workspace, then inspect the resulting MP4 and saved `.blend` provenance. CI smoke tests do not substitute for that operator-level visual acceptance. No deployment or external model inference was enabled.
+
+
+## 2026-12-27 — Local Asset Scene Acceptance Runbook
+
+- Added `docs/acceptance/LOCAL_ASSET_SCENE_ACCEPTANCE_WINDOWS.md` for the owner-operated Windows acceptance path: browser workspace → authenticated API → durable queue → worker → ProductionOrchestrator → AssetSceneComposer → Blender → MP4 and editable `.blend`.
+- The runbook documents loopback-only API/worker startup, shared workspace/environment requirements, renderer capability checks, browser mapping/submission, evidence capture, and failure handling.
+- CI verification at the preceding implementation head: G0 #639 SUCCESS (4/4 jobs) and Blender Native Smoke #101 SUCCESS (2/2 jobs). These validate hosted contracts and native Blender smoke, not the physical Windows workstation.
+- Acceptance remains OPEN until the operator completes a browser-submitted asset-driven render on the target workstation, inspects the resulting MP4 with ffprobe, reopens the saved `.blend`, verifies asset provenance, and records human visual review.
+- No deployment, release, or external Nemotron inference was performed or authorized.
