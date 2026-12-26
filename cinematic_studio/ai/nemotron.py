@@ -6,6 +6,7 @@ credentials outside project files and run manifests.
 """
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import re
@@ -41,8 +42,18 @@ class NemotronConfig:
 
     def __post_init__(self) -> None:
         parsed = urlparse(self.endpoint_url)
-        if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
-            raise ValueError("Nemotron endpoint must be an HTTPS URL without embedded credentials")
+        host = (parsed.hostname or "").casefold()
+        if (parsed.scheme != "https" or not parsed.netloc or not host or parsed.username or parsed.password
+                or parsed.query or parsed.fragment or any(ch.isspace() for ch in self.endpoint_url)):
+            raise ValueError("Nemotron endpoint must be a clean HTTPS URL without embedded credentials")
+        if host == "localhost" or host.endswith((".localhost", ".local")):
+            raise ValueError("Nemotron endpoint cannot target a local hostname")
+        try:
+            address = ipaddress.ip_address(host)
+        except ValueError:
+            address = None
+        if address is not None and not address.is_global:
+            raise ValueError("Nemotron endpoint cannot target a private or reserved IP address")
         if not self.model_id.strip():
             raise ValueError("Nemotron model_id is required")
         if not 1 <= self.timeout_seconds <= 180:
