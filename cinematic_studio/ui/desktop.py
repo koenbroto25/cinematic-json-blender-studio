@@ -133,7 +133,7 @@ class StudioWindow:
         asset_actions = ttk.Frame(left)
         asset_actions.pack(fill="x", pady=3)
         ttk.Button(asset_actions, text="Register Metadata", command=self.register_control_asset_metadata).pack(side="left", padx=2)
-        ttk.Button(asset_actions, text="Preview", command=self.preview_control_asset).pack(side="left", padx=2)
+        ttk.Button(asset_actions, text="3D Preview / Details", command=self.preview_control_asset).pack(side="left", padx=2)
         ttk.Button(asset_actions, text="Stage File", command=lambda: self.stage_control_asset(False)).pack(side="left", padx=2)
         ttk.Button(asset_actions, text="Stage Folder", command=lambda: self.stage_control_asset(True)).pack(side="left", padx=2)
         ttk.Button(asset_actions, text="Install Staged", command=self.install_control_asset).pack(side="left", padx=2)
