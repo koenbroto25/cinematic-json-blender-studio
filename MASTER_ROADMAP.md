@@ -1436,3 +1436,12 @@ Run these workstreams concurrently behind stable interfaces, with integration ga
 - The first migration test fixture collided with the test's already-created database; this was found in G0 logs and corrected by isolating the legacy database fixture. G0 for the corrected current commit [#51933192625](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51933192625) is queued at the time of this note. Do not mark cancellation/migration CI green until it completes.
 
 **Next parallel work:** (1) add OIDC/project ownership and per-job access controls, (2) implement secure asset upload/quarantine and storage adapters, (3) complete worker heartbeat, lease/cancellation/retry/resource isolation, (4) expand visual Studio project/scene/timeline UX, and (5) integrate Nemotron agents through the governed project/asset/job interfaces. Keep the current one-host/one-worker SQLite constraint until a managed queue is selected and tested.
+
+
+## End-of-session validation snapshot — 2026-12-26
+
+- Latest code-focused G0 run [#51933192625](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51933192625), SHA `a66985b9d5fa197d7da3bf385719d43efecff94c`: Linux production-contract (including browser API, SQLite migration, queue and worker tests) **PASS**; Windows contract **PASS**; SVG/FFmpeg smoke **PASS**. The Docker image build was still running when this snapshot was taken.
+- The initial SQLite migration test failure was a test-fixture collision, not a production migration failure. The fixture was isolated into its own legacy workspace, and the corrected Linux test step passed.
+- Prior code checkpoint [#51932723329](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51932723329) passed G0 4/4; job-history checkpoint [#51932661044](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51932661044) passed G0 4/4.
+- Current documentation head after this snapshot is subject to its own G0 and Blender Native runs; queued/running status must be checked before calling the exact latest SHA green.
+- The product remains a single-host pilot. No public deployment, live Nemotron inference, cloud provider, managed identity, external object storage, or real browser-to-MP4 cloud acceptance is claimed.
