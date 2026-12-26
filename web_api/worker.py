@@ -58,6 +58,16 @@ def main() -> None:
     store = JobStore(workspace)
     worker_id = f"worker-{uuid.uuid4().hex}"
     recovered = store.recover_running()
+    recovery_stop = threading.Event()
+
+    def recover_abandoned_leases() -> None:
+        while not recovery_stop.wait(30):
+            count = store.recover_running()
+            if count:
+                print(f"recovered stale render leases={count}", flush=True)
+
+    recovery_thread = threading.Thread(target=recover_abandoned_leases, name="lease-recovery", daemon=True)
+    recovery_thread.start()
     print(f"worker ready; id={worker_id}; recovered={recovered}", flush=True)
     while not stopping:
         job = store.claim_next(worker_id=worker_id)
@@ -66,6 +76,8 @@ def main() -> None:
             continue
         execute_job(store, workspace, job, worker_id=worker_id)
         print(f"job {job['job_id']}: {store.get(job['job_id'])['status']}", flush=True)
+    recovery_stop.set()
+    recovery_thread.join(timeout=2)
 
 
 if __name__ == "__main__":
