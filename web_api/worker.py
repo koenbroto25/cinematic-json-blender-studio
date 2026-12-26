@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import os
+import json
+import re
 import signal
 import sqlite3
 import threading
@@ -64,10 +66,29 @@ def execute_job(job_store: JobStore, job_workspace: Path, job: dict, worker_id: 
         # Construction is inside the protected lifecycle so even constructor
         # failures stop and join the heartbeat thread and terminalize the claim.
         orchestrator = ProductionOrchestrator(job_workspace)
+        manifest_path = Path(job["manifest_path"])
+        production = json.loads(manifest_path.read_text(encoding="utf-8"))
+        project_id = production.get("project_id") if isinstance(production, dict) else None
+        asset_scene_path = job_workspace / "asset-scenes" / f"{job_id}.json"
+        asset_scenes = {}
+        project_root = None
+        if asset_scene_path.is_file():
+            if not isinstance(project_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", project_id) or project_id in {".", ".."}:
+                raise ValueError("Production JSON has an unsafe project_id for asset scene resolution")
+            asset_scenes = json.loads(asset_scene_path.read_text(encoding="utf-8"))
+            if not isinstance(asset_scenes, dict):
+                raise ValueError("Persisted asset scene mapping must be a JSON object keyed by Blender shot ID")
+            projects_root = (job_workspace / "projects").resolve()
+            project_root = (projects_root / project_id).resolve()
+            try:
+                project_root.relative_to(projects_root)
+            except ValueError as exc:
+                raise ValueError("Asset project workspace escapes the configured projects directory") from exc
         orchestrator.run(
-            Path(job["manifest_path"]), Path(job["output_path"]),
+            manifest_path, Path(job["output_path"]),
             job_id=job_id, resume=state_path.is_file(),
             cancel_event=cancellation_event,
+            project_root=project_root, asset_scenes=asset_scenes,
         )
         if lease_lost_event.is_set():
             return
