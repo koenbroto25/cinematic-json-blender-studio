@@ -1130,3 +1130,19 @@ Remaining release gates are still explicit: Windows OS sandbox backend is not im
 The G0 workflow now includes `web_api/**`, Docker packaging files and a dedicated Browser API contract test step. The API tests cover public health, bearer-token enforcement, schema rejection before queueing, human-approval rejection, request-size limits and invalid job identifiers. CI syntax-checks the API module. These tests do not claim that a real render was executed.
 
 Browser pilot acceptance must additionally verify: Docker image build on the selected host architecture; accepted Blender/FFmpeg/Inkscape versions; persistent volume behavior across restart; one known-good approved Production JSON rendered by the actual Blender worker to a non-empty MP4; exact SHA-256 agreement for the downloaded artifact; and separate human visual/audio review. Multi-user/public production is blocked until durable queueing, account ownership, tenant isolation, per-job sandboxing, object storage, quotas and HTTPS secret management are implemented and tested. A green API unit-test job is not cloud-render acceptance.
+
+
+## Browser durable queue and worker acceptance — 2026-12-26
+
+New automated coverage:
+- `tests/test_web_api.py`: approved manifest persists and is queued before worker dispatch; write failures fail closed; authenticated recent-job endpoint.
+- `tests/test_job_store.py`: SQLite persistence across store instances, atomic claim, concurrent claim uniqueness, worker restart recovery, terminal completion persistence and queue bound.
+- `tests/test_worker.py`: first-run dispatch, recovery through orchestrator resume, and worker exception recording.
+- G0 executes all three test modules and syntax-checks `web_api/app.py`, `web_api/job_store.py` and `web_api/worker.py`.
+
+Operational acceptance constraints:
+- API and worker must share the same persistent volume and exactly one worker replica is supported.
+- Queue restart recovery must be tested together with the orchestrator job-state resume path.
+- Docker build and renderer executable presence are packaging checks only, not evidence of a valid MP4 render.
+- Latest G0 #51932723329 on `6fcc100a85f766d06e142899cd9cfe6c83ef29b8` was still running at the time this record was written; do not infer a pass from earlier SHA runs.
+- No multi-user authorization, cloud object store, GPU render, or hosted browser-to-MP4 acceptance is claimed.

@@ -251,3 +251,17 @@ The Blender smoke performs a real asset import, EEVEE render, editable `.blend` 
 Installed assets can be selected in the Asset Studio and opened as a 3D preview in the local Blender GUI. The preview uses the verified project-local file and launches Blender with automatic script execution disabled. Before installation, Preview shows metadata and licence details only.
 
 The Asset Studio also offers **Generate Rigged Character**. It runs the bundled Blender-native generator locally to create a weighted humanoid armature with a walk-cycle action, then checksum-verifies and installs the resulting CC0 `.blend` asset. Use 3D Preview / Details to open installed assets in Blender.
+
+
+## Browser production workspace (single-node pilot)
+
+A protected browser interface and FastAPI backend are available for submitting approved Production JSON. The API validates the canonical contract and approvals, then writes a durable job record to SQLite. A separate render-worker service consumes jobs and calls the existing ProductionOrchestrator. The browser supports job polling, recent-job history and verified MP4 download.
+
+Start the two-service local pilot with Docker Compose:
+
+```bash
+export CINEMATIC_API_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+docker compose up --build
+```
+
+Open `http://localhost:8080`. Keep the named `cinematic-workspace` volume. The API and worker must share this same persistent volume. Exactly one worker replica is supported; SQLite is not a distributed multi-host queue. The shared bearer token is not multi-user identity or tenant isolation. Do not expose this pilot to anonymous public traffic or treat it as hosted production. See [Browser Production Pilot](docs/guides/browser-production-pilot.md) for limits and acceptance gates.

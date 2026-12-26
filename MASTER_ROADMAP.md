@@ -1386,3 +1386,41 @@ Run these workstreams concurrently behind stable interfaces, with integration ga
 7. **Release and infrastructure acceptance:** pin and record Blender/FFmpeg/Inkscape versions, build a reproducible image, add storage/queue integration tests, secrets and HTTPS configuration, operational monitoring, backup/restore, cost limits, then execute browser-to-Blender-to-MP4 end-to-end acceptance on the selected provider.
 
 **Dependency order:** workstreams 1–4 establish secure production infrastructure; workstream 5 can develop against mocked APIs in parallel; workstream 6 integrates against the same governed job/asset interfaces; workstream 7 is the final acceptance lane. Provider selection and credentials are required only when the owner is ready for hosted deployment. Release remains **BLOCKED / NOT ACCEPTED** until real hosted render evidence and owner acceptance exist.
+
+
+## Durable browser job control plane — 2026-12-26
+
+**Current implementation checkpoint:** branch `main`, code commit `6fcc100a85f766d06e142899cd9cfe6c83ef29b8` (subsequent roadmap/documentation commit will record the final session head).
+
+### Implemented
+- Replaced the API's process-local render executor with a durable SQLite job queue stored under the shared persistent workspace volume.
+- Added atomic queue claims using `BEGIN IMMEDIATE`, WAL journaling, FULL synchronous commits, a bounded busy timeout, and a maximum of eight active/queued jobs.
+- Added a separate `render-worker` service in Docker Compose. The API and worker share the same named persistent volume; the worker invokes the existing ProductionOrchestrator and Blender/SVG/FFmpeg pipeline.
+- Added worker-start recovery for RUNNING queue claims. Existing orchestration state is resumed through the supported `resume=True` path, preserving the orchestrator's job lock and fresh isolated render-attempt behavior.
+- Added authenticated recent-job history to the API and browser UI.
+- Added unit tests for queue persistence, atomic claims, concurrent claims, queue bounds, completion persistence, worker restart recovery, resume behavior, and worker exception handling.
+- Updated pilot operations documentation: exactly one worker replica is supported; this SQLite design is durable single-node queueing, not a horizontally scalable distributed queue.
+
+### Validation status
+- The preceding browser pilot checkpoint G0 #521 passed 4/4 jobs; Blender Native passed 2/2 jobs on commit `c96998ec9bbcf1f10c5417e3bdbdc75926d9e6bb`.
+- Queue/worker implementation CI exposed an import-time storage initialization bug in the first attempt. It was corrected by moving worker storage initialization into `main()`; the later production-contract and Windows contract runs passed on commit `9e835bd9310a4dbfdad135764cd1c89724acb9a9`.
+- The job-history commit's Linux production-contract job passed on `2192f75e81984428b0ae5cb1fd53c6c6b8e20143`. Its other CI jobs were still active at the time of this update.
+- Current G0 run [#51932723329](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51932723329) for `6fcc100a85f766d06e142899cd9cfe6c83ef29b8` is still in progress. Do not mark the latest commit fully green until all jobs complete.
+- Docker image build is not a render acceptance test. No cloud deployment or browser-to-real-MP4 end-to-end test has been performed.
+
+### Remaining gaps in this workstream
+- No user cancellation endpoint or cooperative worker cancellation yet.
+- No bounded automatic retry policy for failed render jobs; only interrupted RUNNING job recovery is implemented.
+- No worker heartbeat/health record, lease expiry or multi-worker concurrency support.
+- No tenant/user ownership; shared bearer token still exposes a shared pilot workspace.
+- SQLite queue is intended for one host and one worker; do not scale replicas or mount the same SQLite WAL volume across multiple hosts.
+
+### Next parallel wave
+1. **Identity/security:** OIDC, project ownership, per-user job authorization, CSRF/origin validation, audit events and download authorization.
+2. **Asset pipeline:** safe upload staging, MIME/signature verification, SHA-256 content addressing, asset manifests, filesystem/object-store adapter and signed downloads.
+3. **Worker isolation:** per-job workspace, process/resource limits, network-deny policy, worker health, cancellation, bounded retries and recovery tests. Maintain fail-closed behavior for unsupported Windows sandboxing.
+4. **Browser Studio UX:** project list/create, job history, scene/timeline authoring, asset library, approval review and progress/event display. Keep the JSON manifest view as an advanced/import path, not the whole visual editor.
+5. **Nemotron services:** governed server-side brief/storyboard/asset/QA agents, structured proposals, usage limits, approved context only, and live NIM probe when authorized credentials are available.
+6. **Release acceptance:** renderer version pinning, image SBOM/licence review, secrets/HTTPS, backup/restore, observability and real browser-to-Blender-to-MP4 acceptance on a selected cloud provider.
+
+**Release status: BLOCKED / NOT ACCEPTED.** No provider, cloud resource, paid service or public deployment has been activated.
