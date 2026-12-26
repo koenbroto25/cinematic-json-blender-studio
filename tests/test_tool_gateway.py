@@ -33,7 +33,17 @@ class ToolGatewayTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         (self.root / "tests").mkdir()
         (self.root / "tests" / "sample.txt").write_text("approved text\n", encoding="utf-8")
-        self.gateway = ToolGateway(self.root, approval_verifier=lambda grant: grant.get("grant_id") == "owner-grant-1")
+        self.verified_grants = []
+        self.gateway = ToolGateway(
+            self.root,
+            approval_verifier=lambda grant: (
+                self.verified_grants.append(dict(grant)) is None
+                and grant.get("grant_id") == "owner-grant-1"
+                and grant.get("action") in {"patch.apply", "patch.rollback"}
+                and grant.get("resource") == "request-1"
+                and "principal_type" not in grant
+            ),
+        )
     def tearDown(self):
         self.temp.cleanup()
 
