@@ -85,6 +85,17 @@ class ToolGatewayTests(unittest.TestCase):
             self.gateway.execute(apply_request)
         self.assertEqual("approved text\n", (self.root / "tests/sample.txt").read_text())
 
+
+    def test_patch_apply_fails_closed_when_target_is_locked_by_another_task(self):
+        self.gateway.execute(request("patch.propose", ["tests/sample.txt"],
+                                     {"path": "tests/sample.txt", "patch_text": PATCH}))
+        apply_request = request("patch.apply", ["tests/sample.txt"], {"patch_id": "request-1"})
+        apply_request["authorization"] = approved()
+        with self.gateway.locks.hold("tests/sample.txt", owner_id="other-task"):
+            with self.assertRaises(ToolGatewayError):
+                self.gateway.execute(apply_request)
+        self.assertEqual("approved text\\n", (self.root / "tests/sample.txt").read_text())
+
     def test_patch_apply_rejects_stale_target_and_unverified_grant(self):
         self.gateway.execute(request("patch.propose", ["tests/sample.txt"],
                                      {"path": "tests/sample.txt", "patch_text": PATCH}))
