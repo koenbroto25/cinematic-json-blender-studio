@@ -195,3 +195,7 @@ The repository also contains separate Linux real-render and Windows native save/
 - **Windows Blender evidence:** [download CI artifact](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51894335334/artifacts/17891196876) — includes the native project and reopen report.
 
 The Windows hosted runner does not validate the user's physical GPU/driver or EEVEE display environment. The target workstation must still run the documented local EEVEE smoke and review the resulting frames and audio. Live Nemotron readiness remains unverified until the owner supplies a valid NVIDIA NIM credential/model configuration and runs the secret-free probe. Human visual/audio approval, ToolGateway OS-level sandbox validation, interactive 3D asset preview and final owner sign-off remain open. **Release status: NOT ACCEPTED.**
+
+### Asset preview update — 2026-12-26
+
+Asset Studio now resolves installed file paths within the project asset library (rejecting symlink escapes) and can launch the local Blender GUI for OBJ, GLB/GLTF, FBX and BLEND previews with automatic script execution disabled. Pre-install preview remains metadata/licence-only. An embedded 3D viewport inside the desktop application remains out of scope for this acceptance checkpoint.
