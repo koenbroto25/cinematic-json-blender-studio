@@ -2,7 +2,7 @@
 
 ## Scope
 
-The first browser surface is a protected, single-node production pilot. It reuses the canonical Production JSON contract and the existing `ProductionOrchestrator`; it does not introduce a second renderer. The browser submits a human-approved manifest, the API validates schema and semantics, the durable orchestrator invokes the existing Blender/SVG/FFmpeg pipeline, and a verified MP4 is returned only after the job reaches `SUCCEEDED`.
+The first browser surface is a protected, single-node production pilot. It reuses the canonical Production JSON contract and the existing `ProductionOrchestrator`; it does not introduce a second renderer. The browser submits a human-approved manifest, the API validates schema and semantics, and writes the request into a persistent SQLite queue. A separate worker service claims jobs atomically and invokes the existing ProductionOrchestrator/Blender/SVG/FFmpeg pipeline. Job queue state survives API restarts; the worker reconciles interrupted claims on startup and resumes the existing orchestration attempt under its OS job lock.
 
 ## Local run
 
@@ -14,7 +14,7 @@ The first browser surface is a protected, single-node production pilot. It reuse
 
 ## Deployment requirements
 
-- Use one API replica and one render worker for this pilot. The executor and filesystem queue are intentionally single-node; they are not a distributed job queue.
+- Use one API replica and one render worker for this pilot. The SQLite queue is durable and shared through the persistent workspace volume, but is intended for a single-node deployment; it is not a substitute for a managed distributed queue. The current worker claims one job at a time.
 - Attach persistent storage to `/var/lib/cinematic-studio`. Ephemeral serverless filesystems are not supported for render jobs.
 - Keep the service behind HTTPS and restrict access at the hosting layer. The bearer token is a pilot gate, not multi-user identity, tenant isolation, or a substitute for account authentication.
 - Configure secrets in the hosting provider's secret manager. NVIDIA NIM values are optional for rendering; they do not turn on AI agent inference automatically.
@@ -23,7 +23,7 @@ The first browser surface is a protected, single-node production pilot. It reuse
 
 ## Explicit non-goals / remaining production gates
 
-This pilot does not yet provide multi-user accounts, per-user project ownership, managed PostgreSQL/Redis, object storage, distributed workers, GPU scheduling, resumable browser uploads, billing/quotas, or a live Nemotron control panel. A production multi-tenant release must add those services and a per-job isolation boundary before public onboarding. The API deliberately runs one render at a time and uses a persistent local workspace. Do not scale it horizontally or put it on a serverless function platform.
+This pilot does not yet provide multi-user accounts, per-user project ownership, managed PostgreSQL/Redis, object storage, horizontally scaled worker pools, GPU scheduling, resumable browser uploads, billing/quotas, or a live Nemotron control panel. A production multi-tenant release must add those services and a per-job isolation boundary before public onboarding. The API deliberately runs one render at a time and uses a persistent local workspace. Do not scale it horizontally or put it on a serverless function platform.
 
 ## Acceptance checklist
 
@@ -35,3 +35,13 @@ This pilot does not yet provide multi-user accounts, per-user project ownership,
 - [ ] Download endpoint returns the exact verified MP4 and SHA-256 matches the job record.
 - [ ] Restart preserves job metadata and output on the persistent volume.
 - [ ] Human visual/audio review and owner release approval are recorded separately.
+
+
+## Queue and worker operations
+
+- The API and `render-worker` share the same persistent `cinematic-workspace` volume. Do not give them separate volumes.
+- The API accepts at most eight active queued/running jobs; it returns HTTP 429 when that bound is reached.
+- SQLite uses WAL mode, a busy timeout and synchronous commits. Queue claims are serialized with `BEGIN IMMEDIATE`.
+- The worker requeues stale RUNNING claims when it starts. If the ProductionOrchestrator has an existing RUNNING state, the worker invokes its supported resume path so an interrupted attempt is marked and a fresh isolated attempt is created.
+- Run exactly one worker replica in this SQLite pilot. Multiple workers are not a supported scaling mode until concurrency, lease ownership, shutdown and crash-recovery tests are expanded.
+- Queue state is durable, but browser identity and job ownership remain shared-token pilot limitations.

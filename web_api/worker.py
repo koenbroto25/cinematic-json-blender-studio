@@ -22,6 +22,22 @@ signal.signal(signal.SIGTERM, stop)
 signal.signal(signal.SIGINT, stop)
 
 
+def execute_job(job_store: JobStore, job_workspace: Path, job: dict) -> None:
+    job_id = job["job_id"]
+    orchestrator = ProductionOrchestrator(job_workspace)
+    state_path = job_workspace / "jobs" / job_id / "job.json"
+    try:
+        orchestrator.run(
+            Path(job["manifest_path"]), Path(job["output_path"]),
+            job_id=job_id, resume=state_path.is_file(),
+        )
+        state = orchestrator.inspect(job_id)
+        success = state.get("status") == "SUCCEEDED"
+        job_store.finish(job_id, succeeded=success, error=None if success else str(state.get("error") or "Render did not reach SUCCEEDED"))
+    except Exception as exc:
+        job_store.finish(job_id, succeeded=False, error=f"{type(exc).__name__}: {exc}")
+
+
 def main() -> None:
     recovered = store.recover_running()
     print(f"worker ready; recovered={recovered}", flush=True)
@@ -30,15 +46,8 @@ def main() -> None:
         if job is None:
             time.sleep(1)
             continue
-        job_id = job["job_id"]
-        try:
-            ProductionOrchestrator(workspace).run(Path(job["manifest_path"]), Path(job["output_path"]), job_id=job_id)
-            state = ProductionOrchestrator(workspace).inspect(job_id)
-            success = state.get("status") == "SUCCEEDED"
-            store.finish(job_id, succeeded=success, error=None if success else str(state.get("error") or "Render did not reach SUCCEEDED"))
-        except Exception as exc:
-            store.finish(job_id, succeeded=False, error=f"{type(exc).__name__}: {exc}")
-        print(f"job {job_id}: {store.get(job_id)['status']}", flush=True)
+        execute_job(store, workspace, job)
+        print(f"job {job['job_id']}: {store.get(job['job_id'])['status']}", flush=True)
 
 
 if __name__ == "__main__":
