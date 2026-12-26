@@ -21,7 +21,7 @@ class LoudnessMeasurementTests(unittest.TestCase):
             class Result:
                 returncode = 0
                 stderr = "metadata\n" + json.dumps(payload)
-            with patch("cinematic_studio.ffmpeg.subprocess.run", return_value=Result()) as run:
+            with patch("cinematic_studio.ffmpeg.run_bounded", return_value=Result()) as run:
                 result = FFmpegPipeline().measure_loudness(source, -16.0, -1.0)
             command = run.call_args.args[0]
             self.assertTrue(any(arg.startswith("loudnorm=I=-16.0:TP=-1.0:LRA=") for arg in command))
@@ -42,7 +42,7 @@ class LoudnessMeasurementTests(unittest.TestCase):
             class Result:
                 returncode = 0
                 stderr = "no measurement"
-            with patch("cinematic_studio.ffmpeg.subprocess.run", return_value=Result()):
+            with patch("cinematic_studio.ffmpeg.run_bounded", return_value=Result()):
                 with self.assertRaisesRegex(FFmpegError, "no measurement JSON"):
                     FFmpegPipeline().measure_loudness(source)
 
