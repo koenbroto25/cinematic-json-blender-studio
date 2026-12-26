@@ -5,6 +5,7 @@ process-local approval grant. AI-provided code is never executed.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import queue
 import secrets
@@ -33,7 +34,7 @@ class StudioWindow:
         self.process: subprocess.Popen | None = None
         self.events: queue.Queue = queue.Queue()
         self._owner_grants: dict[str, dict] = {}
-        self._inspected_patch_ids: set[str] = set()
+        self._inspected_patch_ids: dict[str, str] = {}
         self.fields = {
             key: tk.StringVar() for key in
             ("production", "workspace", "output", "blender", "inkscape", "audio")
@@ -317,7 +318,10 @@ class StudioWindow:
             view.insert("1.0", preview)
             view.configure(state="disabled")
             ttk.Button(window, text="Close review", command=window.destroy).pack(anchor="e", padx=8, pady=8)
-            self._inspected_patch_ids.add(patch_id)
+            digest = hashlib.sha256(json.dumps(
+                proposal, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+            ).encode("utf-8")).hexdigest()
+            self._inspected_patch_ids[patch_id] = digest
             self.cc_status.set(f"Patch {patch_id} displayed for full review. Select Apply after inspecting the complete diff.")
         except Exception as exc:
             messagebox.showerror("Patch review failed", str(exc))
@@ -408,14 +412,17 @@ class StudioWindow:
         patch_id = self._selected_patch_id()
         if not patch_id or not self.project:
             return
-        if patch_id not in self._inspected_patch_ids:
-            self.inspect_control_patch()
-            self.cc_status.set("Review the complete patch diff first, then select Apply again.")
-            return
-        self._inspected_patch_ids.discard(patch_id)
         try:
             service = ControlCenterService(self.project.root, approval_verifier=self._verify_owner_approval)
             proposal = service.read_patch_proposal(f"{patch_id}.json")
+            digest = hashlib.sha256(json.dumps(
+                proposal, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+            ).encode("utf-8")).hexdigest()
+            if self._inspected_patch_ids.get(patch_id) != digest:
+                self.inspect_control_patch()
+                self.cc_status.set("Review the complete current patch diff first, then select Apply again.")
+                return
+            self._inspected_patch_ids.pop(patch_id, None)
             artifact = proposal["artifact"]
             file_record = artifact["files"][0]
             self.inspect_control_patch()
