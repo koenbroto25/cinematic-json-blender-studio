@@ -152,14 +152,14 @@ def create_app(*, workspace: Path | None = None, api_token: str | None = None) -
         return {"jobs": app.state.job_store.list_recent(limit=limit, owner_id=principal["principal_id"], project_id=x_project_id, admin=principal["role"] == "admin")}
 
     @app.post("/api/jobs/{job_id}/cancel")
-    def cancel_job(job_id: str, authorization: str | None = Header(default=None)) -> dict[str, str]:
+    def cancel_job(job_id: str, authorization: str | None = Header(default=None), x_project_id: str | None = Header(default=None)) -> dict[str, str]:
         principal = require_auth(authorization)
         try:
             uuid.UUID(job_id)
         except ValueError:
             raise HTTPException(status_code=404, detail="Job not found") from None
         job = app.state.job_store.get(job_id)
-        if not app.state.identity_store.authorize_job(principal, job): raise HTTPException(status_code=404, detail="Job not found")
+        if not app.state.identity_store.authorize_job(principal, job, x_project_id): raise HTTPException(status_code=404, detail="Job not found")
         status = app.state.job_store.request_cancel(job_id)
         if status is None:
             raise HTTPException(status_code=404, detail="Job not found")
@@ -171,14 +171,14 @@ def create_app(*, workspace: Path | None = None, api_token: str | None = None) -
         raise HTTPException(status_code=409, detail=f"Job is already terminal; current status is {status}")
 
     @app.get("/api/jobs/{job_id}")
-    def inspect_job(job_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    def inspect_job(job_id: str, authorization: str | None = Header(default=None), x_project_id: str | None = Header(default=None)) -> dict[str, Any]:
         principal = require_auth(authorization)
         try:
             uuid.UUID(job_id)
         except ValueError:
             raise HTTPException(status_code=404, detail="Job not found") from None
         queued = app.state.job_store.get(job_id)
-        if not app.state.identity_store.authorize_job(principal, queued): raise HTTPException(status_code=404, detail="Job not found")
+        if not app.state.identity_store.authorize_job(principal, queued, x_project_id): raise HTTPException(status_code=404, detail="Job not found")
         if queued is None:
             raise HTTPException(status_code=404, detail="Job not found")
         if queued["status"] in ("QUEUED", "RUNNING"):
@@ -204,10 +204,10 @@ def create_app(*, workspace: Path | None = None, api_token: str | None = None) -
         }
 
     @app.get("/api/jobs/{job_id}/download")
-    def download_job(job_id: str, authorization: str | None = Header(default=None)) -> FileResponse:
+    def download_job(job_id: str, authorization: str | None = Header(default=None), x_project_id: str | None = Header(default=None)) -> FileResponse:
         principal = require_auth(authorization)
         job = app.state.job_store.get(job_id)
-        if not app.state.identity_store.authorize_job(principal, job): raise HTTPException(status_code=404, detail="Completed video not found")
+        if not app.state.identity_store.authorize_job(principal, job, x_project_id): raise HTTPException(status_code=404, detail="Completed video not found")
         try:
             uuid.UUID(job_id)
             state = ProductionOrchestrator(root).inspect(job_id)
