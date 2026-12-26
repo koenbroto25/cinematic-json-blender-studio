@@ -40,7 +40,7 @@ def main() -> None:
             f"open({json.dumps(str(report_file))}, 'w', encoding='utf-8').write(json.dumps({{"
             "'project_id': bpy.context.scene.get('cinematic_project_id'), "
             "'scene_id': bpy.context.scene.get('cinematic_scene_id'), "
-            "'object_names': sorted(obj.name for obj in bpy.data.objects)}}))"
+            "'object_names': sorted(obj.name for obj in bpy.data.objects)}))"
         )
         reopened = subprocess.run(
             [blender_path, "--background", str(blend_file), "--python-expr", inspect_script],
