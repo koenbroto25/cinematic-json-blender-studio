@@ -164,7 +164,7 @@ def main() -> None:
             "'scene_id': bpy.context.scene.get('cinematic_scene_id'), "
             "'project_id': bpy.context.scene.get('cinematic_project_id'), "
             "'asset_ids': bpy.context.scene.get('cinematic_asset_ids'), "
-            "'objects': sorted(obj.name for obj in bpy.data.objects)}}))"
+            "'objects': sorted(obj.name for obj in bpy.data.objects)}))"
         )
         reopened = subprocess.run(
             [blender_path, "--background", str(blend_file), "--python-expr", verify_script],
