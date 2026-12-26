@@ -933,3 +933,10 @@ The modules and tests are foundations, not proof of all phase exits. Live NIM en
 Latest validated implementation SHA: `502801c3316d9ee163eaed2d21bca1b3bb6604dc`. G0 #439 and Blender Native #48 passed on that implementation. R2 performs bounded startup recovery (maximum three attempts); R4 includes four original CC0 OBJ starter assets; R5 includes native rig generation, walk-cycle action preservation, packed `.blend` scene persistence and provenance; R6 checks audio presence and A/V timing; R7 opens installed assets in external Blender with auto-run disabled.
 
 Acceptance boundaries remain strict: hosted Blender CI does not establish the user's physical GPU/driver behavior or artistic quality; external Blender preview is not an embedded viewport; ToolGateway path/permission checks are not equivalent to OS-level process isolation; mocked Nemotron tests do not establish live NVIDIA NIM access. Human visual/audio review and owner sign-off remain required. No release or deployment is authorized.
+
+
+## Renderer process lifecycle hardening — 2026-12-26
+
+Blender, Inkscape, FFmpeg and FFprobe launches now use `cinematic_studio/core/process.py::run_bounded`. Each invocation has an explicit deadline, uses argument arrays with `shell=False`, and starts in a separate process group/session. If the deadline expires, POSIX cleanup sends SIGKILL to the process group; Windows cleanup invokes `taskkill /T /F` and falls back to terminating the direct child. Renderer-specific limits remain explicit (Blender probes 30/60 seconds, Blender render 3600 seconds, Inkscape 30/120 seconds, FFmpeg encode/analysis 7200 seconds, FFprobe 60 seconds).
+
+This is timeout and process-tree cleanup, not an OS security sandbox. It does not provide restricted tokens, filesystem ACL isolation, network denial, CPU/memory quotas, or AppContainer/bwrap/seccomp enforcement. Those controls remain separate security work and must be tested on the target OS before claiming process isolation. The latest G0 and Blender Native CI results are recorded by their individual run IDs; hosted CI does not replace target-workstation acceptance.
