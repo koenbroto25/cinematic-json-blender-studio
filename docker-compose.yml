@@ -2,9 +2,10 @@ services:
   cinematic-studio:
     build: .
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
-      CINEMATIC_API_TOKEN: ${CINEMATIC_API_TOKEN:?Set a strong token in the deployment environment}
+      CINEMATIC_USERNAME: ${CINEMATIC_USERNAME:?Set the shared private username in .env}
+      CINEMATIC_PASSWORD: ${CINEMATIC_PASSWORD:?Set the shared private password in .env}
       CINEMATIC_WORKSPACE: /var/lib/cinematic-studio
       NVIDIA_NIM_ENDPOINT: ${NVIDIA_NIM_ENDPOINT:-}
       NVIDIA_NIM_MODEL_ID: ${NVIDIA_NIM_MODEL_ID:-}
