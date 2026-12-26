@@ -30,6 +30,8 @@ def create_app(*, workspace: Path | None = None, api_token: str | None = None) -
     app.state.identity_store = IdentityStore(root, token)
 
     def require_auth(authorization: str | None) -> dict[str, str]:
+        if not token or len(token) < 32:
+            raise HTTPException(status_code=503, detail="Production API is not configured: set a 32+ character CINEMATIC_API_TOKEN")
         if not authorization or not authorization.startswith("Bearer "):
             raise HTTPException(status_code=401, detail="Bearer token required")
         principal = app.state.identity_store.authenticate(authorization.removeprefix("Bearer "))
@@ -147,7 +149,7 @@ def create_app(*, workspace: Path | None = None, api_token: str | None = None) -
     def list_jobs(authorization: str | None = Header(default=None), limit: int = 20, x_project_id: str | None = Header(default=None)) -> dict[str, Any]:
         principal = require_auth(authorization)
         if x_project_id and not app.state.identity_store.authorize_project(principal, x_project_id): raise HTTPException(status_code=404, detail="Project not found")
-        return {"jobs": app.state.job_store.list_recent(limit=limit, owner_id=principal["principal_id"], project_id=x_project_id, admin=principal["role"] == "admin")
+        return {"jobs": app.state.job_store.list_recent(limit=limit, owner_id=principal["principal_id"], project_id=x_project_id, admin=principal["role"] == "admin")}
 
     @app.post("/api/jobs/{job_id}/cancel")
     def cancel_job(job_id: str, authorization: str | None = Header(default=None)) -> dict[str, str]:
