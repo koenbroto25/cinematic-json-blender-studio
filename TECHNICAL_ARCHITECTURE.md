@@ -257,6 +257,13 @@ The agent execution boundary therefore has a separate sandbox policy and backend
 - Acceptance requires adversarial tests against the actual OS backend: permitted workspace write, denied out-of-workspace write, denied network egress, resource-limit behavior, descendant containment, and fail-closed behavior when the backend is missing. Unit tests of generated command arguments are necessary but insufficient.
 - Trusted owner-run local workflows may be separately configured, visibly labeled and excluded from claims about agent sandboxing. No model-generated command or script may select or weaken the policy.
 
+#### S1 implementation status — 2026-12-26
+- Implemented Linux backend: `cinematic_studio/core/sandbox.py` builds a Bubblewrap invocation with user, PID and network namespaces; a read-only host-root bind; a writable task-workspace bind; private tmpfs mounts for `/tmp`, `/home`, `/root`, `/run`, `/mnt` and `/media`; and an isolated HOME/TMPDIR.
+- `ToolGateway.tests.run` uses the backend in required mode. Missing Bubblewrap or a non-Linux platform returns `blocked` before `run_bounded` is called. The bounded supervisor still supplies the wall-clock timeout and best-effort process-tree cleanup.
+- Linux CI performed a real Bubblewrap integration check: workspace write allowed, host-root write denied, network connection unavailable. Policy tests cover absent backend and unsupported platform.
+- G0 run [#51912197113](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51912197113) passed 3/3 on `f0589d63c700ea58c5e0a2a308f03ebc812c2c6d`.
+- Limitations: Windows backend is not implemented; Windows agent executable operations are blocked. CPU/memory quotas are not yet enforced. Only registered ToolGateway test execution is currently routed through this backend; Blender preview/render and other agent-controlled process paths remain integration work. The root filesystem is read-only rather than fully invisible, so this is not a claim of complete host-data confidentiality.
+
 Remaining architecture gaps: the style registry is not yet eight complete renderer adapters; the production manifest is not yet fully compiled into trusted Blender/SVG scene instructions; the full automated source-to-final-video orchestrator is incomplete; the GUI is not implemented; Blender scripts remain trusted local worker inputs and require a tighter isolation/allowlist boundary before untrusted script content is accepted. Gemini tests are mocked; live Developer API account access and listening QA are not verified. No app-side LLM generation has been added. No deployment or database changes were made.
 
 ## 1. Purpose and boundary
