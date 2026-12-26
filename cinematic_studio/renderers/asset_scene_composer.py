@@ -289,7 +289,8 @@ class AssetSceneComposer:
         return _ASSET_SCENE_TEMPLATE.replace("__SCENE_B64__", encoded)
 
     def render(self, scene: dict[str, Any], output_dir: Path, *,
-               worker: BlenderWorker | None = None) -> dict[str, Any]:
+               worker: BlenderWorker | None = None,
+               cancel_event: Any = None) -> dict[str, Any]:
         script = self.build_script(scene)
         settings = scene["render_settings"]
         frame_range = scene["frame_range"]
@@ -302,12 +303,26 @@ class AssetSceneComposer:
             frame_end=frame_range["end"], output_dir=output_dir,
             samples=settings.get("samples", 32), device="CPU",
         )
-        result = (worker or BlenderWorker()).render(job, script, output_dir)
+        result = (worker or BlenderWorker()).render(
+            job, script, output_dir,
+            **({"cancel_event": cancel_event} if cancel_event is not None else {}),
+        )
         if result.get("status") != "success" or result.get("frame_count") != frame_range["end"] - frame_range["start"] + 1:
             raise AssetSceneError("Blender render did not produce the exact expected frame sequence")
+        expected_frames = set(range(frame_range["start"], frame_range["end"] + 1))
+        frame_paths = [Path(item) for item in result.get("frames", [])]
+        frame_numbers = set()
+        for frame_path in frame_paths:
+            match = __import__("re").fullmatch(r"frame_(\\d+)\\.png", frame_path.name)
+            if not match or not frame_path.is_file() or not frame_path.read_bytes().startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+                raise AssetSceneError("Blender asset scene contains a missing or invalid PNG frame")
+            frame_numbers.add(int(match.group(1)))
+        if frame_numbers != expected_frames:
+            raise AssetSceneError("Blender asset scene frame numbering does not match its declared range")
         blend_file = output_dir / "scene.blend"
         if not blend_file.is_file() or blend_file.stat().st_size < 1024:
             raise AssetSceneError("Blender did not persist a reopenable native scene.blend project")
         result["blend_file"] = str(blend_file)
         result["blend_file_size_bytes"] = blend_file.stat().st_size
+        result["blend_sha256"] = _sha256(blend_file)
         return result

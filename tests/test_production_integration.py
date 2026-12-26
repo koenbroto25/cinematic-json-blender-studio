@@ -81,6 +81,73 @@ class ProductionIntegrationTests(unittest.TestCase):
 
 
 
+
+    def test_asset_scene_composer_is_bound_into_production_shot_pipeline(self):
+        from unittest.mock import patch
+        data = self.mixed_fixture()
+        data["scenes"][0]["shots"][0]["visual_layers"] = ["blender_3d"]
+        scene_json = {
+            "project_id": data["project"]["id"],
+            "frame_range": {"start": data["output"]["frame_start"], "end": data["output"]["frame_end"]},
+            "frame_rate": {"numerator": data["output"]["fps_num"], "denominator": data["output"]["fps_den"]},
+            "render_settings": {"resolution_x": data["output"]["width"], "resolution_y": data["output"]["height"]},
+        }
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            shot_dir = root / "asset-shot"
+            shot_dir.mkdir()
+            frames = []
+            for frame_no in range(data["output"]["frame_start"], data["output"]["frame_end"] + 1):
+                path = shot_dir / f"frame_{frame_no:04d}.png"
+                path.write_bytes(b"\\x89PNG\\r\\n\\x1a\\nasset-frame")
+                frames.append(str(path))
+            blend = shot_dir / "scene.blend"
+            blend.write_bytes(b"native-blend" * 200)
+            worker = Mock()
+            svg = Mock()
+            def fake_svg(frames_in, output_dir):
+                output_dir = Path(output_dir)
+                output_dir.mkdir(parents=True, exist_ok=True)
+                for frame in frames_in:
+                    (output_dir / f"frame_{frame.index:04d}.png").write_bytes(b"png")
+                return {"status": "success", "frame_count": len(frames_in)}
+            svg.render_sequence.side_effect = fake_svg
+            pipeline = Mock()
+            def compose(*args, **kwargs):
+                Path(args[3]).write_bytes(b"video")
+                return {"status": "success", "frame_count": kwargs["frame_count"]}
+            pipeline.compose_layers.side_effect = compose
+            with patch("cinematic_studio.renderers.asset_scene_composer.AssetSceneComposer.resolve_assets", return_value=[]), \\
+                 patch("cinematic_studio.renderers.asset_scene_composer.AssetSceneComposer.render",
+                       return_value={"status": "success", "frames": frames, "blend_file": str(blend),
+                                     "blend_sha256": "b" * 64}):
+                report = render_approved_production(
+                    data, root / "frames", root / "final.mp4",
+                    blender_worker=worker, svg_renderer=svg, pipeline=pipeline,
+                    project_root=root, asset_scenes={"shot-1": scene_json},
+                )
+            self.assertEqual("asset-and-procedural-blender", report["render"]["blender"]["backend"])
+            self.assertEqual(24, report["render"]["blender"]["frame_count"])
+            self.assertTrue((root / "frames" / "blender" / "frame_0000.png").is_file())
+            self.assertEqual("asset-scene-composer", report["render"]["blender"]["shots"][0]["backend"])
+
+    def test_asset_scene_binding_rejects_mismatched_frame_rate_before_render(self):
+        data = self.mixed_fixture()
+        data["scenes"][0]["shots"][0]["visual_layers"] = ["blender_3d"]
+        scene_json = {
+            "project_id": data["project"]["id"],
+            "frame_range": {"start": 0, "end": 23},
+            "frame_rate": {"numerator": 30, "denominator": 1},
+            "render_settings": {"resolution_x": data["output"]["width"], "resolution_y": data["output"]["height"]},
+        }
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaisesRegex(ValueError, "frame rate"):
+                render_approved_production(
+                    data, Path(td) / "frames", Path(td) / "out.mp4",
+                    blender_worker=Mock(), svg_renderer=Mock(), pipeline=Mock(),
+                    project_root=Path(td), asset_scenes={"shot-1": scene_json},
+                )
+
     def test_muxes_reviewed_wav_only_after_manifest_audio_approval(self):
         data = self.mixed_fixture()
         data["audio"] = {

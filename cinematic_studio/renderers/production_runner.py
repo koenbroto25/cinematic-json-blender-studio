@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import json
 import re
+import hashlib
+import shutil
 from pathlib import Path
 from typing import Any
 from threading import Event
@@ -174,6 +176,143 @@ def build_svg_composite_layers(plan: RenderPlan) -> tuple[list[SVGFrame], list[S
     return base_frames, overlay_frames
 
 
+
+def _render_production_blender_layers(
+    plan: RenderPlan,
+    output_dir: Path,
+    *,
+    worker: Any = None,
+    asset_scenes: dict[str, dict[str, Any]] | None = None,
+    project_root: Path | None = None,
+    cancel_event: Event | None = None,
+) -> dict[str, Any]:
+    """Render selected shots from verified project assets and the rest procedurally."""
+    from dataclasses import replace
+    from cinematic_studio.renderers.asset_scene_composer import AssetSceneComposer, AssetSceneError
+    from cinematic_studio.renderers.blender_adapter import render_blender_shots
+
+    bindings = asset_scenes or {}
+    blender_shots = {
+        shot.id: shot
+        for scene in plan.scenes
+        for shot in scene.shots
+        if "blender" in shot.backends
+    }
+    unknown = sorted(set(bindings) - set(blender_shots))
+    if unknown:
+        raise ProductionRenderError(f"Asset scene bindings reference unknown Blender shots: {unknown}")
+    if bindings and project_root is None:
+        raise ProductionRenderError("Asset-bound production shots require a project_root with an installed asset library")
+
+    output_dir = Path(output_dir).resolve()
+    output_dir.mkdir(parents=True, exist_ok=True)
+    rendered: list[dict[str, Any]] = []
+    occupied: set[int] = set()
+    regular_scenes = []
+
+    for scene in plan.scenes:
+        regular_shots = []
+        for shot in scene.shots:
+            if "blender" not in shot.backends or shot.id not in bindings:
+                regular_shots.append(shot)
+                continue
+            asset_scene = bindings[shot.id]
+            start = max(int(plan.output["frame_start"]), shot.frame_start)
+            end = min(int(plan.output["frame_end"]), shot.frame_end)
+            settings = asset_scene.get("render_settings", {})
+            rate = asset_scene.get("frame_rate", {})
+            frame_range = asset_scene.get("frame_range", {})
+            if asset_scene.get("project_id") != plan.project_id:
+                raise ProductionRenderError(f"Asset scene for shot {shot.id} belongs to a different project")
+            if (frame_range.get("start"), frame_range.get("end")) != (start, end):
+                raise ProductionRenderError(f"Asset scene frame range for shot {shot.id} must exactly match {start}-{end}")
+            if (rate.get("numerator"), rate.get("denominator")) != (
+                int(plan.output["fps_num"]), int(plan.output["fps_den"])
+            ):
+                raise ProductionRenderError(f"Asset scene frame rate for shot {shot.id} does not match Production JSON")
+            if (settings.get("resolution_x"), settings.get("resolution_y")) != (
+                int(plan.output["width"]), int(plan.output["height"])
+            ):
+                raise ProductionRenderError(f"Asset scene resolution for shot {shot.id} does not match Production JSON")
+            key = hashlib.sha256(shot.id.encode("utf-8")).hexdigest()[:12]
+            shot_dir = output_dir / f"asset-shot-{key}"
+            try:
+                composer = AssetSceneComposer(Path(project_root))
+                resolved_assets = composer.resolve_assets(asset_scene)
+                result = composer.render(
+                    asset_scene, shot_dir, worker=worker, cancel_event=cancel_event,
+                )
+            except AssetSceneError as exc:
+                raise ProductionRenderError(f"Asset scene render failed for shot {shot.id}: {exc}") from exc
+            expected = set(range(start, end + 1))
+            paths = [Path(item) for item in result.get("frames", [])]
+            by_number = {}
+            for path in paths:
+                match = re.fullmatch(r"frame_(\d+)\.png", path.name)
+                if match:
+                    by_number[int(match.group(1))] = path
+            if result.get("status") != "success" or set(by_number) != expected:
+                raise ProductionRenderError(f"Asset scene shot {shot.id} did not produce its exact approved frame range")
+            for frame_no in sorted(expected):
+                source = by_number[frame_no]
+                if not source.is_file() or not source.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):
+                    raise ProductionRenderError(f"Asset scene shot {shot.id} produced an invalid PNG frame")
+                target = output_dir / f"frame_{frame_no:04d}.png"
+                if target.exists() or frame_no in occupied:
+                    raise ProductionRenderError(f"Duplicate Blender output frame {frame_no}")
+                shutil.copy2(source, target)
+                occupied.add(frame_no)
+            blend_file = Path(result["blend_file"])
+            rendered.append({
+                "scene_id": scene.id, "shot_id": shot.id, "backend": "asset-scene-composer",
+                "frame_start": start, "frame_end": end, "frame_count": len(expected),
+                "blend_file": str(blend_file), "blend_sha256": result.get("blend_sha256"),
+                "assets": [
+                    {"asset_id": item["asset_id"], "path": item["path"],
+                     "sha256": hashlib.sha256(Path(item["path"]).read_bytes()).hexdigest()}
+                    for item in resolved_assets
+                ],
+            })
+        regular_scenes.append(replace(scene, shots=tuple(regular_shots)))
+
+    regular_plan = replace(plan, scenes=tuple(regular_scenes))
+    if any("blender" in shot.backends for scene in regular_plan.scenes for shot in scene.shots):
+        regular_dir = output_dir / "procedural-shots"
+        result = render_blender_shots(
+            regular_plan, regular_dir, worker=worker, cancel_event=cancel_event,
+        )
+        for frame in regular_dir.glob("frame_*.png"):
+            match = re.fullmatch(r"frame_(\d+)\.png", frame.name)
+            if not match:
+                continue
+            frame_no = int(match.group(1))
+            target = output_dir / frame.name
+            if frame_no in occupied or target.exists():
+                raise ProductionRenderError(f"Duplicate Blender output frame {frame_no}")
+            shutil.copy2(frame, target)
+            occupied.add(frame_no)
+        rendered.extend(result.get("shots", []))
+
+    required = {
+        frame_no
+        for scene in plan.scenes
+        for shot in scene.shots if "blender" in shot.backends
+        for frame_no in range(
+            max(int(plan.output["frame_start"]), shot.frame_start),
+            min(int(plan.output["frame_end"]), shot.frame_end) + 1,
+        )
+    }
+    if occupied != required:
+        raise ProductionRenderError(
+            f"Combined Blender asset/procedural coverage mismatch; missing={sorted(required - occupied)[:8]}"
+        )
+    return {
+        "status": "success", "backend": "asset-and-procedural-blender",
+        "frame_count": len(required), "frames_dir": str(output_dir),
+        "shots": rendered,
+    }
+
+
 def render_approved_production(
     production: dict[str, Any],
     frames_dir: Path,
@@ -184,6 +323,8 @@ def render_approved_production(
     pipeline: FFmpegPipeline | None = None,
     audio_path: Path | None = None,
     cancel_event: Event | None = None,
+    project_root: Path | None = None,
+    asset_scenes: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Render approved 2D, 3D or hybrid layers, composite, encode and optionally mux approved audio."""
     from PIL import Image
@@ -211,7 +352,10 @@ def render_approved_production(
     pipeline = pipeline or FFmpegPipeline()
     svg_base_result = svg_renderer.render_sequence(base_frames, base_dir, **({"cancel_event": cancel_event} if cancel_event is not None else {}))
     svg_overlay_result = svg_renderer.render_sequence(overlay_frames, overlay_dir, **({"cancel_event": cancel_event} if cancel_event is not None else {}))
-    blender_result = render_blender_shots(plan, blender_dir, worker=blender_worker, **({"cancel_event": cancel_event} if cancel_event is not None else {}))
+    blender_result = _render_production_blender_layers(
+        plan, blender_dir, worker=blender_worker, asset_scenes=asset_scenes,
+        project_root=project_root, cancel_event=cancel_event,
+    )
     transparent = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     for frame_no in range(first, last + 1):
         target = blender_dir / f"frame_{frame_no:04d}.png"
