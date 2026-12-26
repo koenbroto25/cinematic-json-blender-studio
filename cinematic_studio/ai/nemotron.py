@@ -104,7 +104,11 @@ class NemotronProvider:
         self._sleep = sleep
 
     def _url(self, suffix: str) -> str:
-        return self.config.endpoint_url.rstrip("/") + suffix
+        base = self.config.endpoint_url.rstrip("/")
+        parsed = urlparse(base)
+        if parsed.path.rstrip("/").endswith("/v1") and suffix.startswith("/v1/"):
+            suffix = suffix[3:]
+        return base + suffix
 
     def _request(self, method: str, suffix: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
         token = self.credentials.resolve(self.config.credential_ref)
