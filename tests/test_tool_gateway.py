@@ -75,6 +75,16 @@ class ToolGatewayTests(unittest.TestCase):
         self.assertEqual("reverted", rolled_back["status"])
         self.assertEqual("approved text\n", (self.root / "tests/sample.txt").read_text())
 
+
+    def test_patch_apply_cannot_expand_the_original_task_scope(self):
+        self.gateway.execute(request("patch.propose", ["tests/sample.txt"],
+                                     {"path": "tests/sample.txt", "patch_text": PATCH}))
+        apply_request = request("patch.apply", ["README.md"], {"patch_id": "request-1"})
+        apply_request["authorization"] = approved()
+        with self.assertRaises(ToolGatewayError):
+            self.gateway.execute(apply_request)
+        self.assertEqual("approved text\\n", (self.root / "tests/sample.txt").read_text())
+
     def test_patch_apply_rejects_stale_target_and_unverified_grant(self):
         self.gateway.execute(request("patch.propose", ["tests/sample.txt"],
                                      {"path": "tests/sample.txt", "patch_text": PATCH}))
