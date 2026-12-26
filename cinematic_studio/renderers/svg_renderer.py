@@ -19,6 +19,8 @@ from typing import Any
 
 from PIL import Image
 
+from cinematic_studio.core.process import run_bounded
+
 INKSCAPE_DEFAULT = (
     "C:\\Program Files\\Inkscape\\bin\\inkscape.exe"
 )
@@ -53,7 +55,7 @@ class SVGRenderer:
         self.inkscape_path = inkscape_path or os.environ.get("INKSCAPE_PATH") or shutil.which("inkscape") or INKSCAPE_DEFAULT
 
     def detect(self) -> dict[str, Any]:
-        result = subprocess.run(
+        result = run_bounded(
             [self.inkscape_path, "--version"],
             capture_output=True, text=True, timeout=30,
         )
