@@ -160,7 +160,7 @@ def main() -> None:
             "import bpy; "
             "assert bpy.data.objects.get('hero') is not None; "
             "assert bpy.data.objects.get('camera-1') is not None; "
-            f"bpy.context.scene.render.filepath = {json.dumps(str(reopen_still))}; "
+            f"bpy.context.scene.render.filepath = {json.dumps(str(reopen_still.with_suffix('')))}; "
             "bpy.context.scene.frame_set(1); "
             "bpy.ops.render.render(write_still=True)"
         )
