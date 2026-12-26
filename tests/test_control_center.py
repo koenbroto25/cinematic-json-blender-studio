@@ -14,9 +14,21 @@ class ControlCenterTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         (self.root / "project.json").write_text(json.dumps({"project_id": "project-1"}), encoding="utf-8")
-        self.service = ControlCenterService(self.root)
+        self.owner_grants = {}
+        self.service = ControlCenterService(self.root, approval_verifier=self._verify_owner_grant)
     def tearDown(self):
         self.temp.cleanup()
+
+    def _issue_owner_grant(self, action, resource):
+        grant = {"action": action, "resource": resource, "owner_approved": True,
+                 "grant_id": f"test-owner-{len(self.owner_grants) + 1}",
+                 "approved_by": "test-owner", "approved_at": "2026-12-26T10:00:00Z"}
+        self.owner_grants[grant["grant_id"]] = dict(grant)
+        return grant
+
+    def _verify_owner_grant(self, grant):
+        expected = self.owner_grants.pop(grant.get("grant_id"), None)
+        return expected == grant
 
     def test_snapshot_reports_registry_and_real_project_state(self):
         snapshot = self.service.snapshot()
@@ -65,13 +77,35 @@ class ControlCenterTests(unittest.TestCase):
                               "grant_id": None, "approved_by": None, "approved_at": None},
         }
         gateway.execute(proposal)
-        applied = self.service.apply_patch("cc-patch-1", reviewer_id="project-owner")
+        apply_grant = self._issue_owner_grant("patch.apply", "cc-patch-1")
+        applied = self.service.apply_patch("cc-patch-1", approval=apply_grant)
         self.assertEqual("applied", applied["status"])
         self.assertEqual("updated\n", file_path.read_text())
-        rolled_back = self.service.rollback_patch("cc-patch-1", reviewer_id="project-owner")
+        rollback_grant = self._issue_owner_grant("patch.rollback", "cc-patch-1")
+        rolled_back = self.service.rollback_patch("cc-patch-1", approval=rollback_grant)
         self.assertEqual("reverted", rolled_back["status"])
         self.assertEqual("original\n", file_path.read_text())
 
+
+
+    def test_patch_apply_requires_desktop_issued_scoped_one_use_grant(self):
+        with self.assertRaises(ControlCenterError):
+            self.service.apply_patch("missing", approval={
+                "action": "patch.apply", "resource": "missing", "owner_approved": True,
+                "grant_id": "forged", "approved_by": "attacker", "approved_at": "2026-12-26T10:00:00Z"
+            })
+        grant = self._issue_owner_grant("patch.apply", "another-patch")
+        with self.assertRaises(ControlCenterError):
+            self.service.apply_patch("missing", approval=grant)
+        with self.assertRaises(ControlCenterError):
+            self.service.apply_patch("missing", approval=grant)
+
+    def test_asset_staging_requires_host_issued_approval(self):
+        source = self.root / "asset.zip"
+        source.write_bytes(b"not a valid archive")
+        with self.assertRaises(ControlCenterError):
+            self.service.stage_asset("asset-1", "1.0.0", source,
+                                     approval={"owner_approved": True, "grant_id": "forged"})
 
     def test_register_local_asset_metadata_uses_safe_catalog_validation(self):
         metadata = {
