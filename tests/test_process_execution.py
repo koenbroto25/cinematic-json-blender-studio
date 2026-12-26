@@ -150,7 +150,7 @@ class BoundedProcessTests(unittest.TestCase):
     def test_cooperative_cancellation_terminates_process_tree(self):
         process = Mock()
         process.pid = 5432
-        process.returncode = -signal.SIGKILL
+        process.returncode = -getattr(signal, "SIGKILL", signal.SIGTERM)
         process.poll.return_value = None
         process.communicate.return_value = ("", "")
         event = Mock()
