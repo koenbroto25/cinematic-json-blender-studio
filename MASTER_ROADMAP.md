@@ -1781,3 +1781,15 @@ Follow-up work strengthened the browser-to-Blender asset scene path beyond the i
 - Blender Native Smoke #641 exercised the new asset-driven Production path and caught an incorrect expected scene provenance ID in the test assertion. The scene mapping correctly retains `blender-native-smoke`; the smoke assertion has been corrected in commit `e851effc8e712908db5bb225a16933729221ac88`.
 - CI for the corrected assertion: G0 #644 and Blender Native Smoke #644 were triggered and were still running when this entry was written. Do not treat the Blender asset-driven smoke as passed until its run reports SUCCESS.
 - This is hosted Blender 5.x integration evidence; owner workstation browser acceptance, Blender 5.2.5 local validation, and human visual review remain open.
+
+## 2026-12-27 — Asset-Mapped Blender Native Smoke Verified
+
+**Hosted CI status: PASS. Target Windows workstation acceptance remains OPEN.**
+
+- G0 #647 on documentation head `fee2ed0ab19db6930f20e08718ee1ce16ceac582`: SUCCESS, 4/4 jobs (production contract, Windows contract, SVG/FFmpeg smoke, browser container build). [G0 #647](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51994907303)
+- Blender Native Integration Smoke #107 on the same head: SUCCESS, 2/2 jobs. [Blender Native #107](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51994907249)
+- Linux native job completed real asset import, `BLENDER_EEVEE_NEXT` rendering, Production JSON → MP4, editable `.blend` save/reopen, asset-driven Production JSON → MP4, and asset-driven `.blend` reopen/provenance assertions. The report records `asset_import=PASS`, `asset_driven_production_json_to_mp4=PASS`, `asset_driven_blend_reopen=PASS`, valid MP4 technical validation, and both expected asset IDs (`smoke-environment`, `starter-rigged-humanoid`).
+- The Linux smoke artifact is available at [artifact 17930381755](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51994907249/artifacts/17930381755).
+- Windows hosted smoke #107 completed native project save/reopen and uploaded [artifact 17929194002](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51994907249/artifacts/17929194002). Its log explicitly reports rendering was not run because the headless Windows runner has no supported render device; local EEVEE acceptance is still required.
+
+**Gate disposition:** hosted asset-driven render and saved-`.blend` reopen/provenance gates PASS. The physical Windows browser-workspace → authenticated API → durable worker → Blender → verified MP4 path is NOT YET VERIFIED. Run `docs/acceptance/LOCAL_ASSET_SCENE_ACCEPTANCE_WINDOWS.md` on the target workstation, then record MP4/ffprobe evidence, reopened `.blend` provenance, workstation Blender version/GPU details, and human visual review. No deployment, release, or hosted Nemotron inference was performed or authorized.
