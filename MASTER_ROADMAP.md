@@ -1485,3 +1485,20 @@ This section records the active execution wave. It does not supersede the produc
 ### Release boundary
 The product remains a local-first engineering build and is NOT approved for public multi-user production. No OIDC provider, object storage bucket, hosting service, paid model inference, deployment, or public release is enabled by this checkpoint.
 
+## P0 — worker lease and CI stabilization — 2026-12-26
+
+**Implementation checkpoint on `main`:** `b6f37a3053319e265b63bef348ff80c4177fad0c` (G0 validation pending).
+
+### Changes applied
+- Corrected `test_worker_restart_recovers_running_job`: it now first asserts that a fresh heartbeat is not recovered, then explicitly ages the heartbeat to model a process that died. The test therefore validates lease expiry rather than assuming every RUNNING job is abandoned.
+- Moved `ProductionOrchestrator` construction inside `execute_job`'s protected try/finally lifecycle. Constructor failures now mark the owned job FAILED and always signal/join the heartbeat thread.
+- Heartbeat now retries transient `sqlite3.OperationalError` failures with bounded exponential backoff (1s, 2s, up to 5s), rather than silently terminating at the first temporary SQLite lock error.
+- Added worker tests for constructor-failure cleanup and transient SQLite heartbeat retry.
+
+### Validation gates
+- Await G0 on the exact implementation/documentation HEAD; inspect the production-contract test job and Windows/container jobs before marking P0 PASS.
+- Existing concurrency and stale-lease tests remain part of the regression suite.
+- The lease timeout remains 120 seconds and recovery scan interval remains 30 seconds. This is a single-host/single-worker design; this P0 change does not claim distributed queue safety.
+- If heartbeat ownership is actually lost (heartbeat returns false), the worker logs the loss and owner-bound completion prevents that worker from terminalizing a lease now owned by another worker. Cooperative interruption of an already-running Blender render is still a separate worker-cancellation/fencing gate; do not claim hard cancellation is implemented.
+
+**P0 status: IMPLEMENTATION COMMITTED; CI VALIDATION PENDING.** No deployment, release, additional branch, paid service, or live Nemotron inference is authorized.
