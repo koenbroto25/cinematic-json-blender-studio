@@ -1001,3 +1001,15 @@ Authoritative remote checkpoint: branch `main`, implementation SHA `e78fe81d4dab
 Release is still **BLOCKED / NOT ACCEPTED**. Windows agent execution remains fail-closed because no verified Windows OS sandbox backend exists; CPU/memory quotas and full descendant adversarial coverage remain open. Live NVIDIA NIM inference, current-HEAD Blender Native rerun, target Windows GPU/driver verification, human visual/animation/audio review, clean-machine packaging, licence decisions and explicit owner acceptance are not evidenced. Earlier Blender Native evidence is run [#51909648590](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51909648590), PASS 2/2 on the earlier SHA `1df407dc5327f035ff66add04dce024ab248a832`; it must not be represented as a current-HEAD run.
 
 No deployment, release, publishing, pilot, branch creation or new feature scope is authorized. This checkpoint supersedes older status statements where they conflict; historical evidence remains historical.
+
+
+## Authoritative one-session blocker closeout — 2026-12-26
+
+Validated implementation SHA: `480c95a3f1643baedf75aced5d37579e46cb1b09`.
+
+- G0 [#51917471197](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51917471197): PASS 3/3 (Linux production contract, Windows contract, SVG/FFmpeg smoke).
+- Blender Native [#51917471181](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51917471181): PASS 2/2 (Linux asset import/EEVEE render/native save-reopen; Windows native save-reopen).
+- Linux Bubblewrap enforces inherited `prlimit` caps: CPU 120s, address space 4 GiB, file size 1 GiB, process count 64, and open files 256. Integration tests verify the effective limits inside the isolated process, plus workspace-only writes, read-only host root, PID/network isolation and hidden runner home.
+- G0 and Blender Native workflow path filters now include the controlling documentation and `docs/**`, ensuring a docs-only acceptance checkpoint triggers fresh CI.
+
+Remaining release gates are still explicit: Windows OS sandbox backend is not implemented (agent execution remains fail-closed); live NVIDIA NIM inference needs protected owner credentials; physical Windows GPU/driver testing, human visual/animation/audio review, clean-machine install, licence decisions and owner acceptance require the target environment or owner. Linux host root is read-only but visible, so no host-read confidentiality claim is made. Product remains NOT RELEASE-ACCEPTED; no deployment/release is authorized.

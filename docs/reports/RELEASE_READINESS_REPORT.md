@@ -234,3 +234,15 @@ standalone packaging and owner signoff are complete.
 The durable production job runner and expanded Tkinter operator workspace have been implemented on main. The runner records persistent job/attempt state and provenance, uses isolated retry attempts and crash-released advisory locks, validates immutable source hashes, and promotes a staged MP4 only after a successful render. The UI now covers project/source management, manual LLM handoff, JSON editing/validation, render job control and Gemini narration/audio review launch.
 
 Release remains **NOT READY**. The latest local Windows acceptance for the expanded UI and orchestrator has not yet been performed. CI for the most recent GUI/audio changes is pending. Real Gemini TTS, listening approval, human review of all eight visual styles, Cycles production benchmark, clean-machine packaging, licensing/SBOM and owner release sign-off remain open. No deployment/release/pilot has been performed.
+
+
+## Authoritative one-session blocker closeout — 2026-12-26
+
+**Validated implementation SHA:** `480c95a3f1643baedf75aced5d37579e46cb1b09`.
+
+- G0 [run #51917471197](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51917471197): **PASS 3/3** — Linux production contract, Windows contract, SVG/FFmpeg smoke.
+- Blender Native [run #51917471181](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51917471181): **PASS 2/2** — Linux real asset import + EEVEE render + native BLEND save/reopen; Windows native project save/reopen.
+- Linux Bubblewrap now requires `prlimit` and applies inherited CPU (120s), address-space (4 GiB), file-size (1 GiB), process-count (64), and open-file (256) limits. The real integration test reads back all five limits inside the sandbox, and verifies workspace-only writes, read-only host root, PID namespace, hidden runner home and unavailable network.
+- CI now reruns G0 and Blender Native on changes to the three controlling documents and `docs/**`, so documentation checkpoints receive fresh technical validation.
+
+**Remaining external acceptance blockers — NOT CLOSED:** Windows has no verified AppContainer/restricted-token backend and agent executable actions remain fail-closed there; live NVIDIA NIM inference still requires an owner-provided protected credential and selected model; target physical Windows GPU/driver acceptance, human visual/animation/audio review, clean-machine installation, project/distribution licence decisions and explicit owner approval remain outstanding. Linux root is read-only but visible; confidentiality against reading all host paths is not claimed. These items cannot be honestly marked complete from hosted CI or remote repository access. Product remains **NOT RELEASE-ACCEPTED**; no release or deployment was performed.
