@@ -13,6 +13,8 @@ R1–R8 now have initial runtime implementations and regression coverage: Nemotr
 
 **The product is still NOT RELEASE-ACCEPTED.** Live NVIDIA NIM credentials/inference, a curated bundled asset starter library, real Blender asset rendering on the target Windows workstation, rigged character animation, interactive 3D preview, visual/audio human review, offline project reopen, target-machine benchmark and final owner acceptance remain open. The in-flight HTTP request itself is not interrupted when a dependency becomes stale; its result is discarded. No deployment or release was performed.
 
+> **Historical baseline note:** The tables and action items below preserve the 2026-12-25 snapshot. They are superseded by the current R1–R8 checkpoint above; in particular, the earlier 'local changes not pushed' statement is no longer current.
+
 ## Release Readiness Summary
 
 | Area | Status | Evidence |
