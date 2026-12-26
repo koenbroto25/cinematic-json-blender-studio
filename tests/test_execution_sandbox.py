@@ -67,6 +67,12 @@ class BubblewrapIntegrationTests(unittest.TestCase):
 from pathlib import Path
 import os
 import socket
+import resource
+expected = {resource.RLIMIT_CPU: 120, resource.RLIMIT_FSIZE: 1073741824, resource.RLIMIT_NOFILE: 256, resource.RLIMIT_NPROC: 64, resource.RLIMIT_AS: 4294967296}
+for key, limit in expected.items():
+    soft, hard = resource.getrlimit(key)
+    if soft != limit or hard != limit:
+        raise SystemExit(f'resource limit not enforced: {key}={soft},{hard}')
 if os.getpid() == {host_pid}:
     raise SystemExit(f'PID namespace not isolated: pid={{os.getpid()}}')
 if Path('/home/runner').exists():
