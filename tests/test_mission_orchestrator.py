@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -105,6 +106,77 @@ class MissionOrchestratorTests(unittest.TestCase):
         with self.assertRaises(MissionError):
             service.dispatch_ready("mission-empty")
 
+
+
+    def test_stale_approved_dependency_invalidates_approved_descendants(self):
+        mission = "stale-approved-chain"
+        dag = {"mission_id": mission, "concurrency_limit": 1, "fail_fast": False,
+               "tasks": [
+                   {"task_id": "task-a", "depends_on": []},
+                   {"task_id": "task-b", "depends_on": ["task-a"]},
+                   {"task_id": "task-c", "depends_on": ["task-b"]},
+               ]}
+        tasks = [envelope(mission=mission, task="task-a"),
+                 envelope(mission=mission, task="task-b", deps=["task-a"]),
+                 envelope(mission=mission, task="task-c", deps=["task-b"])]
+        self.service.create_mission(dag, tasks)
+        self.service.dispatch_ready(mission)
+        self.service.decide_task(mission, "task-a", "approve", reviewer_id="owner", note="Approved")
+        self.service.dispatch_ready(mission)
+        self.service.decide_task(mission, "task-b", "approve", reviewer_id="owner", note="Approved")
+        self.service.mark_task_stale(mission, "task-a", reviewer_id="owner", reason="Source changed")
+        self.assertEqual([], self.service.ready_tasks(mission))
+        record = self.service.get_mission(mission)
+        self.assertEqual("stale", record["tasks"]["task-b"]["state"])
+        self.assertEqual("blocked", record["tasks"]["task-c"]["state"])
+        self.assertEqual("stale", self.service.runs.get("run-task-b")["state"])
+
+    def test_stale_dependency_cancels_review_held_descendant(self):
+        mission = "stale-review-chain"
+        dag, tasks = mission_plan(mission)
+        self.service.create_mission(dag, tasks)
+        self.service.dispatch_ready(mission)
+        self.service.decide_task(mission, "task-a", "approve", reviewer_id="owner", note="Approved")
+        self.service.dispatch_ready(mission)
+        self.assertEqual("review", self.service.get_mission(mission)["tasks"]["task-b"]["state"])
+        self.service.mark_task_stale(mission, "task-a", reviewer_id="owner", reason="Input changed")
+        self.assertEqual([], self.service.ready_tasks(mission))
+        self.assertEqual("blocked", self.service.get_mission(mission)["tasks"]["task-b"]["state"])
+        self.assertEqual("cancelled", self.service.runs.get("run-task-b")["state"])
+
+    def test_stale_dependency_cancels_in_flight_inference(self):
+        mission = "stale-running-chain"
+        dag, tasks = mission_plan(mission)
+        self.service.create_mission(dag, tasks)
+        self.service.dispatch_ready(mission)
+        self.service.decide_task(mission, "task-a", "approve", reviewer_id="owner", note="Approved")
+        started = threading.Event()
+        release = threading.Event()
+
+        class BlockingProvider:
+            def generate(self, messages, **kwargs):
+                started.set()
+                if not release.wait(5):
+                    raise TimeoutError("test provider release timed out")
+                return {"provider_id": "nvidia_nim", "model_id": "mock-nemotron",
+                        "json": {"summary": "Safe proposal", "proposed_actions": [],
+                                 "risks": [], "acceptance_checks": ["review"],
+                                 "unresolved_questions": []},
+                        "usage": {"total_tokens": 8}}
+
+        self.service.provider = BlockingProvider()
+        outcome = {}
+        worker = threading.Thread(target=lambda: outcome.setdefault("record", self.service.dispatch_ready(mission)))
+        worker.start()
+        self.assertTrue(started.wait(5), "provider did not start")
+        self.service.mark_task_stale(mission, "task-a", reviewer_id="owner", reason="Input changed")
+        self.service.ready_tasks(mission)
+        release.set()
+        worker.join(5)
+        self.assertFalse(worker.is_alive(), "dispatch worker did not finish")
+        record = self.service.get_mission(mission)
+        self.assertEqual("blocked", record["tasks"]["task-b"]["state"])
+        self.assertEqual("cancelled", self.service.runs.get("run-task-b")["state"])
 
     def test_owner_cancellation_blocks_dependent_tasks(self):
         dag, tasks = mission_plan()
