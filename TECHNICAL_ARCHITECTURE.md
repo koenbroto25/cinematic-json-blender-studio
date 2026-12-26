@@ -926,3 +926,10 @@ Security and product boundaries:
 - Human QA and final owner acceptance remain mandatory.
 
 The modules and tests are foundations, not proof of all phase exits. Live NIM endpoint/model/capability/usage validation, rigged-character animation, actual Blender asset render on the target workstation, visual/audio human review, cancellation/recovery, full patch apply/rollback, complete asset preview/install UX, target-machine benchmark and final owner acceptance remain open.
+
+
+## Current runtime and verification checkpoint — 2026-12-26
+
+Latest validated implementation SHA: `502801c3316d9ee163eaed2d21bca1b3bb6604dc`. G0 #439 and Blender Native #48 passed on that implementation. R2 performs bounded startup recovery (maximum three attempts); R4 includes four original CC0 OBJ starter assets; R5 includes native rig generation, walk-cycle action preservation, packed `.blend` scene persistence and provenance; R6 checks audio presence and A/V timing; R7 opens installed assets in external Blender with auto-run disabled.
+
+Acceptance boundaries remain strict: hosted Blender CI does not establish the user's physical GPU/driver behavior or artistic quality; external Blender preview is not an embedded viewport; ToolGateway path/permission checks are not equivalent to OS-level process isolation; mocked Nemotron tests do not establish live NVIDIA NIM access. Human visual/audio review and owner sign-off remain required. No release or deployment is authorized.
