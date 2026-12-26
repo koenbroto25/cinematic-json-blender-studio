@@ -354,7 +354,8 @@ class MissionOrchestrator:
             record["events"].append({"event": "task_" + event_state, "task_id": result["task_id"], "at": _now()})
         record["updated_at"] = _now()
         self._write(self._path(mission_id), record)
-        return record
+        self.ready_tasks(mission_id)
+        return self._read(mission_id)
 
     def decide_task(self, mission_id: str, task_id: str, decision: str, *,
                     reviewer_id: str, note: str = "") -> dict[str, Any]:
