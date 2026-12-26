@@ -28,7 +28,7 @@ class SandboxPolicyTests(unittest.TestCase):
 
     def test_command_enforces_read_only_root_network_and_workspace_mounts(self):
         with tempfile.TemporaryDirectory() as directory:
-            with unittest.mock.patch("cinematic_studio.core.sandbox.shutil.which", return_value="/usr/bin/bwrap"):
+            with patch("cinematic_studio.core.sandbox.shutil.which", return_value="/usr/bin/bwrap"):
                 command = build_sandbox_command([sys.executable, "-c", "pass"], Path(directory))
         self.assertIn("--unshare-net", command)
         self.assertIn("--ro-bind", command)
