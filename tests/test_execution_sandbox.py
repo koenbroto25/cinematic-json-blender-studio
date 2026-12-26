@@ -33,7 +33,7 @@ class SandboxPolicyTests(unittest.TestCase):
         self.assertIn("--unshare-net", command)
         self.assertIn("--ro-bind", command)
         self.assertIn("--bind", command)
-        self.assertIn("/workspace", command)
+        self.assertIn("/tmp/workspace", command)
         self.assertNotIn("--share-net", command)
 
 
@@ -46,7 +46,7 @@ class BubblewrapIntegrationTests(unittest.TestCase):
             script = r"""
 from pathlib import Path
 import socket
-Path('/workspace/allowed.txt').write_text('sandbox-ok', encoding='utf-8')
+Path('/tmp/workspace/allowed.txt').write_text('sandbox-ok', encoding='utf-8')
 try:
     Path('/etc/cinematic-sandbox-denied').write_text('no', encoding='utf-8')
 except OSError:
