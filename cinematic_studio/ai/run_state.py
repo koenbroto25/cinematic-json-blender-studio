@@ -94,7 +94,7 @@ class AgentRunStateStore:
         "running": {"blocked", "waiting_approval", "succeeded", "failed", "cancelled", "stale"},
         "blocked": {"ready", "failed", "cancelled"},
         "waiting_approval": {"ready", "succeeded", "failed", "cancelled"},
-        "succeeded": set(),
+        "succeeded": {"stale"},
         "failed": set(),
         "cancelled": set(),
         "stale": set(),
