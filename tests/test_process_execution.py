@@ -120,6 +120,32 @@ class BoundedProcessTests(unittest.TestCase):
         process.kill.assert_called_once_with()
         process.communicate.assert_called_with()
 
+    @patch("cinematic_studio.core.process.subprocess.Popen")
+    def test_timeout_pipe_drain_is_bounded_when_descendant_holds_pipe(self, popen):
+        process = Mock()
+        process.pid = 4323
+        process.returncode = None
+        process.poll.return_value = None
+        process.stdout = Mock()
+        process.stderr = Mock()
+        process.communicate.side_effect = [
+            subprocess.TimeoutExpired(["renderer"], 2),
+            subprocess.TimeoutExpired(["renderer"], 5),
+        ]
+        process.wait.return_value = 0
+        popen.return_value = process
+
+        with patch("cinematic_studio.core.process.os.name", "posix"), \\
+             patch("cinematic_studio.core.process.os.killpg"):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                run_bounded(["renderer"], timeout=2)
+
+        self.assertEqual(2, process.communicate.call_count)
+        self.assertEqual(5, process.communicate.call_args.kwargs["timeout"])
+        process.stdout.close.assert_called_once_with()
+        process.stderr.close.assert_called_once_with()
+        process.wait.assert_called_once_with(timeout=5)
+
     def test_non_positive_timeout_is_rejected_before_launch(self):
         with patch("cinematic_studio.core.process.subprocess.Popen") as popen:
             with self.assertRaisesRegex(ValueError, "positive"):
