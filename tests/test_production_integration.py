@@ -124,7 +124,7 @@ class ProductionIntegrationTests(unittest.TestCase):
                 report = render_approved_production(
                     data, root / "frames", root / "final.mp4",
                     blender_worker=worker, svg_renderer=svg, pipeline=pipeline,
-                    project_root=root, asset_scenes={"shot-1": scene_json},
+                    project_root=root, asset_scenes={"shot-01": scene_json},
                 )
             self.assertEqual("asset-and-procedural-blender", report["render"]["blender"]["backend"])
             self.assertEqual(24, report["render"]["blender"]["frame_count"])
@@ -145,7 +145,7 @@ class ProductionIntegrationTests(unittest.TestCase):
                 render_approved_production(
                     data, Path(td) / "frames", Path(td) / "out.mp4",
                     blender_worker=Mock(), svg_renderer=Mock(), pipeline=Mock(),
-                    project_root=Path(td), asset_scenes={"shot-1": scene_json},
+                    project_root=Path(td), asset_scenes={"shot-01": scene_json},
                 )
 
     def test_muxes_reviewed_wav_only_after_manifest_audio_approval(self):
