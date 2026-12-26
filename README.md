@@ -4,12 +4,15 @@ Local-first cinematic video production studio built around declarative Productio
 
 ## Product boundary
 
-This repository is a visual-production and rendering tool. It consumes prepared concepts, scripts, facts, storyboards, source media and references; it does not create curricula, academic concepts, lesson plans or assessments. No cloud account, database, login or cloud GPU is required for the MVP. The Nemotron/NVIDIA NIM provider and governed multi-agent workforce are the target architecture; they are not yet active runtime capabilities. Until R1 is implemented and live-accepted, the supported AI workflow remains the user-controlled manual prompt/import process. No source context is uploaded automatically and generated code is never executed.
+This repository is a local-first visual-production and rendering studio. It consumes prepared concepts, scripts, facts, storyboards, source media and references; it is not a curriculum authoring or academic-content authority. No cloud account, database, login or cloud GPU is required for local production.
+
+Nemotron/NVIDIA NIM is the primary hosted AI integration target, with a governed multi-agent runtime and manual Kilo Code fallback. Hosted inference is opt-in and scoped; credentials remain in the operating-system environment or protected credential store. Model output is an untrusted proposal and is never executed as arbitrary code.
 
 ## Current status
 
-**Not yet release-ready.** The current supported installation is an editable source checkout (see `pyproject.toml`); no standalone installer or wheel is released. The authoritative roadmap is [MASTER_ROADMAP.md](MASTER_ROADMAP.md). Current W0–W7 status is partial/incomplete. The latest verified code run `51738966533` passed all 3 jobs on SHA `2f0e402d3b4788d09bc3d8cb8e53abac2f57e01d`: 182 contract tests on Linux, 182 on Windows, and SVG/FFmpeg smoke. This does not replace real Blender, visual/audio, fresh-machine or owner acceptance. This does not replace full E2E, real Blender, visual/audio, fresh-machine or owner acceptance.
+**Engineering foundations R1–R8 are implemented on `main`; final product acceptance is still open.** The latest verified implementation run is [CI #51889310485](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51889310485), testing code SHA `a02f4e446bbec814bb01dee87099dc7052cecafe`: production-contract PASS (216 tests), windows-contract PASS (216 tests), and svg-ffmpeg-smoke PASS (24-frame sequence). This run does not establish live NVIDIA NIM access, target-workstation Blender acceptance, human visual/audio approval, or release readiness.
 
+The R1–R8 checkpoint report is [Release Readiness Report](docs/reports/RELEASE_READINESS_REPORT.md). The authoritative roadmap, architecture and QA specification describe target behavior and evidence gates. Older W0–W7/P-phase snapshots below those current checkpoints are historical records, not the current phase status. No deployment or release is authorized.
 ## Requirements
 
 - Python 3.13+
