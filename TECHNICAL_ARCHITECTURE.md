@@ -133,7 +133,7 @@ Evidence: [R0 implementation commit](https://github.com/koenbroto25/cinematic-js
 
 The R0 contract/safety baseline passes. The phase remains **IN_PROGRESS** pending additive schema-evolution fixtures, final architecture/security review and owner sign-off, and any final scene/action/preset contract refinements.
 
-The runtime now includes a bounded Nemotron provider adapter and capability probe, persisted DAG orchestration with owner review and cancellation/stale propagation, a scoped ToolGateway with host-verified one-use patch grants and rollback, local safe-category asset registration/quarantine/install, and a declarative asset-driven Blender scene compiler. These are software implementation capabilities; live NVIDIA NIM credentials, target-workstation Blender asset render, interactive 3D preview, in-flight cancellation and full human acceptance remain unverified.
+The runtime now includes a bounded Nemotron provider adapter with local/private endpoint rejection and capability probe, persisted DAG orchestration with owner review, safe-proposal validation and transitive cancellation/stale propagation, a scoped ToolGateway with host-verified one-use patch grants and rollback, local safe-category asset registration/quarantine/install, and a declarative asset-driven Blender scene compiler that disables imported .blend auto-run scripts and safely escapes injected output paths. These are software implementation capabilities; live NVIDIA NIM credentials, target-workstation Blender asset render, interactive 3D preview, in-flight cancellation and full human acceptance remain unverified.
 
 ### G. Asset Studio architecture
 Asset Studio is a first-class native application service and UI, not a folder of downloadable models.
@@ -921,7 +921,7 @@ Security and product boundaries:
 - Hosted inference is opt-in; credentials are references to environment or optional OS keyring, never project manifest values.
 - Non-empty context requires an explicit external-context approval flag; the desktop dispatch currently sends task objectives only and no automatic repository upload.
 - Model tool calls remain proposals. Patch diffs can be applied only after a host-verified owner grant; the ToolGateway has no arbitrary shell/eval.
-- Asset packages require owner grants, known licence status, safe archive extraction and exact file checksums before installation.
+- Asset packages require one-use desktop-host grants, known licence status, safe archive extraction, exact file checksums and transactional manifest/catalog commit before installation.
 - Blender executes only a fixed trusted script populated with base64 JSON data; model-authored Python is not executed.
 - Human QA and final owner acceptance remain mandatory.
 
