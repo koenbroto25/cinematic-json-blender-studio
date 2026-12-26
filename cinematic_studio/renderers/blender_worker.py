@@ -13,6 +13,8 @@ import subprocess
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
+
+from cinematic_studio.core.process import run_bounded
 from typing import Any
 
 BLENDER_DEFAULT = (
@@ -64,7 +66,7 @@ class BlenderWorker:
     def detect(self) -> dict[str, Any]:
         """Detect Blender version and capabilities."""
         try:
-            result = subprocess.run(
+            result = run_bounded(
                 [self.blender_path, "--version"],
                 capture_output=True, text=True, timeout=30,
             )
