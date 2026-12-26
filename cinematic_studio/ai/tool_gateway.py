@@ -177,7 +177,9 @@ class ToolGateway:
         if (not grant.get("owner_approved") or not grant.get("grant_id")
                 or not grant.get("approved_by") or not grant.get("approved_at")):
             raise ToolGatewayError("A recorded owner approval grant is required")
-        if self.approval_verifier is None or not self.approval_verifier(grant):
+        scoped_grant = {**grant, "action": request["operation"],
+                        "resource": request.get("arguments", {}).get("patch_id")}
+        if self.approval_verifier is None or not self.approval_verifier(scoped_grant):
             raise ToolGatewayError("Owner approval grant could not be verified by the host")
         return grant
 
