@@ -22,10 +22,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      - name: Install Bubblewrap sandbox backend
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
       - run: python -m pip install --disable-pip-version-check -r requirements-test.txt
       - run: python -m pip install --disable-pip-version-check -e .
       - run: cinematic-studio --help
-      - run: python -m py_compile cinematic_studio/ui/desktop.py cinematic_studio/renderers/orchestrator.py cinematic_studio/ai/nemotron.py cinematic_studio/ai/orchestrator.py cinematic_studio/ai/tool_gateway.py cinematic_studio/assets/catalog.py cinematic_studio/renderers/asset_scene_composer.py cinematic_studio/qa/render_quality.py cinematic_studio/qa/acceptance.py cinematic_studio/ui/control_center.py cinematic_studio/cli/main.py
+      - run: python -m py_compile cinematic_studio/ui/desktop.py cinematic_studio/renderers/orchestrator.py cinematic_studio/ai/nemotron.py cinematic_studio/ai/orchestrator.py cinematic_studio/ai/tool_gateway.py cinematic_studio/assets/catalog.py cinematic_studio/renderers/asset_scene_composer.py cinematic_studio/qa/render_quality.py cinematic_studio/qa/acceptance.py cinematic_studio/ui/control_center.py cinematic_studio/cli/main.py cinematic_studio/core/sandbox.py
       - name: R1 Nemotron provider tests
         run: python -m unittest tests/test_nemotron_provider.py -v
       - name: R2 mission persistence and dependency readiness
@@ -48,6 +52,10 @@ jobs:
         run: python -m unittest tests/test_mission_orchestrator.py -k stale_approved -v
       - name: Bounded process supervisor tests
         run: python -m unittest tests/test_process_execution.py -v
+      - name: OS-enforced Bubblewrap sandbox tests
+        run: python -m unittest tests/test_execution_sandbox.py -v
+      - name: ToolGateway fail-closed sandbox tests
+        run: python -m unittest tests/test_tool_gateway.py -v
       - name: R3-R4 ToolGateway and Asset Studio tests
         run: python -m unittest tests/test_tool_gateway.py tests/test_asset_catalog.py -v
       - name: R5-R6 Blender Scene Composer and Visual QA tests
