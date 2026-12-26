@@ -54,6 +54,17 @@ class JobStoreTests(unittest.TestCase):
         self.assertEqual({"job-a", "job-b"}, {item["job_id"] for item in claims})
         self.assertEqual(2, len({item["job_id"] for item in claims}))
 
+    def test_queued_job_can_be_cancelled_atomically(self):
+        self.enqueue()
+        self.assertEqual("CANCELLED", self.store.cancel_queued("job-1"))
+        self.assertEqual("CANCELLED", self.store.get("job-1")["status"])
+        self.assertIsNone(self.store.claim_next())
+
+    def test_running_job_cannot_be_cancelled_as_queued(self):
+        self.enqueue()
+        self.store.claim_next()
+        self.assertEqual("RUNNING", self.store.cancel_queued("job-1"))
+
     def test_queue_limit_is_enforced(self):
         self.enqueue()
         with self.assertRaises(OverflowError):

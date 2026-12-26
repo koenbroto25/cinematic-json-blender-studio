@@ -21,7 +21,7 @@ class JobStore:
                     job_id TEXT PRIMARY KEY,
                     manifest_path TEXT NOT NULL,
                     output_path TEXT NOT NULL,
-                    status TEXT NOT NULL CHECK(status IN ('QUEUED','RUNNING','SUCCEEDED','FAILED')),
+                    status TEXT NOT NULL CHECK(status IN ('QUEUED','RUNNING','SUCCEEDED','FAILED','CANCELLED')),
                     attempts INTEGER NOT NULL DEFAULT 0,
                     error TEXT,
                     created_at REAL NOT NULL,
@@ -75,6 +75,20 @@ class JobStore:
             cursor = db.execute("UPDATE render_jobs SET status='QUEUED', updated_at=? WHERE status='RUNNING'", (time.time(),))
             db.commit()
             return cursor.rowcount
+
+    def cancel_queued(self, job_id: str) -> str | None:
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT status FROM render_jobs WHERE job_id=?", (job_id,)).fetchone()
+            if row is None:
+                db.rollback()
+                return None
+            status = row["status"]
+            if status == "QUEUED":
+                db.execute("UPDATE render_jobs SET status='CANCELLED', updated_at=? WHERE job_id=? AND status='QUEUED'", (time.time(), job_id))
+                status = "CANCELLED"
+            db.commit()
+            return status
 
     def finish(self, job_id: str, *, succeeded: bool, error: str | None = None) -> None:
         with self._connect() as db:
