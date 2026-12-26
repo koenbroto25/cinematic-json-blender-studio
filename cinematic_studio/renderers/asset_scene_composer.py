@@ -54,7 +54,15 @@ bpy.context.preferences.filepaths.use_scripts_auto_execute = False
 CFG = json.loads(base64.b64decode("__SCENE_B64__").decode("utf-8"))
 SCENE = CFG["scene"]
 scene = bpy.context.scene
-scene.render.engine = SCENE["render_settings"]["engine"]
+requested_engine = SCENE["render_settings"]["engine"]
+available_engines = {item.identifier for item in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items}
+if requested_engine not in available_engines:
+    engine_aliases = {"BLENDER_EEVEE_NEXT": "BLENDER_EEVEE", "BLENDER_EEVEE": "BLENDER_EEVEE_NEXT"}
+    fallback_engine = engine_aliases.get(requested_engine)
+    if fallback_engine not in available_engines:
+        raise RuntimeError("Requested Blender render engine is unavailable: " + requested_engine)
+    requested_engine = fallback_engine
+scene.render.engine = requested_engine
 scene.render.resolution_x = SCENE["render_settings"]["resolution_x"]
 scene.render.resolution_y = SCENE["render_settings"]["resolution_y"]
 scene.render.resolution_percentage = 100
