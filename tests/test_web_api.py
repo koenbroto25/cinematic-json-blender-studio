@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import tempfile
 import unittest
@@ -9,6 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from fastapi.testclient import TestClient
 
+from cinematic_studio.assets.catalog import AssetCatalog
 from web_api.app import create_app
 
 
@@ -128,6 +130,39 @@ class WebApiTests(unittest.TestCase):
         response = self.client.get("/api/projects/project-001/assets", headers=self.headers)
         self.assertEqual(200, response.status_code, response.text)
         self.assertEqual({"project_id": "project-001", "assets": []}, response.json())
+
+    def test_project_asset_endpoint_lists_only_installed_importable_assets(self):
+        project_id = "project-assets"
+        project_root = Path(self.temp.name) / "projects" / project_id
+        source = Path(self.temp.name) / "asset-source"
+        source.mkdir()
+        payload = b"browser asset fixture"
+        (source / "environment.glb").write_bytes(payload)
+        catalog = AssetCatalog(project_root, project_id)
+        catalog.add({
+            "asset_id": "environment-01", "version": "1.0.0", "category": "environment",
+            "title": "Verified Environment", "source_url": "https://example.invalid/environment",
+            "license": {"status": "verified", "identifier": "CC0-1.0",
+                        "url": "https://example.invalid/license", "evidence_ref": "license-proof",
+                        "attribution_text": None},
+            "files": [{"filename": "environment.glb", "format": "glb", "size_bytes": len(payload),
+                       "sha256": hashlib.sha256(payload).hexdigest()}],
+            "blender_compatibility": {"minimum_version": "4.2", "maximum_version": None,
+                                      "tested_versions": []},
+            "dependencies": [], "tags": ["environment"], "installed_status": "catalogued",
+        })
+        catalog.stage_install("environment-01", "1.0.0", source,
+                              owner_approved=True, approval_id="stage-grant")
+        catalog.install_staged("environment-01", "1.0.0",
+                               owner_approved=True, approval_id="install-grant")
+        response = self.client.get(f"/api/projects/{project_id}/assets", headers=self.headers)
+        self.assertEqual(200, response.status_code, response.text)
+        self.assertEqual(1, len(response.json()["assets"]))
+        asset = response.json()["assets"][0]
+        self.assertEqual("environment-01", asset["asset_id"])
+        self.assertEqual("verified", asset["license_status"])
+        self.assertEqual("glb", asset["files"][0]["format"])
+        self.assertEqual(64, len(asset["sha256"]))
 
     def test_project_asset_endpoint_rejects_unsafe_project_identifier(self):
         response = self.client.get("/api/projects/../escape/assets", headers=self.headers)
