@@ -209,3 +209,23 @@ The desktop Agent Control Center includes **Install Starter Library**. It instal
 The native Blender scene composer now saves an editable `scene.blend` beside the rendered frames, packs external image data into the project, and embeds scene/project/asset provenance as Blender custom properties. The real-Blender integration smoke lives in `tests/feasibility/blender_native_smoke.py`; the Windows runner uses `tests/feasibility/blender_windows_runtime_smoke.py` for native save/reopen validation without assuming a GPU is available in CI. Local EEVEE/GPU acceptance on the target workstation remains required.
 
 The orchestrator recovers interrupted in-flight tasks after process restart with a bounded retry policy. Render QA checks video/audio stream timing and still requires human visual and listening approval.
+
+### Windows workstation preflight
+
+Run from the repository root in PowerShell after Blender is installed:
+
+```powershell
+python -m pip install --disable-pip-version-check -r requirements-test.txt
+python -m pip install --disable-pip-version-check -e .
+
+# Set this to the actual Blender executable path on the workstation.
+$env:BLENDER_PATH = "C:\Program Files\Blender Foundation\Blender 5.0\blender.exe"
+$env:BLENDER_SMOKE_ARTIFACT_DIR = "build/blender-native-smoke"
+python tests/feasibility/blender_native_smoke.py
+
+# After setting NVIDIA_NIM_ENDPOINT, NVIDIA_NIM_MODEL_ID and NVIDIA_NIM_API_KEY:
+cinematic-studio nemotron-probe --output build/nim-probe.json
+cinematic-studio-gui
+```
+
+The Blender smoke performs a real asset import, EEVEE render, editable `.blend` save and reopen inspection. Blender installation paths vary by version; update `BLENDER_PATH` accordingly. A successful CI smoke does not replace testing with the workstation's actual GPU driver and display environment.
