@@ -641,7 +641,9 @@ def cmd_nemotron_probe(args: argparse.Namespace) -> int:
         output = json.dumps(report, ensure_ascii=False, indent=2)
         print(output)
         if args.output:
-            Path(args.output).expanduser().write_text(output + "\n", encoding="utf-8")
+            report_path = Path(args.output).expanduser()
+            report_path.parent.mkdir(parents=True, exist_ok=True)
+            report_path.write_text(output + "\n", encoding="utf-8")
         return 0 if ready else 1
     except (NemotronError, ValueError, OSError) as exc:
         report = {"status": "failed", "error": getattr(exc, "code", "configuration_or_io_error"),
