@@ -1005,9 +1005,9 @@ Sesi uji produksi end-to-end untuk materi `saintmi/cadas-video-production`
 Contract/interface decisions are locked at the architectural level; R0 may be considered implementation-ready for R1 only after the updated CI passes, the schemas remain Draft 2020-12 valid, legacy Production JSON fixtures remain valid, and the owner accepts the documented interface/security boundary. R0 does not mean the application has a working AI runtime.
 
 ### Required separate R1–R3 gates
-- R1: live selected NVIDIA NIM Nemotron endpoint, protected credential flow, selected-context preview, capability probe, bounded usage, normalized failures and harmless ToolGateway proposal rejection.
+- R1: mocked NVIDIA NIM provider/capability tests, protected credential references, endpoint SSRF guardrails, bounded usage, normalized failures and safe proposal validation; live endpoint/credential acceptance remains an owner gate.
 - R2: real durable task DAG scheduling, dependency blocking, concurrency bounds, cancellation and independent QA/security tasks.
-- R3: fixed-tool ToolGateway execution, task-scoped staging/patches, diff review, rollback and adversarial filesystem/process tests.
+- R3: fixed-tool ToolGateway execution, one-use desktop-host approval grants, task-scoped patch apply/rollback, diff review, stale-target checks and adversarial filesystem/process tests.
 
 
 ## R1–R8 feature test and acceptance matrix — 2026-12-25
