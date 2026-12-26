@@ -1487,11 +1487,11 @@ The product remains a local-first engineering build and is NOT approved for publ
 
 ## P0 — worker lease and CI stabilization — 2026-12-26
 
-**Implementation checkpoint on `main`:** `b6f37a3053319e265b63bef348ff80c4177fad0c` (G0 validation pending).
+**Implementation checkpoint on `main`:** `e1f06870c1a18602a4aea511aa69befb515eecdc` (G0 validation pending).
 
 ### Changes applied
 - Corrected `test_worker_restart_recovers_running_job`: it now first asserts that a fresh heartbeat is not recovered, then explicitly ages the heartbeat to model a process that died. The test therefore validates lease expiry rather than assuming every RUNNING job is abandoned.
-- Moved `ProductionOrchestrator` construction inside `execute_job`'s protected try/finally lifecycle. Constructor failures now mark the owned job FAILED and always signal/join the heartbeat thread.
+- Moved `ProductionOrchestrator` construction inside `execute_job`'s protected try/finally lifecycle. Constructor failures now mark the owned job FAILED and always signal/join the heartbeat thread. The join bound is 12 seconds, longer than the SQLite connection's 10-second busy timeout, so a heartbeat blocked on that configured timeout gets a chance to exit cleanly.
 - Heartbeat now retries transient `sqlite3.OperationalError` failures with bounded exponential backoff (1s, 2s, up to 5s), rather than silently terminating at the first temporary SQLite lock error.
 - Added worker tests for constructor-failure cleanup and transient SQLite heartbeat retry.
 
