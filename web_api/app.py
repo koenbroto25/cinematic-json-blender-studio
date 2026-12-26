@@ -256,6 +256,8 @@ def create_app(*, workspace: Path | None = None, username: str | None = None, pa
             "error": state.get("error") if state.get("status") == "FAILED" else None,
             "output_sha256": state.get("output_sha256"),
             "download_url": f"/api/jobs/{job_id}/download" if state.get("status") == "SUCCEEDED" else None,
+            "asset_scene_count": state.get("asset_scene_count", 0),
+            "asset_scene_sha256": state.get("asset_scene_sha256"),
             "report": {k: report.get(k) for k in ("backend", "frame_count", "audio_status", "human_visual_review", "release_approval") if k in report},
         }
 
