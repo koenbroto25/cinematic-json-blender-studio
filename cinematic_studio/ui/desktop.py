@@ -35,6 +35,7 @@ class StudioWindow:
         self.events: queue.Queue = queue.Queue()
         self._owner_grants: dict[str, dict] = {}
         self._inspected_patch_ids: dict[str, str] = {}
+        self._nim_probe_running = False
         self.fields = {
             key: tk.StringVar() for key in
             ("production", "workspace", "output", "blender", "inkscape", "audio")
@@ -93,6 +94,7 @@ class StudioWindow:
         actions = ttk.Frame(self.control_tab)
         actions.pack(fill="x", pady=(0, 8))
         ttk.Button(actions, text="Refresh", command=self.refresh_control_center).pack(side="left", padx=3)
+        ttk.Button(actions, text="Probe Nemotron", command=self.probe_control_nemotron).pack(side="left", padx=3)
         ttk.Button(actions, text="Import Mission Plan", command=self.import_mission_plan).pack(side="left", padx=3)
         self.dispatch_button = ttk.Button(actions, text="Dispatch Ready Tasks", command=self.dispatch_selected_mission)
         self.dispatch_button.pack(side="left", padx=3)
@@ -208,6 +210,30 @@ class StudioWindow:
             self.cc_status.set("Mission plan validated and persisted. No agent has been dispatched yet.")
         except (OSError, json.JSONDecodeError, ValueError, ControlCenterError) as exc:
             messagebox.showerror("Mission import failed", str(exc))
+
+
+    def probe_control_nemotron(self) -> None:
+        if not self.project:
+            self.cc_status.set("Open a project before probing Nemotron.")
+            return
+        if self._nim_probe_running:
+            self.cc_status.set("A Nemotron capability probe is already running.")
+            return
+        self._nim_probe_running = True
+        project_root = self.project.root
+        self.cc_status.set("Probing configured NVIDIA NIM model with synthetic prompts only; project files are not uploaded.")
+        threading.Thread(target=self._probe_nemotron_worker, args=(project_root,), daemon=True).start()
+
+    def _probe_nemotron_worker(self, project_root: Path) -> None:
+        try:
+            capabilities = ControlCenterService(project_root).probe_nemotron()
+            status = "ready" if (capabilities.get("available") and capabilities.get("structured_output")
+                                 and capabilities.get("tool_calling")) else "capability incomplete"
+            self.events.put(("control", f"Nemotron probe: {status}. {json.dumps(capabilities, ensure_ascii=False)}"))
+        except Exception as exc:
+            self.events.put(("control", f"Nemotron probe failed: {exc}"))
+        finally:
+            self._nim_probe_running = False
 
     def dispatch_selected_mission(self) -> None:
         if not self.project or not self.cc_missions.selection():
