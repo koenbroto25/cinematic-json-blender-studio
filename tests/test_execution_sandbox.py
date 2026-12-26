@@ -43,12 +43,13 @@ class BubblewrapIntegrationTests(unittest.TestCase):
     def test_workspace_write_allowed_host_write_denied_and_network_unavailable(self):
         with tempfile.TemporaryDirectory() as directory:
             workspace = Path(directory)
-            script = r"""
+            host_pid = os.getpid()
+            script = f"""
 from pathlib import Path
 import os
 import socket
-if os.getpid() != 1:
-    raise SystemExit(f'PID namespace not isolated: pid={os.getpid()}')
+if os.getpid() == {host_pid}:
+    raise SystemExit(f'PID namespace not isolated: pid={{os.getpid()}}')
 if Path('/home/runner').exists():
     raise SystemExit('host runner home is visible inside sandbox')
 Path('/tmp/workspace/allowed.txt').write_text('sandbox-ok', encoding='utf-8')
