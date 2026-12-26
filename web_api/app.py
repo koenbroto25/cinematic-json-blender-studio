@@ -83,6 +83,10 @@ def create_app(*, workspace: Path | None = None, username: str | None = None, pa
             raise HTTPException(status_code=404, detail="Project not found")
         from cinematic_studio.assets.catalog import AssetCatalog
         projects_root = (root / "projects").resolve()
+        try:
+            projects_root.relative_to(root.resolve())
+        except ValueError:
+            raise HTTPException(status_code=422, detail="Project workspace root must remain inside the configured workspace") from None
         project_root = (projects_root / project_id).resolve()
         try:
             project_root.relative_to(projects_root)
@@ -164,6 +168,7 @@ def create_app(*, workspace: Path | None = None, username: str | None = None, pa
                 from cinematic_studio.renderers.asset_scene_composer import AssetSceneComposer
                 project_root = (root / "projects" / project_id).resolve()
                 projects_root = (root / "projects").resolve()
+                projects_root.relative_to(root.resolve())
                 project_root.relative_to(projects_root)
                 composer = AssetSceneComposer(project_root)
                 for shot_id, scene_spec in asset_scenes.items():
