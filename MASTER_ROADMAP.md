@@ -209,7 +209,7 @@ The existing W0–W7 evidence remains valid for the components it explicitly tes
 ### R0 implementation checkpoint — 2026-12-25 (IMPLEMENTATION BASELINE PASS; PHASE IN_PROGRESS)
 
 Implemented on `main`:
-- 17 versioned contract definitions for the 14-role registry, task envelope/DAG, permission policy, ToolGateway request/result, run state, scoped patch artifact, evidence report, Nemotron model/profile/inference contracts, asset metadata/install/project manifest and Blender scene/animation.
+- 18 versioned contract definitions for the 14-role registry, task envelope/DAG, permission policy, ToolGateway request/result, run state, scoped patch artifact, evidence report, Nemotron model/profile/inference contracts, untrusted agent proposals, asset metadata/install/project manifest and Blender scene/animation.
 - A 14-role specialist registry and a 14-operation permission matrix. The policy checks role-to-operation mapping, permission tier, explicit owner grant for staged asset installation, and confines requested ToolGateway paths to the task-authorized path set.
 - `AgentContractValidator` with Draft 2020-12 schema meta-validation, fail-closed unknown contracts, registry/policy consistency checks, DAG duplicate/missing/cycle checks, executable/raw-secret field rejection, safe path checks, verified licence evidence and scene reference/timeline checks.
 - `AgentRunStateStore` with validated durable run records, explicit transition graph, attempt/event history, terminal-state enforcement and owner-only review decisions before approval-gated success.
