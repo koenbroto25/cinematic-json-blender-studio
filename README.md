@@ -200,3 +200,12 @@ Useful entry points:
 - `NVIDIA_NIM_ENDPOINT`, `NVIDIA_NIM_MODEL_ID`, and `NVIDIA_NIM_API_KEY` — configure the optional hosted NIM route. Credentials are not stored in project files.
 
 Important: these are initial implementations, not final product acceptance. Live NVIDIA NIM verification, Blender asset-driven rendering on the target workstation, rigged character actions, rendered 3D asset preview, multimodal visual review, audio listening review, target-machine benchmarks and explicit owner acceptance remain required. Destructive asset and patch actions require a one-use, resource-scoped approval grant issued only after desktop confirmation; patch apply additionally requires full diff review bound to the proposal digest; model-generated code is never executed. Assets are registered from local metadata JSON (`assets/asset-metadata-template.json`), then staged from local files/folders with explicit owner confirmation and checks for safe categories, licence metadata and file hashes; no external marketplace is connected. Model outputs remain proposals; no model-generated code is executed automatically. No release or deployment is authorized by these changes.
+
+
+## Bundled offline starter library
+
+The desktop Agent Control Center includes **Install Starter Library**. It installs four original CC0 OBJ meshes (tree, crate, rock and stylized house) into the active project's local asset catalog. Installation is offline and uses the normal metadata, SHA-256 verification, quarantine/staging and owner-approval flow. The assets are deliberately simple unrigged starter meshes for blocking and composition, not production-ready character rigs. Licence details are in `cinematic_studio/assets/starter_library/LICENSE.md`.
+
+The native Blender scene composer now saves an editable `scene.blend` beside the rendered frames, packs external image data into the project, and embeds scene/project/asset provenance as Blender custom properties. The real-Blender integration smoke lives in `tests/feasibility/blender_native_smoke.py`; the Windows runner uses `tests/feasibility/blender_windows_runtime_smoke.py` for native save/reopen validation without assuming a GPU is available in CI. Local EEVEE/GPU acceptance on the target workstation remains required.
+
+The orchestrator recovers interrupted in-flight tasks after process restart with a bounded retry policy. Render QA checks video/audio stream timing and still requires human visual and listening approval.
