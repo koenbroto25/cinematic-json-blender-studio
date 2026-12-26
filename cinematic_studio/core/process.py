@@ -11,7 +11,7 @@ import math
 import os
 import signal
 import subprocess
-from typing import Sequence
+from typing import Mapping, Sequence
 
 
 def run_bounded(
@@ -20,6 +20,8 @@ def run_bounded(
     timeout: float,
     capture_output: bool = True,
     text: bool = True,
+    cwd: str | os.PathLike[str] | None = None,
+    env: Mapping[str, str] | None = None,
 ) -> subprocess.CompletedProcess:
     """Run a command with a deadline and terminate its process tree on timeout."""
     if not math.isfinite(timeout) or timeout <= 0:
@@ -31,6 +33,8 @@ def run_bounded(
         "stderr": subprocess.PIPE if capture_output else None,
         "text": text,
         "shell": False,
+        "cwd": cwd,
+        "env": dict(env) if env is not None else None,
     }
     if os.name == "nt":
         kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
