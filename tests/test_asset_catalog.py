@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import tempfile
 import unittest
 import zipfile
@@ -49,6 +50,27 @@ class AssetCatalogTests(unittest.TestCase):
         self.assertTrue((self.root / "project" / installed["relative_path"] / "tree.glb").is_file())
 
 
+
+    def test_bundled_starter_library_assets_are_installable_offline(self):
+        starter_root = Path(__file__).resolve().parents[1] / "cinematic_studio" / "assets" / "starter_library"
+        metadata_paths = sorted((starter_root / "metadata").glob("*.json"))
+        self.assertEqual(4, len(metadata_paths))
+        project = self.root / "starter-project"
+        catalog = AssetCatalog(project, "starter-project")
+        installed_ids = []
+        for metadata_path in metadata_paths:
+            metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+            source = starter_root / "files" / metadata["asset_id"]
+            catalog.add(metadata)
+            catalog.stage_install(metadata["asset_id"], metadata["version"], source,
+                                  owner_approved=True, approval_id="starter-stage")
+            result = catalog.install_staged(metadata["asset_id"], metadata["version"],
+                                            owner_approved=True, approval_id="starter-install")
+            installed_ids.append(result["asset_id"])
+            for item in metadata["files"]:
+                self.assertTrue((project / result["relative_path"] / item["filename"]).is_file())
+        self.assertEqual({"starter-tree", "starter-crate", "starter-rock", "starter-house"},
+                         set(installed_ids))
 
     def test_catalog_storage_symlink_outside_project_is_rejected(self):
         project = self.root / "symlink-project"
