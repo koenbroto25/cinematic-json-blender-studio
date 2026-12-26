@@ -58,7 +58,16 @@ class ToolGateway:
         self.approval_verifier = approval_verifier
         self.directory = self.root / ".agent-toolgateway"
         self.patch_dir = self.directory / "patch-proposals"
-        self.patch_dir.mkdir(parents=True, exist_ok=True)
+        for directory in (self.directory, self.patch_dir):
+            if directory.is_symlink():
+                raise ToolGatewayError("ToolGateway storage directories cannot be symlinks")
+            directory.mkdir(parents=True, exist_ok=True)
+            try:
+                directory.resolve().relative_to(self.root)
+            except ValueError as exc:
+                raise ToolGatewayError("ToolGateway storage must remain inside the project root") from exc
+        self.directory = self.directory.resolve()
+        self.patch_dir = self.patch_dir.resolve()
 
     def _resolve(self, relative: str) -> Path:
         if not isinstance(relative, str) or not relative or "\\" in relative or ":" in relative:
@@ -82,7 +91,13 @@ class ToolGateway:
 
 
     def _atomic_write(self, path: Path, content: bytes) -> None:
+        if path.is_symlink():
+            raise ToolGatewayError("Refusing to replace a symlink")
         path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            path.parent.resolve().relative_to(self.root)
+        except ValueError as exc:
+            raise ToolGatewayError("Atomic write target is outside the project root") from exc
         fd, temporary = tempfile.mkstemp(prefix=".gateway-", suffix=".tmp", dir=path.parent)
         try:
             with os.fdopen(fd, "wb") as handle:
@@ -159,8 +174,8 @@ class ToolGateway:
 
     def _load_patch(self, patch_id: str) -> tuple[Path, dict[str, Any]]:
         path = self._patch_path(patch_id)
-        if not path.is_file() or path.stat().st_size > 150_000:
-            raise ToolGatewayError("Patch proposal is missing or exceeds the review limit")
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 150_000:
+            raise ToolGatewayError("Patch proposal is missing, unsafe, or exceeds the review limit")
         try:
             wrapper = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
@@ -312,7 +327,7 @@ class ToolGateway:
             if artifact.get("status") != "applied":
                 raise ToolGatewayError("Only an applied patch can be rolled back")
             backup_path = self.directory / "patch-backups" / f"{patch_id}.json"
-            if not backup_path.is_file() or backup_path.stat().st_size > 2_000_000:
+            if backup_path.is_symlink() or not backup_path.is_file() or backup_path.stat().st_size > 2_000_000:
                 raise ToolGatewayError("Verified patch backup is missing")
             backup = json.loads(backup_path.read_text(encoding="utf-8"))
             target = self._authorized(backup["target_path"], authorized)
