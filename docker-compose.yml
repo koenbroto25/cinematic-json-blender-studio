@@ -1,0 +1,17 @@
+services:
+  cinematic-studio:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      CINEMATIC_API_TOKEN: ${CINEMATIC_API_TOKEN:?Set a strong token in the deployment environment}
+      CINEMATIC_WORKSPACE: /var/lib/cinematic-studio
+      NVIDIA_NIM_ENDPOINT: ${NVIDIA_NIM_ENDPOINT:-}
+      NVIDIA_NIM_MODEL_ID: ${NVIDIA_NIM_MODEL_ID:-}
+      NVIDIA_NIM_API_KEY: ${NVIDIA_NIM_API_KEY:-}
+    volumes:
+      - cinematic-workspace:/var/lib/cinematic-studio
+    restart: unless-stopped
+    init: true
+volumes:
+  cinematic-workspace:

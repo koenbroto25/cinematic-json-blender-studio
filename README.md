@@ -176,6 +176,17 @@ Specialized commands remain available: render-production-svg for SVG-only and re
 See [Installation Guide](docs/guides/installation.md), [NOTICE](NOTICE.md), and [Master Roadmap](MASTER_ROADMAP.md). Blender, Inkscape and FFmpeg are operator-installed tools; no third-party binaries are bundled.
 
 
+## Browser production pilot
+
+A protected single-node browser pilot is available through Docker Compose. It reuses the canonical Production JSON validator and durable render orchestrator; see [Browser Production Pilot](docs/guides/browser-production-pilot.md). It is not yet a multi-user hosted production service: use one replica, persistent storage, HTTPS and a server-side bearer secret. Distributed queueing, account identity, object storage and live Nemotron agent controls remain future production gates.
+
+```bash
+export CINEMATIC_API_TOKEN="replace-with-a-random-secret-at-least-32-characters"
+docker compose up --build
+```
+
+Open `http://localhost:8080` after the container is healthy.
+
 ## Desktop workspace
 
 A project-oriented local Tkinter desktop workspace is available after editable installation with `cinematic-studio-gui`. It supports project create/open, source import with SHA-256 provenance, Production JSON editing and validation, and launching the durable production orchestrator. The render workspace records job state, attempt directories and output provenance; a failed or interrupted job can be retried with the same job UUID in a fresh isolated attempt. Process cancellation is available. Human approvals remain explicit and read-only in the UI.
