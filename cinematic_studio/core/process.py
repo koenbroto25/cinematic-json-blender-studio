@@ -11,7 +11,51 @@ import math
 import os
 import signal
 import subprocess
+import time
+from threading import Event
 from typing import Mapping, Sequence
+
+
+class ProcessCancelled(RuntimeError):
+    """Raised after cooperative cancellation terminates the child process tree."""
+
+
+def _terminate_process_tree(process: subprocess.Popen) -> None:
+    if os.name == "nt":
+        try:
+            subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                           capture_output=True, text=True, timeout=10, shell=False)
+        except (OSError, subprocess.SubprocessError):
+            pass
+        if process.poll() is None:
+            process.kill()
+    else:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        except OSError:
+            if process.poll() is None:
+                process.kill()
+
+
+def _drain_after_termination(process: subprocess.Popen):
+    try:
+        return process.communicate(timeout=5)
+    except subprocess.TimeoutExpired:
+        for stream_name in ("stdout", "stderr"):
+            stream = getattr(process, stream_name, None)
+            if stream is not None:
+                try:
+                    stream.close()
+                except OSError:
+                    pass
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=5)
+        return None, None
 
 
 def run_bounded(
@@ -22,8 +66,9 @@ def run_bounded(
     text: bool = True,
     cwd: str | os.PathLike[str] | None = None,
     env: Mapping[str, str] | None = None,
+    cancel_event: Event | None = None,
 ) -> subprocess.CompletedProcess:
-    """Run a command with a deadline and terminate its process tree on timeout."""
+    """Run a command with a deadline; cancellation terminates its process tree."""
     if not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("Process timeout must be finite and positive")
     # A bare string is itself a Sequence[str]; reject it rather than
@@ -47,52 +92,23 @@ def run_bounded(
         kwargs["start_new_session"] = True
 
     process = subprocess.Popen(argv, **kwargs)
-    try:
-        stdout, stderr = process.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired as exc:
-        if os.name == "nt":
-            try:
-                subprocess.run(
-                    ["taskkill", "/PID", str(process.pid), "/T", "/F"],
-                    capture_output=True,
-                    text=True,
-                    timeout=10,
-                    shell=False,
-                )
-            except (OSError, subprocess.SubprocessError):
-                pass
-            if process.poll() is None:
-                process.kill()
-        else:
-            try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            except OSError:
-                if process.poll() is None:
-                    process.kill()
-        # Drain pipes only for a bounded interval. A descendant may survive
-        # best-effort tree termination and keep inherited pipe handles open;
-        # an unbounded communicate() here would defeat the caller's deadline.
+    deadline = time.monotonic() + timeout
+    while True:
+        if cancel_event is not None and cancel_event.is_set():
+            _terminate_process_tree(process)
+            _drain_after_termination(process)
+            raise ProcessCancelled("Process cancelled by worker control plane")
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            _terminate_process_tree(process)
+            stdout, stderr = _drain_after_termination(process)
+            raise subprocess.TimeoutExpired(argv, timeout, output=stdout, stderr=stderr)
         try:
-            stdout, stderr = process.communicate(timeout=5)
+            stdout, stderr = process.communicate(
+                timeout=min(0.2, remaining) if cancel_event is not None else remaining
+            )
+            break
         except subprocess.TimeoutExpired:
-            stdout = stderr = None
-            for stream_name in ("stdout", "stderr"):
-                stream = getattr(process, stream_name, None)
-                if stream is not None:
-                    try:
-                        stream.close()
-                    except OSError:
-                        pass
-            try:
-                process.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait(timeout=5)
-        raise subprocess.TimeoutExpired(
-            argv, timeout, output=stdout if stdout is not None else exc.output,
-            stderr=stderr if stderr is not None else exc.stderr,
-        ) from exc
+            continue
 
     return subprocess.CompletedProcess(argv, process.returncode, stdout, stderr)
