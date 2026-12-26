@@ -40,6 +40,19 @@ class SVGSecurityTests(unittest.TestCase):
                 SVGRenderer("inkscape").detect()
         self.assertEqual(30, run.call_args.kwargs["timeout"])
 
+    def test_frame_render_propagates_cooperative_cancellation(self):
+        import threading
+        from cinematic_studio.core.process import ProcessCancelled
+        frame = SVGRenderer().render_text_frame(0, ["safe"], Path("."))
+        event = threading.Event()
+        with tempfile.TemporaryDirectory() as directory, patch(
+            "cinematic_studio.renderers.svg_renderer.run_bounded",
+            side_effect=ProcessCancelled("cancelled"),
+        ) as run:
+            with self.assertRaises(ProcessCancelled):
+                SVGRenderer("inkscape").render_sequence([frame], Path(directory), cancel_event=event)
+        self.assertIs(run.call_args.kwargs["cancel_event"], event)
+
     def test_inkscape_frame_render_timeout_is_reported_as_svg_error(self):
         frame = SVGRenderer().render_text_frame(0, ["safe"], Path("."))
         with tempfile.TemporaryDirectory() as directory, patch(

@@ -72,6 +72,20 @@ class FFmpegExportTests(unittest.TestCase):
             self.assertEqual(["audio", "video"], result["streams"])
             self.assertEqual(64, len(result["output_sha256"]))
 
+    def test_encode_propagates_cooperative_cancellation(self):
+        import threading
+        from cinematic_studio.core.process import ProcessCancelled
+        event = threading.Event()
+        with tempfile.TemporaryDirectory() as td, patch(
+            "cinematic_studio.ffmpeg.run_bounded",
+            side_effect=ProcessCancelled("cancelled"),
+        ) as run:
+            with self.assertRaises(ProcessCancelled):
+                FFmpegPipeline().encode_sequence(
+                    "frame_%04d.png", Path(td) / "final.mp4", ExportSpec(), cancel_event=event
+                )
+        self.assertIs(run.call_args.kwargs["cancel_event"], event)
+
     def test_invalid_dimensions_are_rejected(self):
         with tempfile.TemporaryDirectory() as td:
             with self.assertRaises(FFmpegError):
