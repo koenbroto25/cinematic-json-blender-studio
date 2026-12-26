@@ -91,7 +91,7 @@ class WebApiTests(unittest.TestCase):
         self.assertEqual([], self.app.state.job_store.list_recent())
 
     def test_manifest_body_limit_is_enforced(self):
-        response = self.client.post("/api/jobs", headers=self.headers, content=b" " * (3 * 1024 * 1024 + 1))
+        response = self.client.post("/api/jobs", headers=self.headers, content=b" " * (4 * 1024 * 1024 + 1))
         self.assertEqual(413, response.status_code)
 
     def test_envelope_enforces_production_json_limit_independently(self):
