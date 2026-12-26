@@ -46,11 +46,27 @@ class AssetCatalog:
         self.catalog_dir = self.root / "asset-catalog"
         self.staging_dir = self.root / "assets" / "quarantine"
         self.library_dir = self.root / "assets" / "library"
-        self.catalog_dir.mkdir(parents=True, exist_ok=True)
-        self.staging_dir.mkdir(parents=True, exist_ok=True)
-        self.library_dir.mkdir(parents=True, exist_ok=True)
+        for directory in (self.catalog_dir, self.staging_dir, self.library_dir):
+            if directory.is_symlink():
+                raise AssetCatalogError("Asset catalog storage directories cannot be symlinks")
+            directory.mkdir(parents=True, exist_ok=True)
+            try:
+                directory.resolve().relative_to(self.root)
+            except ValueError as exc:
+                raise AssetCatalogError("Asset catalog storage must remain inside the project root") from exc
+        manifest_dir = self.root / "manifests"
+        if manifest_dir.is_symlink():
+            raise AssetCatalogError("Project manifest directory cannot be a symlink")
+        manifest_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            manifest_dir.resolve().relative_to(self.root)
+        except ValueError as exc:
+            raise AssetCatalogError("Project manifest directory must remain inside the project root") from exc
+        self.catalog_dir = self.catalog_dir.resolve()
+        self.staging_dir = self.staging_dir.resolve()
+        self.library_dir = self.library_dir.resolve()
+        self.manifest_path = manifest_dir.resolve() / "project_assets.json"
         self.catalog_path = self.catalog_dir / "catalog.json"
-        self.manifest_path = self.root / "manifests" / "project_assets.json"
 
     def _read_catalog(self) -> list[dict[str, Any]]:
         if not self.catalog_path.exists():
@@ -190,8 +206,8 @@ class AssetCatalog:
             raise AssetCatalogError("Asset source must be a regular file or directory")
         stage_name = f"{asset_id}-{version}"
         destination = self.staging_dir / stage_name
-        if destination.exists():
-            raise AssetCatalogError("Asset is already staged; inspect quarantine before retrying")
+        if destination.exists() or destination.is_symlink():
+            raise AssetCatalogError("Asset is already staged or the quarantine path is unsafe")
         temp = Path(tempfile.mkdtemp(prefix=".asset-stage-", dir=self.staging_dir))
         try:
             if source.is_dir():
@@ -241,7 +257,7 @@ class AssetCatalog:
             raise AssetCatalogError("Owner approval grant is required to install an asset")
         metadata = self._get(asset_id, version)
         source = self.staging_dir / f"{asset_id}-{version}"
-        if not source.is_dir():
+        if source.is_symlink() or not source.is_dir():
             raise AssetCatalogError("Asset must be staged and checksum-verified before installation")
         for expected in metadata["files"]:
             candidate = source.joinpath(*self._safe_member(expected["filename"]).parts)
@@ -249,8 +265,8 @@ class AssetCatalog:
                 raise AssetCatalogError("Staged asset changed after verification")
         target = self.library_dir / asset_id / version
         target.parent.mkdir(parents=True, exist_ok=True)
-        if target.exists():
-            raise AssetCatalogError("Asset version is already installed")
+        if target.exists() or target.is_symlink():
+            raise AssetCatalogError("Asset version is already installed or the destination path is unsafe")
         manifest = {"manifest_version": "1.0.0", "project_id": self.project_id,
                     "created_at": _now(), "assets": []}
         if self.manifest_path.exists():
