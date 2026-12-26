@@ -229,3 +229,5 @@ cinematic-studio-gui
 ```
 
 The Blender smoke performs a real asset import, EEVEE render, editable `.blend` save and reopen inspection. Blender installation paths vary by version; update `BLENDER_PATH` accordingly. A successful CI smoke does not replace testing with the workstation's actual GPU driver and display environment.
+
+Installed assets can be selected in the Asset Studio and opened as a 3D preview in the local Blender GUI. The preview uses the verified project-local file and launches Blender with automatic script execution disabled. Before installation, Preview shows metadata and licence details only.
