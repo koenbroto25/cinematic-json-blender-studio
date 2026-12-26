@@ -148,16 +148,18 @@ class BoundedProcessTests(unittest.TestCase):
         process.wait.assert_called_once_with(timeout=5)
 
     def test_cooperative_cancellation_terminates_process_tree(self):
+        expected_signal = getattr(signal, "SIGKILL", signal.SIGTERM)
         process = Mock()
         process.pid = 5432
-        process.returncode = -getattr(signal, "SIGKILL", signal.SIGTERM)
+        process.returncode = -expected_signal
         process.poll.return_value = None
         process.communicate.return_value = ("", "")
         event = Mock()
         event.is_set.return_value = True
         with patch("cinematic_studio.core.process.subprocess.Popen", return_value=process), \
              patch("cinematic_studio.core.process.os.name", "posix"), \
-             patch("cinematic_studio.core.process.os.killpg", create=True) as killpg:
+             patch("cinematic_studio.core.process.os.killpg", create=True) as killpg, \
+             patch("cinematic_studio.core.process.signal.SIGKILL", expected_signal, create=True):
             with self.assertRaises(ProcessCancelled):
                 run_bounded(["renderer"], timeout=30, cancel_event=event)
         killpg.assert_called_once_with(5432, expected_signal)
