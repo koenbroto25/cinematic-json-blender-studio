@@ -17,7 +17,7 @@ class FFmpegExportTests(unittest.TestCase):
                     returncode = 0
                     stderr = ''
                 return Result()
-            with patch("cinematic_studio.ffmpeg.subprocess.run", side_effect=fake_run):
+            with patch("cinematic_studio.ffmpeg.run_bounded", side_effect=fake_run):
                 result = FFmpegPipeline().encode_sequence("frame_%04d.png", output, ExportSpec(width=640, height=360), start_frame=4)
             command = captured['command']
             self.assertLess(command.index('-y'), command.index(str(output)))
@@ -37,7 +37,7 @@ class FFmpegExportTests(unittest.TestCase):
                     returncode = 0
                     stderr = ""
                 return Result()
-            with patch("cinematic_studio.ffmpeg.subprocess.run", side_effect=fake_run):
+            with patch("cinematic_studio.ffmpeg.run_bounded", side_effect=fake_run):
                 result = FFmpegPipeline().compose_layers(
                     "base/frame_%04d.png", "blender/frame_%04d.png",
                     "overlay/frame_%04d.png", output,
@@ -64,7 +64,7 @@ class FFmpegExportTests(unittest.TestCase):
                     returncode = 0
                     stderr = ""
                 return Result()
-            with patch("cinematic_studio.ffmpeg.subprocess.run", side_effect=fake_run), patch.object(
+            with patch("cinematic_studio.ffmpeg.run_bounded", side_effect=fake_run), patch.object(
                 pipeline, "probe", return_value={"streams": [{"codec_type": "video"}, {"codec_type": "audio"}]}
             ):
                 result = pipeline.mux_audio(video, audio, output)
@@ -79,7 +79,7 @@ class FFmpegExportTests(unittest.TestCase):
 
     def test_missing_output_after_success_is_rejected(self):
         with tempfile.TemporaryDirectory() as td:
-            with patch("cinematic_studio.ffmpeg.subprocess.run") as run:
+            with patch("cinematic_studio.ffmpeg.run_bounded") as run:
                 run.return_value.returncode = 0
                 run.return_value.stderr = ''
                 with self.assertRaisesRegex(FFmpegError, "missing or empty"):
