@@ -6,7 +6,7 @@ import os
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from cinematic_studio.ai.agent_contracts import AgentContractValidator
 from cinematic_studio.ai.nemotron import NemotronConfig, NemotronProvider
@@ -22,8 +22,9 @@ class ControlCenterError(RuntimeError):
 class ControlCenterService:
     """Read real durable state and expose explicit mission/asset actions."""
 
-    def __init__(self, project_root: Path):
+    def __init__(self, project_root: Path, *, approval_verifier: Callable[[dict[str, Any]], bool] | None = None):
         self.root = Path(project_root).resolve()
+        self.approval_verifier = approval_verifier
         self.contracts = AgentContractValidator()
         try:
             project = json.loads((self.root / "project.json").read_text(encoding="utf-8"))
@@ -98,46 +99,53 @@ class ControlCenterService:
         except Exception as exc:
             raise ControlCenterError(str(exc)) from exc
 
-    def stage_asset(self, asset_id: str, version: str, source_path: Path, *, reviewer_id: str) -> dict[str, Any]:
-        if not reviewer_id.strip():
-            raise ControlCenterError("Owner identity is required for asset staging")
-        approval_id = "desktop-asset-stage-" + uuid.uuid4().hex
+    def _verify_approval(self, approval: dict[str, Any], action: str, resource: str) -> None:
+        if (not isinstance(approval, dict) or approval.get("action") != action
+                or approval.get("resource") != resource or not approval.get("owner_approved")
+                or not approval.get("grant_id") or not approval.get("approved_by")
+                or not approval.get("approved_at")):
+            raise ControlCenterError("A scoped owner approval grant is required")
+        if self.approval_verifier is None or not self.approval_verifier(approval):
+            raise ControlCenterError("Owner approval grant was not issued by the desktop host")
+
+    def stage_asset(self, asset_id: str, version: str, source_path: Path, *,
+                    approval: dict[str, Any]) -> dict[str, Any]:
+        self._verify_approval(approval, "asset.stage", f"{asset_id}:{version}")
         return self.assets.stage_install(asset_id, version, source_path,
-                                         owner_approved=True, approval_id=approval_id)
+                                          owner_approved=True, approval_id=approval["grant_id"])
 
-    def install_staged_asset(self, asset_id: str, version: str, *, reviewer_id: str) -> dict[str, Any]:
-        if not reviewer_id.strip():
-            raise ControlCenterError("Owner identity is required for asset installation")
-        approval_id = "desktop-asset-install-" + uuid.uuid4().hex
+    def install_staged_asset(self, asset_id: str, version: str, *,
+                             approval: dict[str, Any]) -> dict[str, Any]:
+        self._verify_approval(approval, "asset.install", f"{asset_id}:{version}")
         return self.assets.install_staged(asset_id, version,
-                                          owner_approved=True, approval_id=approval_id)
+                                          owner_approved=True, approval_id=approval["grant_id"])
 
-    def _patch_lifecycle_request(self, patch_id: str, operation: str, reviewer_id: str) -> dict[str, Any]:
+    def _patch_lifecycle_request(self, patch_id: str, operation: str,
+                                  approval: dict[str, Any]) -> dict[str, Any]:
+        self._verify_approval(approval, operation, patch_id)
         proposal = self.read_patch_proposal(f"{patch_id}.json")
         artifact = proposal["artifact"]
         target_path = artifact["files"][0]["path"]
-        grant_id = "desktop-owner-" + uuid.uuid4().hex
-        approved_at = datetime.now(timezone.utc).isoformat()
         gateway = ToolGateway(self.root, contracts=self.contracts,
-                              approval_verifier=lambda grant: grant.get("grant_id") == grant_id)
+                              approval_verifier=self.approval_verifier)
         request = {
             "request_id": operation.replace(".", "-") + "-" + uuid.uuid4().hex,
             "correlation_id": artifact["mission_id"], "agent_id": "python_engineer",
             "operation": operation,
             "workspace_scope": {"workspace_id": self.project_id,
                                 "relative_paths": [target_path], "authorized_paths": [target_path]},
-            "arguments": {"patch_id": patch_id}, "requested_at": approved_at,
+            "arguments": {"patch_id": patch_id}, "requested_at": approval["approved_at"],
             "authorization": {"principal_type": "agent", "owner_approved": True,
-                              "grant_id": grant_id, "approved_by": reviewer_id,
-                              "approved_at": approved_at},
+                              "grant_id": approval["grant_id"], "approved_by": approval["approved_by"],
+                              "approved_at": approval["approved_at"]},
         }
         return gateway.execute(request)
 
-    def apply_patch(self, patch_id: str, *, reviewer_id: str) -> dict[str, Any]:
-        return self._patch_lifecycle_request(patch_id, "patch.apply", reviewer_id)
+    def apply_patch(self, patch_id: str, *, approval: dict[str, Any]) -> dict[str, Any]:
+        return self._patch_lifecycle_request(patch_id, "patch.apply", approval)
 
-    def rollback_patch(self, patch_id: str, *, reviewer_id: str) -> dict[str, Any]:
-        return self._patch_lifecycle_request(patch_id, "patch.rollback", reviewer_id)
+    def rollback_patch(self, patch_id: str, *, approval: dict[str, Any]) -> dict[str, Any]:
+        return self._patch_lifecycle_request(patch_id, "patch.rollback", approval)
 
     def snapshot(self) -> dict[str, Any]:
         missions = []
