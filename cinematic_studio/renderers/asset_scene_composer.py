@@ -191,6 +191,9 @@ world = scene.world or bpy.data.worlds.new("World")
 scene.world = world
 world.color = (0.025, 0.025, 0.025)
 scene.frame_set(scene.frame_start)
+# Persist the editable native project before rendering the preview sequence.
+blend_path = os.path.join(__OUTPUT_DIR__, "scene.blend")
+bpy.ops.wm.save_as_mainfile(filepath=blend_path)
 bpy.ops.render.render(animation=True)
 '''
 
@@ -259,4 +262,9 @@ class AssetSceneComposer:
         result = (worker or BlenderWorker()).render(job, script, output_dir)
         if result.get("status") != "success" or result.get("frame_count") != frame_range["end"] - frame_range["start"] + 1:
             raise AssetSceneError("Blender render did not produce the exact expected frame sequence")
+        blend_file = output_dir / "scene.blend"
+        if not blend_file.is_file() or blend_file.stat().st_size < 1024:
+            raise AssetSceneError("Blender did not persist a reopenable native scene.blend project")
+        result["blend_file"] = str(blend_file)
+        result["blend_file_size_bytes"] = blend_file.stat().st_size
         return result
