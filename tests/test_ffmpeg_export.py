@@ -10,7 +10,7 @@ class FFmpegExportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             output = Path(td) / "final.mp4"
             captured = {}
-            def fake_run(command, capture_output, text):
+            def fake_run(command, capture_output, text, timeout):
                 captured['command'] = command
                 Path(command[-1]).write_bytes(b'mp4-test')
                 class Result:
@@ -30,7 +30,7 @@ class FFmpegExportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             output = Path(td) / "hybrid.mp4"
             captured = {}
-            def fake_run(command, capture_output, text):
+            def fake_run(command, capture_output, text, timeout):
                 captured["command"] = command
                 Path(command[-1]).write_bytes(b"hybrid-mp4")
                 class Result:
@@ -58,7 +58,7 @@ class FFmpegExportTests(unittest.TestCase):
             video.write_bytes(b"video")
             audio.write_bytes(b"audio")
             pipeline = FFmpegPipeline()
-            def fake_run(command, capture_output, text):
+            def fake_run(command, capture_output, text, timeout):
                 Path(command[-1]).write_bytes(b"muxed")
                 class Result:
                     returncode = 0
