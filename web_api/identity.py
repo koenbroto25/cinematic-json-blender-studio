@@ -1,6 +1,8 @@
 from __future__ import annotations
 import hashlib, hmac, secrets, sqlite3, time, uuid
+from contextlib import contextmanager
 from pathlib import Path
+from collections.abc import Iterator
 
 class IdentityStore:
     """Local bearer identity and project ownership registry; only token hashes persist."""
@@ -18,8 +20,15 @@ class IdentityStore:
             """)
             db.execute("INSERT OR IGNORE INTO principals(principal_id,role,created_at) VALUES('bootstrap-admin','admin',?)",(time.time(),))
             db.execute("INSERT OR IGNORE INTO projects(project_id,owner_id,name,created_at) VALUES('default','bootstrap-admin','Default project',?)",(time.time(),))
-    def _connect(self):
-        db=sqlite3.connect(self.path,timeout=10); db.row_factory=sqlite3.Row; db.execute("PRAGMA busy_timeout=10000"); return db
+    @contextmanager
+    def _connect(self) -> Iterator[sqlite3.Connection]:
+        db=sqlite3.connect(self.path,timeout=10)
+        try:
+            db.row_factory=sqlite3.Row
+            db.execute("PRAGMA busy_timeout=10000")
+            yield db
+        finally:
+            db.close()
     @staticmethod
     def _digest(token): return hashlib.sha256(token.encode("utf-8")).hexdigest()
     def authenticate(self,token):
