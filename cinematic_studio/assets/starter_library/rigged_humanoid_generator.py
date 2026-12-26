@@ -10,7 +10,6 @@ import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
 
 
 def main() -> None:
@@ -130,17 +129,7 @@ def main() -> None:
     if rig.animation_data and rig.animation_data.action:
         rig.animation_data.action.name = "StarterHumanoid_WalkCycle"
 
-    bpy.ops.object.camera_add(location=(3.5, -6.5, 2.2))
-    camera = bpy.context.object
-    camera.name = "StarterHumanoidCamera"
-    camera.rotation_euler = (Vector((0, 0, 0.8)) - camera.location).to_track_quat("-Z", "Y").to_euler()
-    scene.camera = camera
-    bpy.ops.object.light_add(type="AREA", location=(1.5, -3.5, 4.0))
-    key_light = bpy.context.object
-    key_light.data.energy = 650
-    key_light.data.shape = "DISK"
-    key_light.data.size = 4.0
-
+    # The asset contains only the rig and weighted mesh; the scene composer owns cameras and lights.
     bpy.ops.file.pack_all()
     bpy.ops.wm.save_as_mainfile(filepath=str(output_path))
     report = {
