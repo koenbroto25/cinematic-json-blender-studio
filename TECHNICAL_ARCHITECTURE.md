@@ -1,6 +1,6 @@
 # TECHNICAL_ARCHITECTURE.md
 # Cinematic JSON Blender Studio — Technical Architecture
-Updated: 2026-12-25
+Updated: 2026-12-26
 Repository: https://github.com/koenbroto25/cinematic-json-blender-studio
 
 
