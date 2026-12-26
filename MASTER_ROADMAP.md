@@ -1349,3 +1349,9 @@ Validated implementation SHA: `480c95a3f1643baedf75aced5d37579e46cb1b09`.
 - G0 and Blender Native workflow path filters now include the controlling documentation and `docs/**`, ensuring a docs-only acceptance checkpoint triggers fresh CI.
 
 Remaining release gates are still explicit: Windows OS sandbox backend is not implemented (agent execution remains fail-closed); live NVIDIA NIM inference needs protected owner credentials; physical Windows GPU/driver testing, human visual/animation/audio review, clean-machine install, licence decisions and owner acceptance require the target environment or owner. Linux host root is read-only but visible, so no host-read confidentiality claim is made. Product remains NOT RELEASE-ACCEPTED; no deployment/release is authorized.
+
+## Browser production pilot — implementation checkpoint 2026-12-26
+
+A first protected browser surface has been added on `main`: FastAPI accepts canonical Production JSON, applies schema + semantic validation and explicit human-approval checks, then hands the manifest to the existing durable `ProductionOrchestrator`. The browser can submit a render, poll job state and download a verified MP4 after success. Docker Compose provides a portable single-node packaging path with a persistent workspace volume.
+
+**This is a single-node pilot foundation, not hosted multi-user production.** The executor and queue are process-local; only one render may run at a time. Do not scale replicas or use ephemeral serverless storage. Remaining milestones before public production: durable distributed queue, account identity/tenant isolation, managed database and object storage, per-job worker isolation, renderer-version-pinned image, GPU scheduling/quotas, resumable asset uploads, live Nemotron server-side workflows, HTTPS/secret-manager deployment, and real cloud Blender end-to-end acceptance. No cloud provider or paid service has been selected or activated.

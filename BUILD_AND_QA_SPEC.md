@@ -1124,3 +1124,9 @@ Validated implementation SHA: `480c95a3f1643baedf75aced5d37579e46cb1b09`.
 - G0 and Blender Native workflow path filters now include the controlling documentation and `docs/**`, ensuring a docs-only acceptance checkpoint triggers fresh CI.
 
 Remaining release gates are still explicit: Windows OS sandbox backend is not implemented (agent execution remains fail-closed); live NVIDIA NIM inference needs protected owner credentials; physical Windows GPU/driver testing, human visual/animation/audio review, clean-machine install, licence decisions and owner acceptance require the target environment or owner. Linux host root is read-only but visible, so no host-read confidentiality claim is made. Product remains NOT RELEASE-ACCEPTED; no deployment/release is authorized.
+
+## Browser pilot CI and acceptance extension — 2026-12-26
+
+The G0 workflow now includes `web_api/**`, Docker packaging files and a dedicated Browser API contract test step. The API tests cover public health, bearer-token enforcement, schema rejection before queueing, human-approval rejection, request-size limits and invalid job identifiers. CI syntax-checks the API module. These tests do not claim that a real render was executed.
+
+Browser pilot acceptance must additionally verify: Docker image build on the selected host architecture; accepted Blender/FFmpeg/Inkscape versions; persistent volume behavior across restart; one known-good approved Production JSON rendered by the actual Blender worker to a non-empty MP4; exact SHA-256 agreement for the downloaded artifact; and separate human visual/audio review. Multi-user/public production is blocked until durable queueing, account ownership, tenant isolation, per-job sandboxing, object storage, quotas and HTTPS secret management are implemented and tested. A green API unit-test job is not cloud-render acceptance.
