@@ -1,0 +1,36 @@
+{
+  "asset_id": "starter-crate",
+  "version": "1.0.0",
+  "category": "prop",
+  "title": "Wooden Crate",
+  "creator": "Cinematic JSON Blender Studio project contributors",
+  "source_url": "https://github.com/koenbroto25/cinematic-json-blender-studio/blob/main/cinematic_studio/assets/starter_library/files/starter-crate/crate.obj",
+  "license": {
+    "status": "verified",
+    "identifier": "CC0-1.0",
+    "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "evidence_ref": "starter_library/LICENSE.md",
+    "attribution_text": "No attribution required; CC0 1.0."
+  },
+  "files": [
+    {
+      "filename": "crate.obj",
+      "format": "obj",
+      "size_bytes": 241,
+      "sha256": "fa25b486d89c9b87067c8909236b7558bf1da5152912bc13de9f108f5e793657"
+    }
+  ],
+  "blender_compatibility": {
+    "minimum_version": "3.0",
+    "maximum_version": null,
+    "tested_versions": []
+  },
+  "dependencies": [],
+  "tags": [
+    "starter",
+    "crate",
+    "prop",
+    "low-poly"
+  ],
+  "installed_status": "catalogued"
+}
