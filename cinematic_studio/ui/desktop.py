@@ -135,6 +135,7 @@ class StudioWindow:
         ttk.Button(asset_actions, text="Stage File", command=lambda: self.stage_control_asset(False)).pack(side="left", padx=2)
         ttk.Button(asset_actions, text="Stage Folder", command=lambda: self.stage_control_asset(True)).pack(side="left", padx=2)
         ttk.Button(asset_actions, text="Install Staged", command=self.install_control_asset).pack(side="left", padx=2)
+        ttk.Button(asset_actions, text="Install Starter Library", command=self.install_starter_library).pack(side="left", padx=2)
         ttk.Label(right, text="Mission Board").pack(anchor="w")
         self.cc_missions = ttk.Treeview(right, columns=("mission", "tasks", "updated"), show="headings", height=7)
         for column, heading, width in (("mission", "Mission", 190), ("tasks", "Tasks", 70), ("updated", "Updated", 230)):
@@ -427,6 +428,67 @@ class StudioWindow:
             self.cc_status.set(f"Asset {asset_id} installed at {result['relative_path']}")
         except Exception as exc:
             messagebox.showerror("Asset installation failed", str(exc))
+
+    def install_starter_library(self) -> None:
+        """Install the bundled original CC0 meshes without network downloads."""
+        if not self.project:
+            self.cc_status.set("Open a project before installing the starter library.")
+            return
+        starter_root = Path(__file__).resolve().parents[1] / "assets" / "starter_library"
+        metadata_paths = sorted((starter_root / "metadata").glob("*.json"))
+        if not metadata_paths:
+            messagebox.showerror("Starter library unavailable", "Bundled starter asset metadata is missing.")
+            return
+        if not messagebox.askyesno(
+            "Install original CC0 starter assets",
+            "Install the four bundled, original CC0 OBJ meshes (tree, crate, rock and house) into this project? "
+            "No network download is used. Each asset will be checksum-verified, staged and installed.",
+        ):
+            return
+        installed: list[str] = []
+        skipped: list[str] = []
+        try:
+            service = ControlCenterService(self.project.root, approval_verifier=self._verify_owner_approval)
+            existing = {
+                (item["asset_id"], item["version"]): item
+                for item in service.assets.search()
+            }
+            for metadata_path in metadata_paths:
+                metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+                asset_id, version = metadata["asset_id"], metadata["version"]
+                current = existing.get((asset_id, version))
+                if current and current.get("installed_status") == "installed":
+                    skipped.append(asset_id)
+                    continue
+                if not current:
+                    service.register_asset_metadata(metadata_path)
+                    current_status = "catalogued"
+                else:
+                    current_status = current.get("installed_status", "catalogued")
+                source_path = starter_root / "files" / asset_id
+                if current_status == "catalogued":
+                    approval = self._issue_owner_approval("asset.stage", f"{asset_id}:{version}")
+                    service.stage_asset(asset_id, version, source_path, approval=approval)
+                    current_status = "staged"
+                if current_status == "staged":
+                    approval = self._issue_owner_approval("asset.install", f"{asset_id}:{version}")
+                    service.install_staged_asset(asset_id, version, approval=approval)
+                    installed.append(asset_id)
+                elif current_status != "installed":
+                    raise ControlCenterError(
+                        f"Starter asset {asset_id} is in unsupported state {current_status!r}"
+                    )
+            self.refresh_control_center()
+            self.cc_status.set(
+                f"Starter library ready · installed {len(installed)} · already installed {len(skipped)}"
+            )
+        except Exception as exc:
+            self.refresh_control_center()
+            messagebox.showerror(
+                "Starter library installation incomplete",
+                f"Installed in this pass: {', '.join(installed) or 'none'}\n"
+                f"Already installed: {', '.join(skipped) or 'none'}\n\n{exc}",
+            )
 
     def _selected_patch_id(self) -> str | None:
         if not self.cc_patches.curselection():
