@@ -1697,3 +1697,37 @@ Cinematic JSON Blender Studio is a private, single-team production application, 
 - Record the owner's final release acceptance. Automated tests must not forge human or owner approval.
 
 This checkpoint is a verified engineering milestone, not a declaration of 100% product acceptance. No deployment or release was performed.
+
+---
+
+## 2026-12-26 — Browser Asset Scene Mapping Integration
+
+**Status: implemented on `main`; CI verification pending for the final integration commit.**
+
+The Asset Scene Composer is now reachable through the normal browser submission and durable worker path. Users no longer need to call `render_approved_production()` or `ProductionOrchestrator.run()` directly from Python to bind an installed project asset to a Blender shot.
+
+### User workflow
+
+1. Paste the human-approved Production JSON in the private browser workspace.
+2. Click **Muat shot & aset project**. The workspace reads Blender shot IDs from the Production JSON and lists installed, licence-checked assets from the matching local project catalog.
+3. Select a Blender shot and an installed asset, then click **Pasangkan aset ke shot**. The workspace creates a declarative Blender scene mapping with the shot frame range, project ID, output timebase/resolution, asset binding checksum, object transform, camera, and light defaults.
+4. Review or edit the generated JSON mapping, then submit the job. An empty mapping remains valid and preserves the existing procedural-render path.
+
+### Integration and safety
+
+- `GET /api/projects/{project_id}/assets` returns only installed assets also present in the project asset manifest. It exposes the manifest binding hash needed by the scene contract.
+- `POST /api/jobs` remains backward-compatible with raw Production JSON. The browser may submit an envelope containing `production` and `asset_scenes`; unknown envelope keys, non-object mappings, oversized mappings, unknown/non-Blender shot IDs, mismatched project IDs, and unresolved/unverified assets are rejected before queueing.
+- Valid mappings are stored as a per-job immutable sidecar at `asset-scenes/{job_id}.json`; they are not injected into the strict Production JSON schema.
+- The worker resolves the project asset root under `CINEMATIC_WORKSPACE/projects/{project_id}` and passes the sidecar into `ProductionOrchestrator`.
+- `ProductionOrchestrator` forwards `project_root` and `asset_scenes` into `render_approved_production()`, records the mapping SHA-256 and count in durable job state, and refuses resume if the mapping changed.
+- Queued cancellation removes the sidecar. Existing jobs without sidecars continue to render as before.
+- The renderer still enforces exact shot frame range, FPS, resolution, verified asset hashes/licences, PNG signature and complete frame coverage; it saves native `.blend` files and includes asset provenance in the render report.
+
+### Automated coverage added
+
+- Browser submission persists the mapping only after project/shot/asset validation.
+- Browser submission rejects a mapping for a non-Blender or unknown shot.
+- Legacy raw Production JSON submission remains compatible.
+- Orchestrator forwards mapping/project-root arguments and pins mapping identity across retry/resume.
+
+**Operational boundary:** project assets must already be installed and verified under `CINEMATIC_WORKSPACE/projects/{project_id}`. This integration does not download assets, bypass owner approval, enable hosted identity, or deploy the application. Blender execution remains local/private and requires the configured Blender Worker.
