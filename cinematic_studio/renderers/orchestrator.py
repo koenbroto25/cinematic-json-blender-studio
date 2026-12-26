@@ -119,6 +119,9 @@ class ProductionOrchestrator:
         target.parent.mkdir(parents=True, exist_ok=True)
         source_hash = _sha256(source)
         asset_scene_payload = asset_scenes or {}
+        if not isinstance(asset_scene_payload, dict):
+            raise OrchestrationError("Asset scene mappings must be an object keyed by Blender shot ID")
+        current_project_root = str(Path(project_root).resolve()) if project_root is not None else None
         try:
             asset_scene_bytes = json.dumps(asset_scene_payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
         except (TypeError, ValueError) as exc:
@@ -155,6 +158,8 @@ class ProductionOrchestrator:
                     raise OrchestrationError("Cannot resume: Production JSON changed since the original attempt")
                 if state.get("asset_scene_sha256") != asset_scene_hash:
                     raise OrchestrationError("Cannot resume: Asset scene mapping changed since the original attempt")
+                if state.get("asset_project_root") != current_project_root:
+                    raise OrchestrationError("Cannot resume: Asset project workspace changed since the original attempt")
                 if state.get("status") == "SUCCEEDED":
                     if not Path(state.get("output", "")).is_file():
                         raise OrchestrationError("Job says SUCCEEDED but its final output is missing")
@@ -179,7 +184,7 @@ class ProductionOrchestrator:
                     "output": str(target), "overwrite": bool(overwrite),
                     "asset_scene_sha256": asset_scene_hash,
                     "asset_scene_count": len(asset_scene_payload),
-                    "asset_project_root": str(Path(project_root).resolve()) if project_root is not None else None,
+                    "asset_project_root": current_project_root,
                     "attempt": 0, "attempts": [],
                 }
 
