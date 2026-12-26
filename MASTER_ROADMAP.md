@@ -1328,3 +1328,12 @@ This dated override supersedes the R1–R8 status bullets above where they confl
 - **R8:** CI and evidence artifacts are recorded, but the ledger cannot approve its own final release.
 
 **Latest shared implementation SHA:** `502801c3316d9ee163eaed2d21bca1b3bb6604dc`. G0 #439 and Blender Native #48 both passed on that SHA. Remaining owner acceptance gates: live Nemotron, OS-level process sandbox, target Windows workstation GPU/EEVEE, human visual/audio/animation review, and owner sign-off. No release/deployment is authorized.
+
+
+## Current finalization checkpoint — 2026-12-26
+
+Authoritative remote checkpoint: branch `main`, implementation SHA `e78fe81d4dabb55410ec062a015936fbd02873a7`; latest G0 [#51913894632](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51913894632) PASS 3/3 (Linux production contract, Windows contract, SVG/FFmpeg smoke). The corrected Linux Bubblewrap PID-namespace integration test is included in this passing run.
+
+Release is still **BLOCKED / NOT ACCEPTED**. Windows agent execution remains fail-closed because no verified Windows OS sandbox backend exists; CPU/memory quotas and full descendant adversarial coverage remain open. Live NVIDIA NIM inference, current-HEAD Blender Native rerun, target Windows GPU/driver verification, human visual/animation/audio review, clean-machine packaging, licence decisions and explicit owner acceptance are not evidenced. Earlier Blender Native evidence is run [#51909648590](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51909648590), PASS 2/2 on the earlier SHA `1df407dc5327f035ff66add04dce024ab248a832`; it must not be represented as a current-HEAD run.
+
+No deployment, release, publishing, pilot, branch creation or new feature scope is authorized. This checkpoint supersedes older status statements where they conflict; historical evidence remains historical.
