@@ -94,7 +94,9 @@ def create_app(*, workspace: Path | None = None, username: str | None = None, pa
             project_root.relative_to(projects_root)
             catalog = AssetCatalog(project_root, project_id)
             catalog_items = catalog.search()
-            manifest = json.loads(catalog.manifest_path.read_text(encoding="utf-8")) if catalog.manifest_path.is_file() else {"assets": []}
+            manifest = json.loads(catalog.manifest_path.read_text(encoding="utf-8")) if catalog.manifest_path.is_file() else {"project_id": project_id, "assets": []}
+            if not isinstance(manifest, dict) or manifest.get("project_id") != project_id:
+                raise ValueError("Project asset manifest belongs to a different project")
         except Exception as exc:
             raise HTTPException(status_code=422, detail=f"Project asset catalog is unavailable: {exc}") from None
         installed = {
