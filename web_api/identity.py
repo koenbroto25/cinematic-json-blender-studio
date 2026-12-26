@@ -72,5 +72,6 @@ class IdentityStore:
     def authorize_project(self,principal,project_id):
         p=self.get_project(project_id)
         return bool(p and not p["archived"] and (principal["role"]=="admin" or p["owner_id"]==principal["principal_id"]))
-    def authorize_job(self,principal,job):
-        return bool(job and (principal["role"]=="admin" or job.get("owner_id")==principal["principal_id"]))
+    def authorize_job(self,principal,job,project_id=None):
+        if principal["role"]=="admin": return bool(job)
+        return bool(job and project_id and job.get("owner_id")==principal["principal_id"] and job.get("project_id")==project_id)
