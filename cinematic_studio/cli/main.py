@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 
 from jsonschema import Draft202012Validator
@@ -20,6 +21,7 @@ sys.path.insert(0, str(REPO_ROOT))
 from cinematic_studio.core.project import create_project, open_project  # noqa: E402
 from cinematic_studio.core.schema import ProductionContract  # noqa: E402
 from cinematic_studio.ai.prompts import PromptComposer, ResponseImporter  # noqa: E402
+from cinematic_studio.ai.nemotron import NemotronConfig, NemotronError, NemotronProvider  # noqa: E402
 from cinematic_studio.ai.workflow import AgentRunStore  # noqa: E402
 from cinematic_studio.ai.task_validation import TaskOutputValidator  # noqa: E402
 from cinematic_studio.audio.narration import NarrationRequest, PiperNarrator  # noqa: E402
@@ -614,6 +616,37 @@ def cmd_acceptance_report(args: argparse.Namespace) -> int:
     return 0 if report["status"] == "OWNER_ACCEPTED_NOT_RELEASED" else 1
 
 
+def cmd_nemotron_probe(args: argparse.Namespace) -> int:
+    """Probe the configured NVIDIA NIM model without uploading project context."""
+    try:
+        endpoint = args.endpoint or os.environ.get("NVIDIA_NIM_ENDPOINT", "")
+        model_id = args.model or os.environ.get("NVIDIA_NIM_MODEL_ID", "")
+        config = NemotronConfig(
+            endpoint_url=endpoint, model_id=model_id,
+            credential_ref=args.credential_ref,
+            allow_external_context=False,
+        )
+        provider = NemotronProvider(config)
+        model = provider.probe()
+        capabilities = provider.probe_capabilities() if model["available"] else {
+            "provider_id": "nvidia_nim", "model_id": model_id, "available": False,
+            "structured_output": False, "tool_calling": False, "vision": False,
+        }
+        report = {"status": "available" if capabilities["available"] else "model_unavailable",
+                  "model": model, "capabilities": capabilities,
+                  "project_context_uploaded": False}
+        output = json.dumps(report, ensure_ascii=False, indent=2)
+        print(output)
+        if args.output:
+            Path(args.output).expanduser().write_text(output + "\\n", encoding="utf-8")
+        return 0 if capabilities["available"] and capabilities.get("structured_output") else 1
+    except (NemotronError, ValueError, OSError) as exc:
+        report = {"status": "failed", "error": getattr(exc, "code", "configuration_or_io_error"),
+                  "message": str(exc), "project_context_uploaded": False}
+        print(json.dumps(report, ensure_ascii=False, indent=2), file=sys.stderr)
+        return 1
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         prog="cinematic-studio",
@@ -834,6 +867,14 @@ def main() -> None:
     p.add_argument("--inkscape", default=None)
     p.add_argument("--output", required=True)
     p.set_defaults(func=cmd_style_preview)
+
+    # Explicit, bounded live NVIDIA NIM capability probe
+    p = sub.add_parser("nemotron-probe", help="Probe the configured NVIDIA NIM model and supported capabilities")
+    p.add_argument("--endpoint", default=None, help="Optional HTTPS NIM base URL; defaults to NVIDIA_NIM_ENDPOINT")
+    p.add_argument("--model", default=None, help="Optional model ID; defaults to NVIDIA_NIM_MODEL_ID")
+    p.add_argument("--credential-ref", default="env:NVIDIA_NIM_API_KEY")
+    p.add_argument("--output", default=None, help="Optional path for a secret-free probe report")
+    p.set_defaults(func=cmd_nemotron_probe)
 
     # render-blender
     p = sub.add_parser("render-blender", help="Render with Blender")
