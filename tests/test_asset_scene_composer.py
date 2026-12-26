@@ -67,6 +67,8 @@ class AssetSceneComposerTests(unittest.TestCase):
         self.assertIn("bpy.ops.render.render(animation=True)", script)
         self.assertIn("bpy.ops.wm.save_as_mainfile(filepath=blend_path)", script)
         self.assertIn('blend_path = os.path.join(__OUTPUT_DIR__, "scene.blend")', script)
+        self.assertIn("available_engines = {item.identifier", script)
+        self.assertIn('"BLENDER_EEVEE_NEXT": "BLENDER_EEVEE"', script)
         self.assertIn("CFG = json.loads(base64.b64decode", script)
         self.assertNotIn("eval(", script)
         self.assertNotIn("exec(", script)
