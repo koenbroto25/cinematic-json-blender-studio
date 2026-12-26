@@ -9,9 +9,7 @@ from unittest.mock import patch
 from cinematic_studio.renderers.blender_worker import BlenderError, BlenderJob, BlenderWorker
 
 
-PNG = b"\x89PNG\r
-\x1a
-" + b"frame"
+PNG = b"\x89PNG\r\n\x1a\n" + b"frame"
 
 
 class BlenderWorkerOutputTests(unittest.TestCase):
@@ -20,12 +18,11 @@ class BlenderWorkerOutputTests(unittest.TestCase):
         instance._verified = True
         return instance
 
-
     def test_job_path_and_engine_substitutions_are_valid_python_literals(self):
         hostile_path = 'C:/Studio/output"; __import__("os").system("not-run") #'
         job = BlenderJob(engine='BLENDER_EEVEE"; print("not-run") #')
         script = BlenderWorker._inject_job_values(
-            'OUTPUT = __OUTPUT_DIR__\nENGINE = __ENGINE__\nSTART = __FRAME_START__',
+            "OUTPUT = __OUTPUT_DIR__\nENGINE = __ENGINE__\nSTART = __FRAME_START__",
             job, hostile_path,
         )
         parsed = ast.parse(script)
@@ -45,13 +42,16 @@ class BlenderWorkerOutputTests(unittest.TestCase):
     def test_verifies_exact_frame_count_and_png_signatures(self):
         with tempfile.TemporaryDirectory() as td:
             output = Path(td)
+
             def fake_run(command, capture_output, text, timeout):
                 for n in range(2):
                     (output / f"frame_{n:04d}.png").write_bytes(PNG)
+
                 class Result:
                     returncode = 0
                     stderr = ""
                 return Result()
+
             with patch("cinematic_studio.renderers.blender_worker.subprocess.run", side_effect=fake_run):
                 result = self.worker(retries=0).render(
                     BlenderJob(frame_start=0, frame_end=1), "print('trusted')", output
@@ -63,20 +63,24 @@ class BlenderWorkerOutputTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             output = Path(td)
             calls = {"count": 0}
+
             def fake_run(command, capture_output, text, timeout):
                 calls["count"] += 1
                 if calls["count"] == 1:
                     (output / "frame_0000.png").write_bytes(PNG)
+
                     class Failed:
                         returncode = 1
                         stderr = "transient"
                     return Failed()
                 for n in range(2):
                     (output / f"frame_{n:04d}.png").write_bytes(PNG)
+
                 class Success:
                     returncode = 0
                     stderr = ""
                 return Success()
+
             with patch("cinematic_studio.renderers.blender_worker.subprocess.run", side_effect=fake_run):
                 result = self.worker(retries=1).render(
                     BlenderJob(frame_start=0, frame_end=1), "print('trusted')", output
