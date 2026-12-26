@@ -223,8 +223,16 @@ class MissionOrchestrator:
                 max_output_tokens=envelope["resource_budget"]["max_output_tokens"],
                 approved_external_context=external_context_approved,
             )
+            if envelope["output_contract"].get("schema_id") != "proposal.v1":
+                raise MissionError("Unsupported task output contract")
+            validation = self.contracts.validate_agent_proposal(response.get("json"))
+            if not validation["valid"]:
+                self.runs.transition(run_id, "failed", actor_id="studio-orchestrator",
+                                     note="Nemotron proposal failed the local output contract.")
+                return {"task_id": task_id, "run_id": run_id, "state": "failed",
+                        "error": "invalid_proposal"}
             self.runs.transition(run_id, "waiting_approval", actor_id=envelope["assigned_agent_id"],
-                                 note="Model proposal recorded; awaiting independent validation and owner review.")
+                                 note="Validated model proposal recorded; awaiting independent owner review.")
             return {"task_id": task_id, "run_id": run_id, "state": "review",
                     "output": response["json"], "usage": response["usage"],
                     "provider_id": response["provider_id"], "model_id": response["model_id"]}
