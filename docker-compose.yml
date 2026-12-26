@@ -13,5 +13,19 @@ services:
       - cinematic-workspace:/var/lib/cinematic-studio
     restart: unless-stopped
     init: true
+    depends_on:
+      - render-worker
+  render-worker:
+    build: .
+    command: ["python", "-m", "web_api.worker"]
+    environment:
+      CINEMATIC_WORKSPACE: /var/lib/cinematic-studio
+      NVIDIA_NIM_ENDPOINT: ${NVIDIA_NIM_ENDPOINT:-}
+      NVIDIA_NIM_MODEL_ID: ${NVIDIA_NIM_MODEL_ID:-}
+      NVIDIA_NIM_API_KEY: ${NVIDIA_NIM_API_KEY:-}
+    volumes:
+      - cinematic-workspace:/var/lib/cinematic-studio
+    restart: unless-stopped
+    init: true
 volumes:
   cinematic-workspace:

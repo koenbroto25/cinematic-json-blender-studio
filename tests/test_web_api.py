@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
-from concurrent.futures import Future
 from unittest.mock import patch
 from pathlib import Path
 from fastapi.testclient import TestClient
@@ -19,7 +18,6 @@ class WebApiTests(unittest.TestCase):
         self.headers = {"Authorization": "Bearer test-token-that-is-at-least-32-characters"}
 
     def tearDown(self):
-        self.app.state.executor.shutdown(wait=False, cancel_futures=True)
         self.temp.cleanup()
 
     def test_health_is_public(self):
@@ -46,9 +44,7 @@ class WebApiTests(unittest.TestCase):
     def test_approved_manifest_is_accepted_and_persisted_before_dispatch(self):
         fixture = Path(__file__).parent / "fixtures" / "production-valid-minimal.json"
         manifest = json.loads(fixture.read_text(encoding="utf-8"))
-        future = Future()
-        future.set_result(None)
-        with patch("web_api.app.compile_production"), patch.object(self.app.state.executor, "submit", return_value=future):
+        with patch("web_api.app.compile_production"):
             response = self.client.post("/api/jobs", headers=self.headers, json=manifest)
         self.assertEqual(202, response.status_code)
         job_id = response.json()["job_id"]
@@ -57,6 +53,7 @@ class WebApiTests(unittest.TestCase):
         self.assertEqual(manifest, json.loads(saved.read_text(encoding="utf-8")))
         status = self.client.get(f"/api/jobs/{job_id}", headers=self.headers)
         self.assertEqual("QUEUED", status.json()["status"])
+        self.assertEqual("QUEUED", self.app.state.job_store.get(job_id)["status"])
 
     def test_workspace_write_failure_releases_render_slot(self):
         fixture = Path(__file__).parent / "fixtures" / "production-valid-minimal.json"
@@ -64,8 +61,6 @@ class WebApiTests(unittest.TestCase):
         with patch("web_api.app.compile_production"), patch.object(Path, "write_text", side_effect=OSError("disk full")):
             response = self.client.post("/api/jobs", headers=self.headers, json=manifest)
         self.assertEqual(503, response.status_code)
-        self.assertTrue(self.app.state.render_slot.acquire(blocking=False))
-        self.app.state.render_slot.release()
 
     def test_manifest_body_limit_is_enforced(self):
         response = self.client.post("/api/jobs", headers=self.headers, content=b" " * (2 * 1024 * 1024 + 1))

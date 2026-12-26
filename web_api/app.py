@@ -6,8 +6,6 @@ import os
 import shutil
 import subprocess
 import uuid
-from concurrent.futures import ThreadPoolExecutor
-from threading import BoundedSemaphore
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +15,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from cinematic_studio.core.schema import ProductionContract
 from cinematic_studio.renderers.compiler import compile_production
 from cinematic_studio.renderers.orchestrator import ProductionOrchestrator
+from web_api.job_store import JobStore
 
 MAX_MANIFEST_BYTES = 2 * 1024 * 1024
 
@@ -26,8 +25,7 @@ def create_app(*, workspace: Path | None = None, api_token: str | None = None) -
     token = api_token if api_token is not None else os.getenv("CINEMATIC_API_TOKEN", "")
     app = FastAPI(title="Cinematic Studio Production API", version="0.1.0", docs_url=None, redoc_url=None)
     app.state.workspace = root
-    app.state.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="blender-render")
-    app.state.render_slot = BoundedSemaphore(1)
+    app.state.job_store = JobStore(root)
 
     def require_auth(authorization: str | None) -> None:
         if not token or len(token) < 32:
@@ -35,9 +33,6 @@ def create_app(*, workspace: Path | None = None, api_token: str | None = None) -
         supplied = authorization.removeprefix("Bearer ") if authorization else ""
         if not authorization or not authorization.startswith("Bearer ") or not hmac.compare_digest(supplied, token):
             raise HTTPException(status_code=401, detail="Bearer token required")
-
-    def run_job(job_id: str, source: Path, output: Path) -> None:
-        ProductionOrchestrator(root).run(source, output, job_id=job_id)
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -90,8 +85,6 @@ def create_app(*, workspace: Path | None = None, api_token: str | None = None) -
         except Exception as exc:
             raise HTTPException(status_code=422, detail=f"Production compilation rejected the manifest: {exc}") from None
 
-        if not app.state.render_slot.acquire(blocking=False):
-            raise HTTPException(status_code=429, detail="Render worker is busy; wait for the current job to finish")
         job_id = str(uuid.uuid4())
         incoming = root / "incoming"
         outputs = root / "outputs"
@@ -101,10 +94,11 @@ def create_app(*, workspace: Path | None = None, api_token: str | None = None) -
             incoming.mkdir(parents=True, exist_ok=True)
             outputs.mkdir(parents=True, exist_ok=True)
             source.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-            future = app.state.executor.submit(run_job, job_id, source, output)
-            future.add_done_callback(lambda _future: app.state.render_slot.release())
+            app.state.job_store.enqueue(job_id, source, output, max_pending=8)
+        except OverflowError:
+            source.unlink(missing_ok=True)
+            raise HTTPException(status_code=429, detail="Render queue is full; retry after a job completes") from None
         except Exception:
-            app.state.render_slot.release()
             source.unlink(missing_ok=True)
             raise HTTPException(status_code=503, detail="Render worker could not accept the job") from None
         return {"job_id": job_id, "status": "QUEUED", "status_url": f"/api/jobs/{job_id}"}
@@ -116,11 +110,14 @@ def create_app(*, workspace: Path | None = None, api_token: str | None = None) -
             uuid.UUID(job_id)
         except ValueError:
             raise HTTPException(status_code=404, detail="Job not found") from None
+        queued = app.state.job_store.get(job_id)
+        if queued is None:
+            raise HTTPException(status_code=404, detail="Job not found")
+        if queued["status"] in ("QUEUED", "RUNNING"):
+            return {"job_id": job_id, "status": queued["status"], "attempts": queued["attempts"]}
         state_path = root / "jobs" / job_id / "job.json"
         if not state_path.is_file():
-            if (root / "incoming" / f"{job_id}.json").is_file():
-                return {"job_id": job_id, "status": "QUEUED"}
-            raise HTTPException(status_code=404, detail="Job not found")
+            return {"job_id": job_id, "status": queued["status"], "error": queued["error"], "attempts": queued["attempts"]}
         try:
             state = ProductionOrchestrator(root).inspect(job_id)
         except Exception:

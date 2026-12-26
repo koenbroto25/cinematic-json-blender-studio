@@ -1,0 +1,55 @@
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from web_api.job_store import JobStore
+
+
+class JobStoreTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.store = JobStore(self.root)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def enqueue(self, job_id="job-1"):
+        self.store.enqueue(job_id, self.root / f"{job_id}.json", self.root / f"{job_id}.mp4")
+
+    def test_queue_is_persistent_across_store_instances(self):
+        self.enqueue()
+        reopened = JobStore(self.root)
+        self.assertEqual("QUEUED", reopened.get("job-1")["status"])
+
+    def test_claim_is_atomic_and_increments_attempt(self):
+        self.enqueue()
+        claimed = self.store.claim_next()
+        self.assertEqual("RUNNING", claimed["status"])
+        self.assertEqual(1, claimed["attempts"])
+        self.assertIsNone(self.store.claim_next())
+
+    def test_worker_restart_recovers_running_job(self):
+        self.enqueue()
+        self.store.claim_next()
+        self.assertEqual(1, self.store.recover_running())
+        self.assertEqual("QUEUED", self.store.get("job-1")["status"])
+
+    def test_completion_is_terminal_and_persisted(self):
+        self.enqueue()
+        self.store.claim_next()
+        self.store.finish("job-1", succeeded=False, error="test failure")
+        row = JobStore(self.root).get("job-1")
+        self.assertEqual("FAILED", row["status"])
+        self.assertEqual("test failure", row["error"])
+
+    def test_queue_limit_is_enforced(self):
+        self.enqueue()
+        with self.assertRaises(OverflowError):
+            self.store.enqueue("job-2", self.root / "2.json", self.root / "2.mp4", max_pending=1)
+
+
+if __name__ == "__main__":
+    unittest.main()
