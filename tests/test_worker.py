@@ -52,5 +52,27 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual("FAILED", self.store.get(job["job_id"])["status"])
 
 
+    def test_heartbeat_keeps_active_worker_lease_from_recovery(self):
+        job = self.make_running()
+        worker_id = job["worker_id"]
+        self.assertTrue(self.store.heartbeat(job["job_id"], worker_id))
+        self.assertEqual(0, self.store.recover_running())
+        self.assertEqual("RUNNING", self.store.get(job["job_id"])["status"])
+
+    def test_stale_worker_lease_is_recovered(self):
+        import sqlite3
+        job = self.make_running()
+        with sqlite3.connect(self.store.db_path) as db:
+            db.execute("UPDATE render_jobs SET heartbeat_at=? WHERE job_id=?", (0, job["job_id"]))
+        self.assertEqual(1, self.store.recover_running())
+        recovered = self.store.get(job["job_id"])
+        self.assertEqual("QUEUED", recovered["status"])
+        self.assertIsNone(recovered["worker_id"])
+
+    def test_worker_cannot_heartbeat_another_workers_job(self):
+        job = self.make_running()
+        self.assertFalse(self.store.heartbeat(job["job_id"], "different-worker"))
+
+
 if __name__ == "__main__":
     unittest.main()
