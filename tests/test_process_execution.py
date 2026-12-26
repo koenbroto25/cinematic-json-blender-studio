@@ -29,7 +29,7 @@ class BoundedProcessTests(unittest.TestCase):
                 run_bounded(["renderer"], timeout=2)
 
         killpg.assert_called_once_with(4321, signal.SIGKILL)
-        process.communicate.assert_called_with()
+        self.assertEqual(5, process.communicate.call_args.kwargs['timeout'])
         self.assertEqual("partial stdout", caught.exception.output)
         self.assertEqual("partial stderr", caught.exception.stderr)
         self.assertFalse(popen.call_args.kwargs["shell"])
@@ -97,7 +97,7 @@ class BoundedProcessTests(unittest.TestCase):
 
         killpg.assert_called_once_with(4322, signal.SIGKILL)
         process.kill.assert_called_once_with()
-        process.communicate.assert_called_with()
+        self.assertEqual(5, process.communicate.call_args.kwargs['timeout'])
 
     @patch("cinematic_studio.core.process.subprocess.run", side_effect=subprocess.TimeoutExpired(["taskkill"], 10))
     @patch("cinematic_studio.core.process.subprocess.Popen")
@@ -118,7 +118,7 @@ class BoundedProcessTests(unittest.TestCase):
 
         taskkill.assert_called_once()
         process.kill.assert_called_once_with()
-        process.communicate.assert_called_with()
+        self.assertEqual(5, process.communicate.call_args.kwargs['timeout'])
 
     @patch("cinematic_studio.core.process.subprocess.Popen")
     def test_timeout_pipe_drain_is_bounded_when_descendant_holds_pipe(self, popen):
