@@ -21,6 +21,7 @@ from typing import Any, Callable
 
 from cinematic_studio.ai.agent_contracts import AgentContractValidator
 from cinematic_studio.ai.run_state import WorkspaceFileLockManager, WorkspaceLockConflict
+from cinematic_studio.core.process import run_bounded
 
 
 class ToolGatewayError(RuntimeError):
@@ -229,9 +230,10 @@ class ToolGateway:
             "PYTHONSAFEPATH": "1",
         })
         try:
-            result = subprocess.run(command, cwd=self.root, env=env, shell=False,
-                                    capture_output=True, text=True, timeout=self.timeout_seconds,
-                                    check=False)
+            result = run_bounded(
+                command, cwd=self.root, env=env, capture_output=True,
+                text=True, timeout=self.timeout_seconds,
+            )
         except subprocess.TimeoutExpired as exc:
             stdout = (exc.stdout or b"").decode("utf-8", "replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
             return {"status": "timeout", "returncode": None,
