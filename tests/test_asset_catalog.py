@@ -70,6 +70,33 @@ class AssetCatalogTests(unittest.TestCase):
             self.catalog.stage_install("tree-01", "1.0.0", self.source,
                                        owner_approved=True, approval_id="grant")
 
+
+    def test_asset_install_rolls_back_directory_when_manifest_commit_fails(self):
+        self.catalog.stage_install("tree-01", "1.0.0", self.source,
+                                   owner_approved=True, approval_id="stage-grant")
+        original_update = self.catalog._update_status
+        def fail_status(*args, **kwargs):
+            raise OSError("simulated catalog write failure")
+        self.catalog._update_status = fail_status
+        with self.assertRaises(OSError):
+            self.catalog.install_staged("tree-01", "1.0.0",
+                                        owner_approved=True, approval_id="install-grant")
+        self.catalog._update_status = original_update
+        self.assertTrue((self.catalog.staging_dir / "tree-01-1.0.0" / "tree.glb").is_file())
+        self.assertFalse((self.catalog.library_dir / "tree-01" / "1.0.0").exists())
+        self.assertFalse(self.catalog.manifest_path.exists())
+        self.assertEqual("staged", self.catalog._get("tree-01", "1.0.0")["installed_status"])
+
+    def test_asset_source_symlink_is_rejected_before_resolution(self):
+        link = self.root / "source-link"
+        try:
+            link.symlink_to(self.source, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlink creation is not available on this runner")
+        with self.assertRaises(AssetCatalogError):
+            self.catalog.stage_install("tree-01", "1.0.0", link,
+                                       owner_approved=True, approval_id="stage-grant")
+
     def test_zip_slip_entry_is_rejected(self):
         archive = self.root / "bad.zip"
         with zipfile.ZipFile(archive, "w") as bundle:
