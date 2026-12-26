@@ -173,7 +173,7 @@ class ToolGatewayTests(unittest.TestCase):
         self.assertEqual("timeout", result["status"])
         self.assertEqual(self.gateway.timeout_seconds, run.call_args.kwargs["timeout"])
         self.assertFalse(run.call_args.kwargs.get("shell", False))
-        self.assertEqual(self.root, run.call_args.kwargs["cwd"])
+        self.assertEqual(self.root.resolve(), Path(run.call_args.kwargs["cwd"]).resolve())
 
     def test_test_runner_uses_only_registered_profile(self):
         self.gateway._run_tests = lambda profile: {"status": "passed", "returncode": 0, "command_profile": profile}
