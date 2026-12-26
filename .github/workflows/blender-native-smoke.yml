@@ -37,6 +37,7 @@ jobs:
           BLENDER_PATH: blender
           BLENDER_SMOKE_ARTIFACT_DIR: build/blender-native-smoke
         run: |
+          set -o pipefail
           mkdir -p build/blender-native-smoke
           python tests/feasibility/blender_native_smoke.py | tee build/blender-native-smoke/report.json
       - name: Upload Blender smoke evidence
