@@ -95,8 +95,6 @@ def create_app(*, workspace: Path | None = None, api_token: str | None = None) -
         job_id = str(uuid.uuid4())
         incoming = root / "incoming"
         outputs = root / "outputs"
-        incoming.mkdir(parents=True, exist_ok=True)
-        outputs.mkdir(parents=True, exist_ok=True)
         source = incoming / f"{job_id}.json"
         output = outputs / f"{job_id}.mp4"
         try:
