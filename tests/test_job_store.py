@@ -67,9 +67,11 @@ class JobStoreTests(unittest.TestCase):
 
     def test_legacy_queue_schema_migrates_for_cancellation(self):
         import sqlite3
-        db_path = self.root / "control" / "jobs.sqlite3"
+        legacy_root = self.root / "legacy"
+        db_path = legacy_root / "control" / "jobs.sqlite3"
         db_path.parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(db_path) as db:
+        db = sqlite3.connect(db_path)
+        try:
             db.execute("""
                 CREATE TABLE render_jobs (
                     job_id TEXT PRIMARY KEY, manifest_path TEXT NOT NULL, output_path TEXT NOT NULL,
@@ -78,7 +80,10 @@ class JobStoreTests(unittest.TestCase):
                 )
             """)
             db.execute("INSERT INTO render_jobs VALUES('legacy', 'in.json', 'out.mp4', 'QUEUED', 0, NULL, 1, 1)")
-        migrated = JobStore(self.root)
+            db.commit()
+        finally:
+            db.close()
+        migrated = JobStore(legacy_root)
         self.assertEqual("CANCELLED", migrated.cancel_queued("legacy"))
 
     def test_queue_limit_is_enforced(self):
