@@ -148,7 +148,7 @@ def create_app(*, workspace: Path | None = None, api_token: str | None = None) -
     @app.get("/api/jobs")
     def list_jobs(authorization: str | None = Header(default=None), limit: int = 20, x_project_id: str | None = Header(default=None)) -> dict[str, Any]:
         principal = require_auth(authorization)
-        if x_project_id and not app.state.identity_store.authorize_project(principal, x_project_id): raise HTTPException(status_code=404, detail="Project not found")
+        if (principal["role"] != "admin" and not x_project_id) or (x_project_id and not app.state.identity_store.authorize_project(principal, x_project_id)): raise HTTPException(status_code=404, detail="Project not found")
         return {"jobs": app.state.job_store.list_recent(limit=limit, owner_id=principal["principal_id"], project_id=x_project_id, admin=principal["role"] == "admin")}
 
     @app.post("/api/jobs/{job_id}/cancel")
