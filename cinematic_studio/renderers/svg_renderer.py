@@ -16,6 +16,7 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from threading import Event
 
 from PIL import Image
 
@@ -71,6 +72,8 @@ class SVGRenderer:
         self,
         frames: list[SVGFrame],
         output_dir: Path,
+        *,
+        cancel_event: Event | None = None,
     ) -> dict[str, Any]:
         """Render a sequence of SVG frames to numbered RGBA PNG files."""
         output_dir = Path(output_dir)
@@ -95,6 +98,7 @@ class SVGRenderer:
                         f"--export-height={frame.height}",
                     ],
                     capture_output=True, text=True, timeout=120,
+                    **({"cancel_event": cancel_event} if cancel_event is not None else {}),
                 )
             except subprocess.TimeoutExpired as exc:
                 raise SVGError(

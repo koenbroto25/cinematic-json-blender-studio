@@ -82,6 +82,7 @@ def render_approved_svg_production(
     *,
     renderer: SVGRenderer | None = None,
     pipeline: FFmpegPipeline | None = None,
+    cancel_event: Event | None = None,
 ) -> dict[str, Any]:
     """Compile, render SVG frames, encode MP4, and write provenance manifest."""
     plan = compile_production(production, require_approval=True)
@@ -90,7 +91,7 @@ def render_approved_svg_production(
     pipeline = pipeline or FFmpegPipeline()
     frames_dir = Path(frames_dir)
     frames_dir.mkdir(parents=True, exist_ok=True)
-    render_result = renderer.render_sequence(frames, frames_dir)
+    render_result = renderer.render_sequence(frames, frames_dir, **({"cancel_event": cancel_event} if cancel_event is not None else {}))
     spec = ExportSpec(
         width=int(plan.output["width"]), height=int(plan.output["height"]),
         fps_num=int(plan.output["fps_num"]), fps_den=int(plan.output["fps_den"]),
@@ -99,6 +100,7 @@ def render_approved_svg_production(
     video_result = pipeline.encode_sequence(
         str(frames_dir / "frame_%04d.png"), Path(output_video), spec,
         start_frame=int(plan.output["frame_start"]),
+        **({"cancel_event": cancel_event} if cancel_event is not None else {}),
     )
     report = {
         "status": "success",
@@ -207,8 +209,8 @@ def render_approved_production(
         directory.mkdir(parents=True, exist_ok=True)
     svg_renderer = svg_renderer or SVGRenderer()
     pipeline = pipeline or FFmpegPipeline()
-    svg_base_result = svg_renderer.render_sequence(base_frames, base_dir)
-    svg_overlay_result = svg_renderer.render_sequence(overlay_frames, overlay_dir)
+    svg_base_result = svg_renderer.render_sequence(base_frames, base_dir, **({"cancel_event": cancel_event} if cancel_event is not None else {}))
+    svg_overlay_result = svg_renderer.render_sequence(overlay_frames, overlay_dir, **({"cancel_event": cancel_event} if cancel_event is not None else {}))
     blender_result = render_blender_shots(plan, blender_dir, worker=blender_worker, **({"cancel_event": cancel_event} if cancel_event is not None else {}))
     transparent = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     for frame_no in range(first, last + 1):
@@ -228,6 +230,7 @@ def render_approved_production(
         str(overlay_dir / "frame_%04d.png"),
         intermediate_video, spec,
         start_frame=first, frame_count=last - first + 1,
+        **({"cancel_event": cancel_event} if cancel_event is not None else {}),
     )
     audio_result = {"status": "not_requested"}
     if production.get("audio") is not None:

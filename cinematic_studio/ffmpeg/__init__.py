@@ -16,6 +16,7 @@ from pathlib import Path
 
 from cinematic_studio.core.process import run_bounded
 from typing import Any
+from threading import Event
 
 
 class FFmpegError(Exception):
@@ -113,6 +114,7 @@ class FFmpegPipeline:
 
     def encode_sequence(
         self, input_pattern: str, output_path: Path, spec: ExportSpec, start_frame: int = 0,
+        *, cancel_event: Event | None = None,
     ) -> dict[str, Any]:
         """Encode a numbered PNG sequence to MP4 and verify the output exists."""
         if spec.width < 16 or spec.height < 16 or spec.fps_num < 1 or spec.fps_den < 1:
@@ -130,7 +132,7 @@ class FFmpegPipeline:
         if spec.faststart:
             cmd += ["-movflags", "+faststart"]
         cmd.append(str(output_path))
-        result = run_bounded(cmd, capture_output=True, text=True, timeout=7200)
+        result = run_bounded(cmd, capture_output=True, text=True, timeout=7200, **({"cancel_event": cancel_event} if cancel_event is not None else {}))
         if result.returncode != 0:
             raise FFmpegError(f"FFmpeg encode failed: {result.stderr}")
         if not output_path.is_file() or output_path.stat().st_size == 0:
@@ -149,6 +151,7 @@ class FFmpegPipeline:
         spec: ExportSpec,
         start_frame: int,
         frame_count: int,
+        *, cancel_event: Event | None = None,
     ) -> dict[str, Any]:
         """Composite transparent SVG base, Blender RGBA and SVG overlay sequences."""
         if frame_count < 1 or start_frame < 0:
@@ -170,7 +173,7 @@ class FFmpegPipeline:
         if spec.faststart:
             command += ["-movflags", "+faststart"]
         command.append(str(output_path))
-        result = run_bounded(command, capture_output=True, text=True, timeout=7200)
+        result = run_bounded(command, capture_output=True, text=True, timeout=7200, **({"cancel_event": cancel_event} if cancel_event is not None else {}))
         if result.returncode != 0:
             raise FFmpegError(f"FFmpeg layered composition failed: {result.stderr}")
         if not output_path.is_file() or output_path.stat().st_size == 0:
@@ -228,6 +231,7 @@ class FFmpegPipeline:
         video_path: Path,
         audio_path: Path,
         output_path: Path,
+        *, cancel_event: Event | None = None,
     ) -> dict[str, Any]:
         """Mux audio track into video."""
         video_path = Path(video_path)
@@ -247,7 +251,7 @@ class FFmpegPipeline:
             "-shortest",
             "-y", str(output_path),
         ]
-        result = run_bounded(cmd, capture_output=True, text=True, timeout=7200)
+        result = run_bounded(cmd, capture_output=True, text=True, timeout=7200, **({"cancel_event": cancel_event} if cancel_event is not None else {}))
         if result.returncode != 0:
             raise FFmpegError(f"FFmpeg audio mux failed: {result.stderr}")
         if not output_path.is_file() or output_path.stat().st_size == 0:
