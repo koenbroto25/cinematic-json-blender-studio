@@ -79,9 +79,11 @@ def execute_job(job_store: JobStore, job_workspace: Path, job: dict, worker_id: 
             asset_scenes = json.loads(asset_scene_path.read_text(encoding="utf-8"))
             if not isinstance(asset_scenes, dict):
                 raise ValueError("Persisted asset scene mapping must be a JSON object keyed by Blender shot ID")
-            projects_root = (job_workspace / "projects").resolve()
+            workspace_root = job_workspace.resolve()
+            projects_root = (workspace_root / "projects").resolve()
             project_root = (projects_root / project_id).resolve()
             try:
+                projects_root.relative_to(workspace_root)
                 project_root.relative_to(projects_root)
             except ValueError as exc:
                 raise ValueError("Asset project workspace escapes the configured projects directory") from exc
