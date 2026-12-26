@@ -4,6 +4,7 @@ import hmac
 import json
 import os
 import shutil
+import subprocess
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from threading import BoundedSemaphore
@@ -12,7 +13,6 @@ from typing import Any
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse
-from fastapi.staticfiles import StaticFiles
 
 from cinematic_studio.core.schema import ProductionContract
 from cinematic_studio.renderers.compiler import compile_production
@@ -43,15 +43,27 @@ def create_app(*, workspace: Path | None = None, api_token: str | None = None) -
     def health() -> dict[str, str]:
         return {"status": "ok", "service": "cinematic-studio-api"}
 
+    def probe_tool(env_name: str, default: str, version_args: list[str]) -> dict[str, Any]:
+        configured = os.getenv(env_name, default)
+        executable = shutil.which(configured) or (configured if Path(configured).is_file() else None)
+        if not executable:
+            return {"available": False, "version": None}
+        try:
+            result = subprocess.run([executable, *version_args], capture_output=True, text=True, timeout=5, check=False)
+            first_line = (result.stdout or result.stderr).strip().splitlines()
+            return {"available": result.returncode == 0, "version": first_line[0][:160] if first_line else None}
+        except (OSError, subprocess.TimeoutExpired):
+            return {"available": False, "version": None}
+
     @app.get("/api/capabilities")
     def capabilities(authorization: str | None = Header(default=None)) -> dict[str, Any]:
         require_auth(authorization)
         return {
-            "blender": shutil.which(os.getenv("BLENDER_PATH", "blender")) is not None or Path(os.getenv("BLENDER_PATH", "")).is_file(),
-            "ffmpeg": shutil.which(os.getenv("FFMPEG_PATH", "ffmpeg")) is not None or Path(os.getenv("FFMPEG_PATH", "")).is_file(),
-            "inkscape": shutil.which(os.getenv("INKSCAPE_PATH", "inkscape")) is not None or Path(os.getenv("INKSCAPE_PATH", "")).is_file(),
+            "blender": probe_tool("BLENDER_PATH", "blender", ["--version"]),
+            "ffmpeg": probe_tool("FFMPEG_PATH", "ffmpeg", ["-version"]),
+            "inkscape": probe_tool("INKSCAPE_PATH", "inkscape", ["--version"]),
             "execution_model": "single-node-single-render-worker",
-            "persistent_workspace": str(root),
+            "persistent_workspace_configured": bool(root),
         }
 
     @app.post("/api/jobs", status_code=202)
@@ -86,9 +98,11 @@ def create_app(*, workspace: Path | None = None, api_token: str | None = None) -
         incoming.mkdir(parents=True, exist_ok=True)
         outputs.mkdir(parents=True, exist_ok=True)
         source = incoming / f"{job_id}.json"
-        source.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         output = outputs / f"{job_id}.mp4"
         try:
+            incoming.mkdir(parents=True, exist_ok=True)
+            outputs.mkdir(parents=True, exist_ok=True)
+            source.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
             future = app.state.executor.submit(run_job, job_id, source, output)
             future.add_done_callback(lambda _future: app.state.render_slot.release())
         except Exception:

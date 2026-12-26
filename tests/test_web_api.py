@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from concurrent.futures import Future
+from unittest.mock import patch
 from pathlib import Path
 from fastapi.testclient import TestClient
 
@@ -40,6 +42,30 @@ class WebApiTests(unittest.TestCase):
         manifest["approval"]["facts_approved"] = False
         response = self.client.post("/api/jobs", headers=self.headers, json=manifest)
         self.assertEqual(409, response.status_code)
+
+    def test_approved_manifest_is_accepted_and_persisted_before_dispatch(self):
+        fixture = Path(__file__).parent / "fixtures" / "production-valid-minimal.json"
+        manifest = json.loads(fixture.read_text(encoding="utf-8"))
+        future = Future()
+        future.set_result(None)
+        with patch("web_api.app.compile_production"), patch.object(self.app.state.executor, "submit", return_value=future):
+            response = self.client.post("/api/jobs", headers=self.headers, json=manifest)
+        self.assertEqual(202, response.status_code)
+        job_id = response.json()["job_id"]
+        saved = Path(self.temp.name) / "incoming" / f"{job_id}.json"
+        self.assertTrue(saved.is_file())
+        self.assertEqual(manifest, json.loads(saved.read_text(encoding="utf-8")))
+        status = self.client.get(f"/api/jobs/{job_id}", headers=self.headers)
+        self.assertEqual("QUEUED", status.json()["status"])
+
+    def test_workspace_write_failure_releases_render_slot(self):
+        fixture = Path(__file__).parent / "fixtures" / "production-valid-minimal.json"
+        manifest = json.loads(fixture.read_text(encoding="utf-8"))
+        with patch("web_api.app.compile_production"), patch.object(Path, "write_text", side_effect=OSError("disk full")):
+            response = self.client.post("/api/jobs", headers=self.headers, json=manifest)
+        self.assertEqual(503, response.status_code)
+        self.assertTrue(self.app.state.render_slot.acquire(blocking=False))
+        self.app.state.render_slot.release()
 
     def test_manifest_body_limit_is_enforced(self):
         response = self.client.post("/api/jobs", headers=self.headers, content=b" " * (2 * 1024 * 1024 + 1))

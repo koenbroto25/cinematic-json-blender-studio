@@ -76,6 +76,18 @@ jobs:
       - name: Existing production regression suite
         run: python -m unittest tests/test_contract.py tests/test_ai_workforce.py tests/test_agent_contracts.py tests/test_agent_runtime_safety.py tests/test_production_standards.py tests/test_project_production_direction.py tests/test_task_output_validation.py tests/test_audio_narration.py tests/test_audio_mix.py tests/test_gemini_tts.py tests/test_audio_timeline.py tests/test_audio_environment.py tests/test_audio_loudness.py tests/style/test_profiles.py tests/test_render_approval_gate.py tests/test_security_hardening.py tests/test_ffmpeg_export.py tests/test_production_compiler.py tests/test_svg_security.py tests/test_project_lifecycle_hardening.py tests/test_production_runner.py tests/test_production_orchestrator.py tests/test_cli_entrypoint.py tests/test_blender_adapter.py tests/test_production_integration.py tests/test_blender_worker.py tests/test_install_metadata.py tests/test_ui_commands.py tests/test_renderer_tool_discovery.py -v
 
+  browser-container-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build browser production image
+        run: docker build --tag cinematic-studio-ci:${{ github.sha }} .
+      - name: Verify bundled renderer executables are present
+        run: |
+          docker run --rm cinematic-studio-ci:${{ github.sha }} blender --version
+          docker run --rm cinematic-studio-ci:${{ github.sha }} ffmpeg -version
+          docker run --rm cinematic-studio-ci:${{ github.sha }} inkscape --version
+
   svg-ffmpeg-smoke:
     runs-on: ubuntu-latest
     steps:
