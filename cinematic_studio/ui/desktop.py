@@ -1,16 +1,18 @@
 """Project-oriented local desktop UI over the durable CLI orchestrator.
 
-Human approval fields remain read-only: this UI never grants approval and never
-executes AI-provided code. Long-running renders execute in a child process.
+Destructive actions require an explicit desktop confirmation and a one-use,
+process-local approval grant. AI-provided code is never executed.
 """
 from __future__ import annotations
 
 import json
 import queue
+import secrets
 import subprocess
 import sys
 import threading
 import tkinter as tk
+from datetime import datetime, timezone
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
@@ -30,6 +32,7 @@ class StudioWindow:
         self.control_service: ControlCenterService | None = None
         self.process: subprocess.Popen | None = None
         self.events: queue.Queue = queue.Queue()
+        self._owner_grants: dict[str, dict] = {}
         self.fields = {
             key: tk.StringVar() for key in
             ("production", "workspace", "output", "blender", "inkscape", "audio")
@@ -39,6 +42,26 @@ class StudioWindow:
         self._build()
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.after(150, self._poll)
+
+
+    def _issue_owner_approval(self, action: str, resource: str) -> dict:
+        token = secrets.token_urlsafe(32)
+        grant = {
+            "action": action, "resource": resource, "owner_approved": True,
+            "grant_id": token, "approved_by": "local-desktop-user",
+            "approved_at": datetime.now(timezone.utc).isoformat(),
+        }
+        self._owner_grants[token] = dict(grant)
+        return grant
+
+    def _verify_owner_approval(self, grant: dict) -> bool:
+        if not isinstance(grant, dict):
+            return False
+        token = grant.get("grant_id")
+        issued = self._owner_grants.pop(token, None) if isinstance(token, str) else None
+        return issued is not None and secrets.compare_digest(
+            json.dumps(issued, sort_keys=True), json.dumps(grant, sort_keys=True)
+        )
 
     def _build(self) -> None:
         shell = ttk.Frame(self.root, padding=10)
@@ -331,8 +354,9 @@ class StudioWindow:
                 f"Stage {asset_id} {version} into quarantine? The package will be checksum-verified and will not be active until separately installed."):
             return
         try:
-            service = ControlCenterService(self.project.root)
-            result = service.stage_asset(asset_id, version, Path(source), reviewer_id="project-owner")
+            approval = self._issue_owner_approval("asset.stage", f"{asset_id}:{version}")
+            service = ControlCenterService(self.project.root, approval_verifier=self._verify_owner_approval)
+            result = service.stage_asset(asset_id, version, Path(source), approval=approval)
             self.refresh_control_center()
             self.cc_status.set(f"Asset {asset_id} staged in quarantine: {result['quarantine_path']}")
         except Exception as exc:
@@ -347,8 +371,9 @@ class StudioWindow:
                 f"Install the verified quarantined version of {asset_id} {version} into this project?"):
             return
         try:
-            service = ControlCenterService(self.project.root)
-            result = service.install_staged_asset(asset_id, version, reviewer_id="project-owner")
+            approval = self._issue_owner_approval("asset.install", f"{asset_id}:{version}")
+            service = ControlCenterService(self.project.root, approval_verifier=self._verify_owner_approval)
+            result = service.install_staged_asset(asset_id, version, approval=approval)
             self.refresh_control_center()
             self.cc_status.set(f"Asset {asset_id} installed at {result['relative_path']}")
         except Exception as exc:
@@ -368,8 +393,9 @@ class StudioWindow:
                 f"Apply patch {patch_id} to the project file? The target file will be changed. A verified rollback copy will be kept."):
             return
         try:
-            service = ControlCenterService(self.project.root)
-            result = service.apply_patch(patch_id, reviewer_id="project-owner")
+            approval = self._issue_owner_approval("patch.apply", patch_id)
+            service = ControlCenterService(self.project.root, approval_verifier=self._verify_owner_approval)
+            result = service.apply_patch(patch_id, approval=approval)
             self.refresh_control_center()
             self.cc_status.set(f"Patch {patch_id} applied. Rollback is available.")
         except Exception as exc:
@@ -383,8 +409,9 @@ class StudioWindow:
                 f"Roll back patch {patch_id}? This restores the recorded original file only if the current file still matches the applied patch."):
             return
         try:
-            service = ControlCenterService(self.project.root)
-            service.rollback_patch(patch_id, reviewer_id="project-owner")
+            approval = self._issue_owner_approval("patch.rollback", patch_id)
+            service = ControlCenterService(self.project.root, approval_verifier=self._verify_owner_approval)
+            service.rollback_patch(patch_id, approval=approval)
             self.refresh_control_center()
             self.cc_status.set(f"Patch {patch_id} rolled back.")
         except Exception as exc:
