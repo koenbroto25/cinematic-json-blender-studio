@@ -16,3 +16,6 @@ cinematic-studio-gui = "cinematic_studio.ui.desktop:main"
 [tool.setuptools.packages.find]
 include = ["cinematic_studio*"]
 
+
+[tool.setuptools.package-data]
+"cinematic_studio.assets" = ["starter_library/LICENSE.md", "starter_library/metadata/*.json", "starter_library/files/*/*.obj"]
