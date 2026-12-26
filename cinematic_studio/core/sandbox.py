@@ -30,9 +30,23 @@ def build_sandbox_command(command: Sequence[str], workspace: Path) -> list[str]:
     argv = list(command)
     if any(not isinstance(part, str) or not part for part in argv):
         raise ValueError("Sandbox command arguments must be non-empty strings")
-    root = Path(workspace).resolve(strict=True)
+    try:
+        root = Path(workspace).resolve(strict=True)
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise SandboxUnavailable("Sandbox workspace could not be resolved safely") from exc
     if not root.is_dir():
         raise SandboxUnavailable("Sandbox workspace must be an existing directory")
+
+    # Linux resource limits are inherited by every process started in the
+    # namespace. These complement wall-clock supervision in ToolGateway.
+    import resource
+    resource_limits = [
+        (resource.RLIMIT_CPU, 120, 120),
+        (resource.RLIMIT_FSIZE, 1024 * 1024 * 1024, 1024 * 1024 * 1024),
+        (resource.RLIMIT_NOFILE, 256, 256),
+        (resource.RLIMIT_NPROC, 64, 64),
+        (resource.RLIMIT_AS, 4 * 1024 * 1024 * 1024, 4 * 1024 * 1024 * 1024),
+    ]
 
     # Root is visible read-only; sensitive home trees are replaced with private
     # tmpfs mounts. The task workspace is the sole writable host bind.
@@ -40,6 +54,7 @@ def build_sandbox_command(command: Sequence[str], workspace: Path) -> list[str]:
         executable,
         "--die-with-parent",
         "--new-session",
+        *[part for limit in resource_limits for part in ("--rlimit", str(limit[0]), str(limit[1]), str(limit[2]))],
         "--unshare-user",
         "--unshare-pid",
         "--unshare-net",
