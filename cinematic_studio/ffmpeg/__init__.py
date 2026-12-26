@@ -93,6 +93,14 @@ class FFmpegPipeline:
             raise FFmpegError("FFmpeg version probe exceeded the 30-second limit") from exc
         if result.returncode != 0 or not result.stdout.strip():
             raise FFmpegError(f"FFmpeg executable failed its version probe: {ffmpeg_path}")
+        try:
+            probe_version = run_bounded(
+                [ffprobe_path, "-version"], capture_output=True, text=True, timeout=30
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise FFmpegError("FFprobe version probe exceeded the 30-second limit") from exc
+        if probe_version.returncode != 0 or not probe_version.stdout.strip():
+            raise FFmpegError(f"FFprobe executable failed its version probe: {ffprobe_path}")
         self._ffmpeg_executable = ffmpeg_path
         self._ffprobe_executable = ffprobe_path
         self._checked = True
