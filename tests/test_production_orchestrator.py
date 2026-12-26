@@ -145,5 +145,44 @@ class ProductionOrchestratorTests(unittest.TestCase):
             self.assertEqual(2, resumed["attempt"])
 
 
+    def test_asset_scene_mapping_is_forwarded_and_pinned_across_resume(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "production.json"
+            source.write_text("{}", encoding="utf-8")
+            project_root = root / "projects" / "project-1"
+            project_root.mkdir(parents=True)
+            mapping = {"shot-01": {"scene_id": "scene-01", "project_id": "project-1"}}
+            captured = {}
+
+            def fake_render(production, frames_dir, staged_output, **kwargs):
+                captured.update(kwargs)
+                staged_output.write_bytes(b"asset-scene-output")
+                return {"status": "success", "asset_scene_count": len(kwargs.get("asset_scenes", {}))}
+
+            runner = ProductionOrchestrator(root / "workspace")
+            job_id = str(uuid.uuid4())
+            with patch("cinematic_studio.renderers.orchestrator.compile_production") as compile_plan, patch(
+                "cinematic_studio.renderers.orchestrator.render_approved_production", side_effect=fake_render
+            ):
+                compile_plan.return_value.scenes = []
+                state = runner.run(
+                    source, root / "out.mp4", job_id=job_id,
+                    project_root=project_root, asset_scenes=mapping,
+                )
+            self.assertEqual("SUCCEEDED", state["status"])
+            self.assertEqual(mapping, captured["asset_scenes"])
+            self.assertEqual(project_root.resolve(), captured["project_root"])
+            self.assertEqual(1, state["asset_scene_count"])
+            self.assertTrue(state["asset_scene_sha256"])
+
+            changed = {"shot-01": {"scene_id": "scene-02", "project_id": "project-1"}}
+            with self.assertRaisesRegex(OrchestrationError, "Asset scene mapping changed"):
+                runner.run(
+                    source, root / "out.mp4", job_id=job_id, resume=True,
+                    project_root=project_root, asset_scenes=changed,
+                )
+
+
 if __name__ == "__main__":
     unittest.main()
