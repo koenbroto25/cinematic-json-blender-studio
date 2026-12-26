@@ -255,7 +255,10 @@ class ToolGateway:
             destination = self._patch_path(request["request_id"])
             if destination.exists():
                 raise ToolGatewayError("Patch proposal request_id already exists")
-            self._save_patch(destination, {"artifact": artifact, "patch_text": patch_text})
+            self._save_patch(destination, {
+                "artifact": artifact, "patch_text": patch_text,
+                "workspace_scope": request["workspace_scope"], "agent_id": request["agent_id"],
+            })
             return {**base, "status": "proposed", "data": {"artifact": destination.relative_to(self.root).as_posix(),
                     "patch_sha256": digest, "applied": False, "base_sha256": before_sha, "after_sha256": after_sha}}
 
@@ -264,6 +267,8 @@ class ToolGateway:
             patch_id = args.get("patch_id")
             patch_path, wrapper = self._load_patch(patch_id)
             artifact = wrapper["artifact"]
+            if wrapper.get("workspace_scope") != request["workspace_scope"] or wrapper.get("agent_id") != request["agent_id"]:
+                raise ToolGatewayError("Patch apply scope or agent identity differs from the original proposal")
             if artifact.get("status") != "proposed" or artifact.get("review_status") != "pending":
                 raise ToolGatewayError("Only a pending patch proposal can be applied")
             file_record = artifact["files"][0]
@@ -302,6 +307,8 @@ class ToolGateway:
             patch_id = args.get("patch_id")
             patch_path, wrapper = self._load_patch(patch_id)
             artifact = wrapper["artifact"]
+            if wrapper.get("workspace_scope") != request["workspace_scope"] or wrapper.get("agent_id") != request["agent_id"]:
+                raise ToolGatewayError("Patch rollback scope or agent identity differs from the original proposal")
             if artifact.get("status") != "applied":
                 raise ToolGatewayError("Only an applied patch can be rolled back")
             backup_path = self.directory / "patch-backups" / f"{patch_id}.json"
