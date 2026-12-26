@@ -1634,3 +1634,41 @@ Implementation checkpoint: bearer identity registry and project/job authorizatio
 **P1 local identity and owner/project isolation: PASS for the local-first single-node pilot.** The exact implementation checkpoint `16e37a5a9834c30257109be2ff993709ef180369` passed G0 #584 with all four jobs successful: production-contract, windows-contract, SVG/FFmpeg smoke, and browser-container build. The production contract run passed the Browser API contract suite and existing regression suite; the new tests cover token revocation, admin-only token management, owner/project filtering, cross-user denial, and mandatory project context for user job operations.
 
 This PASS does not mean hosted OIDC, project sharing/membership, distributed workers, or public multi-user production readiness. The bootstrap administrator bearer token remains the recovery/provisioning path; user principals use separately issued, revocable tokens. Do not deploy or enable external identity services without explicit approval.
+
+
+## Architecture decision — private shared-login product direction (2026-12-26)
+
+**This decision supersedes the earlier P1 local identity / project ownership / token registry section above.**
+
+Cinematic JSON Blender Studio is a private, single-team production application, not a public SaaS product. Do not spend engineering capacity on public-user identity, tenant administration, project membership, OIDC, or per-user token issuance.
+
+### Accepted access model
+- One shared team username and password, configured only through local environment variables CINEMATIC_USERNAME and CINEMATIC_PASSWORD.
+- Browser/API login uses HTTP Basic credentials; credentials are held in the active tab and are not stored in project files.
+- No public sign-up, account registry, admin token management, OIDC, user roles, or project ownership UI.
+- All authenticated team members share the same project/job workspace and render history.
+- Keep the service on localhost or a trusted private network. Do not expose Basic authentication over public unencrypted HTTP; use a private HTTPS reverse proxy for remote team access.
+- Legacy owner/project columns in SQLite queue files are compatibility metadata only, not active multi-tenant authorization.
+
+### Production-first finalization order
+1. Production JSON compiler: schema/semantic validation, deterministic scene and shot compilation, timebase and source/fact integrity.
+2. Blender Native Engine: Python-driven scene creation, real asset import, camera, lights, materials, animation, native .blend save/reopen, EEVEE/Cycles render.
+3. Asset Studio: bundled starter assets, metadata, licensing evidence, checksum verification, staging and installation.
+4. Render orchestration: durable queue, one-worker lease, progress, cancellation, recovery, isolated attempts and output integrity.
+5. Audio/post-production: narration input, subtitle timing, FFmpeg composition, audio/video synchronization and playable MP4.
+6. Production UX: brief/manifest intake, preview, queue status, contact sheet, render review and download.
+7. Nemotron agents: optional configured AI assistance with bounded tools, explicit approvals and deterministic fallbacks. No live inference is claimed without owner-supplied credentials and a real provider test.
+8. Final acceptance: a real multi-shot project on the target Windows workstation, .blend reopen, EEVEE/Cycles frames, MP4 playback, audio/video QA and human visual review.
+
+### Current evidence and unresolved gates
+- Latest G0 #586: SUCCESS, all four jobs (production contract, Windows contract, SVG/FFmpeg smoke, browser container build).
+- Latest Blender Native #86: SUCCESS on Linux and Windows. Linux rendered two EEVEE frames, generated a contact sheet, saved/reopened .blend; Windows saved/reopened .blend and verified the rigged starter character.
+- Windows hosted runner explicitly did not render because no supported render device was available. Target Windows EEVEE/GPU rendering remains a local acceptance gate.
+- Linux smoke marks technical QA as review_required; human visual review remains required.
+- Latest CI does not prove a full project-specific production MP4, live Nemotron inference, live Gemini TTS, clean-machine setup, or owner acceptance.
+- Do not label the product 100% complete until every mandatory target-workstation and human acceptance gate is evidenced. Never fabricate a render, screenshot, playback, provider call, or visual review.
+
+### Execution policy
+- Work only on GitHub main; no branches, deployment, release, paid infrastructure or external service activation without explicit approval.
+- Prioritize production engine and end-to-end evidence over account administration.
+- Report the exact commit and CI runs for each accepted implementation slice.
