@@ -124,6 +124,16 @@ class WebApiTests(unittest.TestCase):
         self.assertEqual(404, response.status_code)
 
 
+    def test_project_asset_endpoint_returns_empty_catalog_for_new_local_project(self):
+        response = self.client.get("/api/projects/project-001/assets", headers=self.headers)
+        self.assertEqual(200, response.status_code, response.text)
+        self.assertEqual({"project_id": "project-001", "assets": []}, response.json())
+
+    def test_project_asset_endpoint_rejects_unsafe_project_identifier(self):
+        response = self.client.get("/api/projects/../escape/assets", headers=self.headers)
+        self.assertIn(response.status_code, {404, 422})
+
+
     def test_browser_submission_persists_validated_asset_scene_mapping(self):
         fixture = Path(__file__).parent / "fixtures" / "production-valid-minimal.json"
         manifest = json.loads(fixture.read_text(encoding="utf-8"))
