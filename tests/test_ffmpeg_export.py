@@ -85,5 +85,43 @@ class FFmpegExportTests(unittest.TestCase):
                 with self.assertRaisesRegex(FFmpegError, "missing or empty"):
                     FFmpegPipeline().encode_sequence("frame_%04d.png", Path(td) / "x.mp4", ExportSpec())
 
+    def test_detect_pins_resolved_ffmpeg_and_ffprobe_paths(self):
+        pipeline = FFmpegPipeline()
+        class Version:
+            returncode = 0
+            stdout = "ffmpeg version test\\n"
+            stderr = ""
+        with patch("cinematic_studio.ffmpeg.shutil.which", side_effect=["/tools/ffmpeg", "/tools/ffprobe"]), patch(
+            "cinematic_studio.ffmpeg.run_bounded", return_value=Version()
+        ) as run:
+            result = pipeline.detect()
+        self.assertEqual("/tools/ffmpeg", result["ffmpeg_path"])
+        self.assertEqual("/tools/ffprobe", result["ffprobe_path"])
+        self.assertEqual(["/tools/ffmpeg", "-version"], run.call_args.args[0])
+        self.assertEqual("/tools/ffmpeg", pipeline._binary("ffmpeg"))
+        self.assertEqual("/tools/ffprobe", pipeline._binary("ffprobe"))
+
+    def test_detect_rejects_failed_ffmpeg_version_probe(self):
+        pipeline = FFmpegPipeline()
+        class Failed:
+            returncode = 1
+            stdout = ""
+            stderr = "not executable"
+        with patch("cinematic_studio.ffmpeg.shutil.which", side_effect=["/tools/ffmpeg", "/tools/ffprobe"]), patch(
+            "cinematic_studio.ffmpeg.run_bounded", return_value=Failed()
+        ):
+            with self.assertRaisesRegex(FFmpegError, "failed its version probe"):
+                pipeline.detect()
+
+    def test_detect_reports_bounded_version_probe_timeout(self):
+        import subprocess
+        pipeline = FFmpegPipeline()
+        with patch("cinematic_studio.ffmpeg.shutil.which", side_effect=["/tools/ffmpeg", "/tools/ffprobe"]), patch(
+            "cinematic_studio.ffmpeg.run_bounded",
+            side_effect=subprocess.TimeoutExpired(["ffmpeg", "-version"], 30),
+        ):
+            with self.assertRaisesRegex(FFmpegError, "30-second limit"):
+                pipeline.detect()
+
 if __name__ == '__main__':
     unittest.main()
