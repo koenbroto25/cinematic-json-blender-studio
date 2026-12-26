@@ -425,7 +425,6 @@ class StudioWindow:
             self._inspected_patch_ids.pop(patch_id, None)
             artifact = proposal["artifact"]
             file_record = artifact["files"][0]
-            self.inspect_control_patch()
             prompt = (
                 f"Apply patch {patch_id} to {file_record['path']}?\\n"
                 f"Before SHA-256: {file_record['before_sha256']}\\n"
