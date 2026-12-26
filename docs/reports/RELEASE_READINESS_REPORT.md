@@ -2,15 +2,23 @@
 
 **Repository:** koenbroto25/cinematic-json-blender-studio  
 **Branch:** main  
-**Report date:** 2026-12-25 (historical evidence reconciled)  
+**Report date:** 2026-12-26 (historical workstation evidence retained below)  
 **Machine:** Windows 11 Pro build 26300, i3-1215U (6c/8t), 12 GB RAM, Intel UHD Graphics 2 GB
+
+## Current R1–R8 engineering checkpoint — 2026-12-26
+
+Current GitHub `main` HEAD: `466e55089e29d8d7764c06f0c96675a140cbac9f`. Latest full validation: [CI #51889310485](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51889310485), tested code SHA `a02f4e446bbec814bb01dee87099dc7052cecafe`, **PASS 3/3**: 216 Linux tests, 216 Windows tests, and a 24-frame SVG/FFmpeg smoke test. Commits after the tested code SHA are documentation-only.
+
+R1–R8 now have initial runtime implementations and regression coverage: Nemotron provider/probes and versioned proposal validation; bounded DAG orchestration with stale propagation; scoped ToolGateway with one-use owner grants, patch apply/rollback and file locks; local-only safe asset catalog with transactional install; Blender asset-scene compiler and script/path hardening; technical render QA; desktop Agent Control Center; and a hash-bound acceptance ledger with semantic NIM evidence validation.
+
+**The product is still NOT RELEASE-ACCEPTED.** Live NVIDIA NIM credentials/inference, a curated bundled asset starter library, real Blender asset rendering on the target Windows workstation, rigged character animation, interactive 3D preview, visual/audio human review, offline project reopen, target-machine benchmark and final owner acceptance remain open. The in-flight HTTP request itself is not interrupted when a dependency becomes stale; its result is discarded. No deployment or release was performed.
 
 ## Release Readiness Summary
 
 | Area | Status | Evidence |
 |------|--------|----------|
 | Code implementation (W1-W7) | PARTIAL | cinematic_studio/ package |
-| Latest CI scope | PASS | Run 51731527614: 142 tests Linux + 142 tests Windows + SVG/FFmpeg smoke; full E2E not in workflow |
+| Latest CI scope | PASS | Run 51889310485: 216 tests Linux + 216 tests Windows + 24-frame SVG/FFmpeg smoke; full E2E and real Blender render not in workflow |
 | G0 acceptance gate | PASS | All checks PASS including Criterion 14 (Claude Multi-Account/Multi-Model) |
 | Documentation | PARTIAL | 3 main docs + evidence + reports |
 | Windows compatibility | PARTIAL / historical | Prior toolchain records conflict; re-verify current workstation |
