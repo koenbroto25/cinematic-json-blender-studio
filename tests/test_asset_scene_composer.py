@@ -75,6 +75,8 @@ class AssetSceneComposerTests(unittest.TestCase):
         self.assertIn('obj.name = spec["object_id"]', script)
         self.assertIn("root_objects = [obj for obj in imported if obj.parent not in imported_set]", script)
         self.assertIn('obj.type == "ARMATURE"', script)
+        self.assertIn("target.actions = list(source.actions)", script)
+        self.assertIn("obj.animation_data.action = action", script)
         self.assertIn("CFG = json.loads(base64.b64decode", script)
         self.assertNotIn("eval(", script)
         self.assertNotIn("exec(", script)
