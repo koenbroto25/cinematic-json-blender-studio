@@ -958,4 +958,17 @@ A follow-up renderer consistency fix now translates Inkscape capability-probe an
 
 ## Inkscape timeout contract verification — 2026-12-26
 
-G0 #483 passed 3/3 on implementation commit 1df407dc5327f035ff66add04dce024ab248a832. The new SVG tests verify that the 30-second Inkscape version-probe timeout and 120-second per-frame render timeout are surfaced as SVGError rather than leaking subprocess.TimeoutExpired through the renderer API. Blender Native #57 is a separate concurrent validation of the same implementation and remains pending at this checkpoint.
+G0 #483 passed 3/3 on implementation commit 1df407dc5327f035ff66add04dce024ab248a832. The new SVG tests verify that the 30-second Inkscape version-probe timeout and 120-second per-frame render timeout are surfaced as SVGError rather than leaking subprocess.TimeoutExpired through the renderer API. Blender Native #57 separately passed on the same implementation: Linux real asset import/EEVEE render/native save-reopen and Windows native project save-reopen both succeeded.
+
+
+## Bounded post-timeout pipe cleanup and CI evidence — 2026-12-26
+
+A timeout path must not become unbounded while collecting child output. A descendant may retain inherited stdout/stderr handles after best-effort process-tree termination, causing a plain `communicate()` to wait indefinitely. `run_bounded` now gives post-termination pipe collection a fixed five-second deadline; if that expires it closes remaining pipe handles and bounds the direct-child wait/last-resort kill path. A regression test simulates inherited pipe handles remaining open. The original command timeout is still reported to callers.
+
+This is a liveness hardening of cleanup, not a containment boundary. POSIX process-group signalling and Windows `taskkill /T` remain best-effort; a detached or escaped descendant may survive. No filesystem/network namespace isolation, Windows restricted token/AppContainer, CPU/memory quota, or equivalent OS sandbox is implemented.
+
+Verification:
+- Blender Native [#57](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51909648590): PASS 2/2. Linux asset import/EEVEE render/save/reopen and Windows native save/reopen completed.
+- G0 [#489](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51910325860): PASS 3/3 on validation commit `527cd3f45cda5a3e1e963ece6a3f4392389aa0dc`. Linux production-contract, Windows contract (including R1–R8 test groups and process supervisor), and SVG/FFmpeg smoke all succeeded.
+
+Live NVIDIA NIM inference, OS-enforced isolation/resource limits, target-workstation GPU/driver and asset-library acceptance, human visual/audio review, and explicit owner sign-off remain open. No release or deployment is authorized.
