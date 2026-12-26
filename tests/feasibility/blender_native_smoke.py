@@ -94,6 +94,23 @@ def main() -> None:
 
         worker = BlenderWorker(blender_path, max_retries=0)
         detected = worker.detect()
+        generator = Path(__file__).resolve().parents[2] / "cinematic_studio" / "assets" / "starter_library" / "rigged_humanoid_generator.py"
+        rigged_dir = root / "rigged"
+        rigged_dir.mkdir()
+        rigged_file = rigged_dir / "starter-rigged-humanoid.blend"
+        rigged_report_file = root / "rigged-character-report.json"
+        rigged_process = subprocess.run(
+            [blender_path, "--background", "--disable-autoexec", "--python", str(generator),
+             "--", str(rigged_file), str(rigged_report_file)],
+            capture_output=True, text=True, timeout=300, check=False,
+        )
+        if rigged_process.returncode != 0 or not rigged_file.is_file() or not rigged_report_file.is_file():
+            raise RuntimeError("Rigged humanoid generator failed:\\n" + rigged_process.stdout + "\\n" + rigged_process.stderr)
+        rigged_report = json.loads(rigged_report_file.read_text(encoding="utf-8"))
+        assert rigged_report["status"] == "PASS"
+        assert rigged_report["bone_count"] >= 12
+        assert rigged_report["animation_action"] == "StarterHumanoid_WalkCycle"
+        assert len(rigged_report["vertex_groups"]) >= 12
         scene = {
             "scene_version": "1.0.0",
             "scene_id": "blender-native-smoke",
@@ -190,6 +207,10 @@ def main() -> None:
             "blender": detected,
             "render_engine": os.environ.get("BLENDER_SMOKE_ENGINE", "BLENDER_EEVEE_NEXT"),
             "asset_import": "PASS",
+            "rigged_character_generator": "PASS",
+            "rigged_character_bones": rigged_report["bone_count"],
+            "rigged_character_action": rigged_report["animation_action"],
+            "rigged_character_blend": "starter-rigged-humanoid.blend",
             "editable_blend_saved": "scene.blend",
             "blend_sha256": hashlib.sha256(blend_file.read_bytes()).hexdigest(),
             "reopen_and_inspect": "PASS",
@@ -205,6 +226,8 @@ def main() -> None:
             for item in output.iterdir():
                 if item.is_file():
                     shutil.copy2(item, destination / item.name)
+            shutil.copy2(rigged_file, destination / rigged_file.name)
+            shutil.copy2(rigged_report_file, destination / "rigged-character-report.json")
             (destination / "report.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
         print(json.dumps(evidence, indent=2))
 
