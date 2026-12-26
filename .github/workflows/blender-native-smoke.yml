@@ -6,6 +6,8 @@ on:
       - "cinematic_studio/renderers/**"
       - "cinematic_studio/assets/**"
       - "cinematic_studio/qa/**"
+      - "cinematic_studio/core/sandbox.py"
+      - "tests/test_execution_sandbox.py"
       - "tests/feasibility/blender_native_smoke.py"
       - "tests/feasibility/blender_windows_runtime_smoke.py"
       - "pyproject.toml"
