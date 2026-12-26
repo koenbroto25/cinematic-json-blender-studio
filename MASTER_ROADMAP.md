@@ -1537,3 +1537,10 @@ Implementation checkpoint: bearer identity registry and project/job authorizatio
 - Existing legacy jobs migrate to the bootstrap administrator's default project. Operators must review legacy records before issuing user access.
 - P1 may be marked PASS only after G0 Linux/Windows, browser-container build and all new negative authorization tests pass for the exact commit. Do not describe this pilot as public multi-user production-ready.
 - No deployment, paid service, external identity provider, or live Nemotron inference is enabled.
+
+
+### P1 validation result — 2026-12-26
+
+**P1 local identity and owner/project isolation: PASS for the local-first single-node pilot.** The exact implementation checkpoint `16e37a5a9834c30257109be2ff993709ef180369` passed G0 #584 with all four jobs successful: production-contract, windows-contract, SVG/FFmpeg smoke, and browser-container build. The production contract run passed the Browser API contract suite and existing regression suite; the new tests cover token revocation, admin-only token management, owner/project filtering, cross-user denial, and mandatory project context for user job operations.
+
+This PASS does not mean hosted OIDC, project sharing/membership, distributed workers, or public multi-user production readiness. The bootstrap administrator bearer token remains the recovery/provisioning path; user principals use separately issued, revocable tokens. Do not deploy or enable external identity services without explicit approval.
