@@ -1445,3 +1445,43 @@ Run these workstreams concurrently behind stable interfaces, with integration ga
 - Prior code checkpoint [#51932723329](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51932723329) passed G0 4/4; job-history checkpoint [#51932661044](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51932661044) passed G0 4/4.
 - Current documentation head after this snapshot is subject to its own G0 and Blender Native runs; queued/running status must be checked before calling the exact latest SHA green.
 - The product remains a single-host pilot. No public deployment, live Nemotron inference, cloud provider, managed identity, external object storage, or real browser-to-MP4 cloud acceptance is claimed.
+
+---
+
+## Parallel implementation checkpoint — 2026-12-26
+
+This section records the active execution wave. It does not supersede the product requirements above and does not authorize deployment or release.
+
+### Execution policy
+- Work only on `main`; no additional branches, releases, deployment, paid infrastructure, or external service activation.
+- Keep implementation slices independently testable. Do not claim a lane is complete from architecture notes, mocks, or documentation.
+- Parallelize read-only analysis and independent test/design work; serialize changes to shared contracts and files.
+- The API, durable queue, worker, Asset Catalog, Nemotron runtime, and browser UI must converge on one project/job/asset identity model.
+
+### Lane status and concrete exit gates
+
+| Lane | Current evidence | Remaining implementation / exit gate | Status |
+|---|---|---|---|
+| A — Security & multi-user | Browser API currently uses one shared bearer token; no per-user identity or tenant ownership enforcement. ToolGateway has scoped agent permissions. | Add OIDC provider adapter, verified identity/session mapping, project ownership, per-project/job authorization, tenant isolation tests, CSRF/origin policy where cookie sessions are used, and security review. Never treat a shared API token as multi-user authentication. | IN_PROGRESS |
+| B — Asset pipeline | Local AssetCatalog supports metadata validation, quarantine, archive path checks, SHA-256 verification, owner-gated installation, and project asset manifest. | Define storage interface and local adapter first; add optional S3-compatible adapter only behind explicit configuration, signed upload/download flow, size/type limits, checksum verification after transfer, quarantine lifecycle and failure cleanup tests. No bucket/service is provisioned in this wave. | IN_PROGRESS |
+| C — Worker reliability | SQLite queue, separate Compose worker, atomic claims, restart recovery, and queued cancellation exist. New lease owner/heartbeat fields, worker heartbeats, stale lease recovery and tests were added in commits `3ef83e0`, `240db66`, `ea148d2`, and periodic stale-lease recovery in `0b344f3`. | Validate schema migration on old databases, concurrent claims, heartbeat expiry, worker termination during render, bounded retry semantics, cancellation boundaries, and process/resource limits. Confirm CI before marking PASS. | IN_PROGRESS |
+| D — Browser Studio UX | Browser page supports Production JSON submission, status polling, recent job history, queued cancellation, and MP4 download. | Build project list/create/open, scene/shot editor against stable project contracts, asset browser, timeline editing, preview/contact-sheet UI, and accessible responsive interaction. Keep mock API fixtures until backend contracts are ready. | IN_PROGRESS |
+| E — Nemotron agents | Nemotron provider, agent contracts, specialist orchestration, ToolGateway, run-state tracking, and desktop Control Center foundations exist. | Prove live NIM only with owner-supplied credentials and explicit opt-in; implement browser/API agent run records, scoped context selection, real specialist task execution, independent QA/security review, usage budgets, and human approval. No credentials or paid inference activated. | IN_PROGRESS |
+
+### Integration contract sequence
+1. Establish project identity and ownership boundaries (A).
+2. Define project-scoped asset metadata and storage interface (B).
+3. Bind durable render/agent jobs to project ID, owner ID, idempotency key and auditable state (C/E).
+4. Expose versioned project/asset/job APIs to the browser workspace (D).
+5. Run an end-to-end acceptance fixture: create project → add verified asset → compose approved scene → submit render → worker creates native Blender output → QA evidence → MP4 download.
+
+### Latest worker lease implementation evidence
+- `3ef83e09d40b0740be66adb70eaff2d4af3aed83`: SQLite worker identity and heartbeat columns; stale lease recovery.
+- `240db669c4543db6643240a19908dd5aab1e74fb5`: worker heartbeat loop and owner-bound completion.
+- `ea148d280fd24ac951277e426b88320a700ae0c8`: heartbeat ownership, active lease, and stale recovery tests.
+- `0b344f3bdf0b48ceb13132893deb7d3c80ad7810`: periodic recovery scan so leases that expire after worker startup are eventually reclaimed.
+- CI runs triggered for these commits must be inspected individually. No PASS status is assigned here until their conclusions are SUCCESS and relevant job logs are checked.
+
+### Release boundary
+The product remains a local-first engineering build and is NOT approved for public multi-user production. No OIDC provider, object storage bucket, hosting service, paid model inference, deployment, or public release is enabled by this checkpoint.
+
