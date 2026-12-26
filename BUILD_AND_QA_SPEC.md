@@ -1039,3 +1039,15 @@ The scene composer must leave an editable `scene.blend` beside the rendered fram
 The real-Blender smoke imports a checksum-verified local OBJ asset, creates a scene and animation, renders a short sequence, validates frame dimensions/count, and reopens the saved `.blend` to inspect its objects and embedded provenance. Linux CI is intended to exercise the EEVEE render path; Windows CI separately verifies native project creation and reopen without assuming a graphics device exists on the hosted runner. The user's workstation must still complete local EEVEE/GPU acceptance.
 
 Video QA records audio codec/sample-rate/channel metadata and flags missing audio, audio/video duration drift greater than 150 ms, or stream start-time offset greater than 50 ms. These checks are technical gates only; they do not replace human listening, lip-sync review, or creative approval.
+
+
+## Current implementation evidence and acceptance boundary — 2026-12-26
+
+Latest validated implementation SHA: `502801c3316d9ee163eaed2d21bca1b3bb6604dc`.
+
+- G0 [run #439](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51895627620): Linux production-contract, Windows contract and SVG/FFmpeg smoke all PASS.
+- Blender Native [run #48](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51895627574): Linux Blender 5.0.1 asset/rig/EEVEE/save/reopen/technical-QA smoke and Windows Blender 5.3.0 rig/native save/reopen smoke PASS.
+- R2 bounded startup recovery (three attempts), R4 bundled four-mesh CC0 starter library, R5 rigged character/walk-cycle generation and action-preserving BLEND import, R6 A/V timing checks, and R7 external Blender preview are implemented.
+- A later CI-only correction removed duplicate Windows R3–R8 test invocations. Its validation is tracked by the active G0 run [#51896249931](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51896249931); do not mark that workflow correction PASS until all three jobs complete.
+
+These hosted checks do not replace live Nemotron inference, OS-level process sandbox review, target Windows workstation GPU/EEVEE verification, human visual/audio/animation review or explicit owner acceptance. Release/deployment remains prohibited until all mandatory gates pass.
