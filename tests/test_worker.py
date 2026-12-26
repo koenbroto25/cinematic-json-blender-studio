@@ -157,6 +157,9 @@ class WorkerTests(unittest.TestCase):
             def wait(self, _seconds):
                 return False
 
+            def is_set(self):
+                return self.was_set
+
             def set(self):
                 self.was_set = True
 
