@@ -175,7 +175,7 @@ class AssetCatalog:
                     raise AssetCatalogError("Installed asset preview file cannot be a symlink")
                 try:
                     resolved = candidate.resolve()
-                    resolved.relative_to(self.library_dir)
+                    resolved.relative_to(asset_root.resolve())
                 except (OSError, ValueError) as exc:
                     raise AssetCatalogError("Installed asset preview path escapes the local asset library") from exc
                 if resolved.is_file():
