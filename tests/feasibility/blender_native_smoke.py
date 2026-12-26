@@ -112,6 +112,36 @@ def main() -> None:
         assert rigged_report["animation_action"] == "StarterHumanoid_WalkCycle"
         assert set(rigged_report["bone_names"]) >= set(rigged_report["vertex_groups"])
         assert len(rigged_report["vertex_groups"]) >= 12
+        rigged_hash = hashlib.sha256(rigged_file.read_bytes()).hexdigest()
+        rigged_metadata = {
+            "asset_id": "starter-rigged-humanoid",
+            "version": "1.0.0",
+            "category": "character",
+            "title": "Rigged Humanoid Starter",
+            "creator": "Cinematic JSON Blender Studio project contributors",
+            "source_url": "https://github.com/koenbroto25/cinematic-json-blender-studio/blob/main/cinematic_studio/assets/starter_library/rigged_humanoid_generator.py",
+            "license": {
+                "status": "verified", "identifier": "CC0-1.0",
+                "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                "evidence_ref": "starter_library/LICENSE.md",
+                "attribution_text": "No attribution required; CC0 1.0.",
+            },
+            "files": [{
+                "filename": rigged_file.name, "format": "blend",
+                "size_bytes": rigged_file.stat().st_size, "sha256": rigged_hash,
+            }],
+            "blender_compatibility": {"minimum_version": "3.0", "maximum_version": None, "tested_versions": []},
+            "dependencies": [], "tags": ["starter", "character", "rigged", "walk-cycle", "humanoid"],
+            "installed_status": "catalogued",
+        }
+        catalog.add(rigged_metadata)
+        catalog.stage_install("starter-rigged-humanoid", "1.0.0", rigged_dir,
+                              owner_approved=True, approval_id="rigged-stage")
+        catalog.install_staged("starter-rigged-humanoid", "1.0.0",
+                               owner_approved=True, approval_id="rigged-install")
+        manifest = json.loads((project / "manifests" / "project_assets.json").read_text(encoding="utf-8"))
+        rigged_asset_hash = next(item["sha256"] for item in manifest["assets"]
+                                 if item["asset_id"] == "starter-rigged-humanoid")
         scene = {
             "scene_version": "1.0.0",
             "scene_id": "blender-native-smoke",
@@ -119,18 +149,32 @@ def main() -> None:
             "blender_version": detected["version"],
             "frame_rate": {"numerator": 24, "denominator": 1},
             "frame_range": {"start": 1, "end": 2},
-            "asset_bindings": [{
-                "asset_id": "smoke-environment",
-                "version": "1.0.0",
-                "sha256": asset_hash,
-                "role": "environment",
-            }],
+            "asset_bindings": [
+                {
+                    "asset_id": "smoke-environment",
+                    "version": "1.0.0",
+                    "sha256": asset_hash,
+                    "role": "environment",
+                },
+                {
+                    "asset_id": "starter-rigged-humanoid",
+                    "version": "1.0.0",
+                    "sha256": rigged_asset_hash,
+                    "role": "character",
+                },
+            ],
             "objects": [
                 {
                     "object_id": "environment",
                     "kind": "asset",
                     "asset_id": "smoke-environment",
                     "transform": {"location": [0, 0, 0], "rotation": [0, 0, 0], "scale": [1, 1, 1]},
+                },
+                {
+                    "object_id": "character",
+                    "kind": "asset",
+                    "asset_id": "starter-rigged-humanoid",
+                    "transform": {"location": [2, 0, 0], "rotation": [0, 0, 0], "scale": [0.8, 0.8, 0.8]},
                 },
                 {
                     "object_id": "hero",
@@ -182,6 +226,11 @@ def main() -> None:
             "'scene_id': bpy.context.scene.get('cinematic_scene_id'), "
             "'project_id': bpy.context.scene.get('cinematic_project_id'), "
             "'asset_ids': bpy.context.scene.get('cinematic_asset_ids'), "
+            "'rigged_action': next((obj.animation_data.action.name for obj in bpy.data.objects "
+            "if obj.type == 'ARMATURE' and obj.get('cinematic_object_id') == 'character' "
+            "and obj.animation_data and obj.animation_data.action), None), "
+            "'rigged_bone_count': next((len(obj.data.bones) for obj in bpy.data.objects "
+            "if obj.type == 'ARMATURE' and obj.get('cinematic_object_id') == 'character'), 0), "
             "'objects': sorted(obj.name for obj in bpy.data.objects)}))"
         )
         reopened = subprocess.run(
@@ -197,6 +246,9 @@ def main() -> None:
         assert reopened_data["scene_id"] == "blender-native-smoke"
         assert reopened_data["project_id"] == "blender-native-smoke"
         assert "smoke-environment" in reopened_data["asset_ids"]
+        assert "starter-rigged-humanoid" in reopened_data["asset_ids"]
+        assert reopened_data["rigged_action"] == "StarterHumanoid_WalkCycle"
+        assert reopened_data["rigged_bone_count"] >= 12
 
         qa = RenderQualityAssurance()
         report = qa.inspect_frames(frames, expected_count=2, expected_dimensions=(320, 180),
@@ -211,6 +263,7 @@ def main() -> None:
             "rigged_character_generator": "PASS",
             "rigged_character_bones": rigged_report["bone_count"],
             "rigged_character_action": rigged_report["animation_action"],
+            "rigged_character_imported_into_scene": "PASS",
             "rigged_character_blend": "starter-rigged-humanoid.blend",
             "editable_blend_saved": "scene.blend",
             "blend_sha256": hashlib.sha256(blend_file.read_bytes()).hexdigest(),
