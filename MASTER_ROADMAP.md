@@ -1355,3 +1355,34 @@ Remaining release gates are still explicit: Windows OS sandbox backend is not im
 A first protected browser surface has been added on `main`: FastAPI accepts canonical Production JSON, applies schema + semantic validation and explicit human-approval checks, then hands the manifest to the existing durable `ProductionOrchestrator`. The browser can submit a render, poll job state and download a verified MP4 after success. Docker Compose provides a portable single-node packaging path with a persistent workspace volume.
 
 **This is a single-node pilot foundation, not hosted multi-user production.** The executor and queue are process-local; only one render may run at a time. Do not scale replicas or use ephemeral serverless storage. Remaining milestones before public production: durable distributed queue, account identity/tenant isolation, managed database and object storage, per-job worker isolation, renderer-version-pinned image, GPU scheduling/quotas, resumable asset uploads, live Nemotron server-side workflows, HTTPS/secret-manager deployment, and real cloud Blender end-to-end acceptance. No cloud provider or paid service has been selected or activated.
+
+
+## Browser production pilot — parallel hardening checkpoint (2026-12-26)
+
+**Implementation on `main`:** `5d176a63558bda3125c0c533118d3182faab99cc`.
+
+### Completed in this session
+- Browser job intake now releases its bounded render slot if workspace directory creation, manifest persistence, or executor submission fails. The source manifest is persisted before dispatch.
+- Browser API tests now cover successful approved-manifest acceptance/persistence and the disk-write failure path, in addition to authentication, contract rejection, approval gating, request-size limits and invalid job IDs.
+- The authenticated capabilities endpoint probes Blender, FFmpeg and Inkscape with bounded five-second version checks and reports availability/version without disclosing the absolute workspace path.
+- G0 now builds the browser Docker image and checks that Blender, FFmpeg and Inkscape executables are present in the resulting image.
+- Prior checkpoint CI remains green: G0 #520 passed 3/3 jobs and Blender Native passed 2/2 jobs on `3af1753abcdc68463b3250bc25f8b4781e2860b0`.
+
+### Latest validation — do not overstate
+- G0 #521 on the current implementation checkpoint was still running at the time this roadmap update was prepared. Linux production-contract regression had completed successfully; SVG/FFmpeg smoke had completed successfully; Windows contract and browser-container image build were still running.
+- Docker image build is a packaging/executable-presence check only. It does **not** prove that the apt-provided Blender version matches the desktop release target, that GPU rendering is available, or that a browser-submitted project produces a valid MP4.
+- No cloud provider, external database, distributed queue, object-storage account, paid resource, deployment, or public endpoint has been activated.
+- The browser pilot remains a single-node, single-render-worker foundation. It is not multi-user production and must not be horizontally scaled or deployed on ephemeral storage.
+
+### Next parallel implementation design
+Run these workstreams concurrently behind stable interfaces, with integration gates at the end:
+
+1. **Durable job control plane:** define a persistent job ledger and idempotent state transitions; add a durable queue/worker protocol, lease expiry, crash recovery, bounded retries, cancellation and job event history. Keep the existing ProductionOrchestrator as the render execution contract.
+2. **Identity and authorization:** replace the shared bearer-token pilot with managed OIDC identity, project ownership, role checks, tenant-scoped job reads/downloads, CSRF/origin protections and audit events. No user may access another user's manifest, logs or output.
+3. **Asset transfer and storage:** add resumable, size-limited asset upload, content hashing, MIME/signature validation, quarantine, object-storage adapter and signed download URLs. Keep filesystem storage as a local development adapter.
+4. **Isolated render workers:** separate API and worker containers; enforce per-job workspace isolation, process/resource limits, read-only base filesystem, network-deny-by-default, renderer allowlists, cleanup and worker health reporting. Keep Windows execution fail-closed until a supported OS sandbox is proven.
+5. **Studio UX and production workflow:** evolve the current JSON submission surface into project/library management, scene/timeline editing, asset selection, approval checkpoints, job progress, preview/contact sheets and verified MP4 delivery. Do not label the JSON form as a complete visual editor.
+6. **Nemotron agent services:** connect the existing provider/agent contracts to server-side approved workflows for brief analysis, storyboard proposals, asset discovery and render QA. Require explicit context approval, structured tool proposals, usage budgets, human approval and a live NVIDIA NIM credential probe; never execute raw model output.
+7. **Release and infrastructure acceptance:** pin and record Blender/FFmpeg/Inkscape versions, build a reproducible image, add storage/queue integration tests, secrets and HTTPS configuration, operational monitoring, backup/restore, cost limits, then execute browser-to-Blender-to-MP4 end-to-end acceptance on the selected provider.
+
+**Dependency order:** workstreams 1–4 establish secure production infrastructure; workstream 5 can develop against mocked APIs in parallel; workstream 6 integrates against the same governed job/asset interfaces; workstream 7 is the final acceptance lane. Provider selection and credentials are required only when the owner is ready for hosted deployment. Release remains **BLOCKED / NOT ACCEPTED** until real hosted render evidence and owner acceptance exist.
