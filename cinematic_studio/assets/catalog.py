@@ -213,9 +213,17 @@ class AssetCatalog:
             if source.is_dir():
                 for expected in metadata["files"]:
                     member = self._safe_member(expected["filename"])
-                    source_file = source.joinpath(*member.parts)
-                    if source_file.is_symlink() or not source_file.is_file():
+                    source_file = source
+                    for part in member.parts:
+                        source_file = source_file / part
+                        if source_file.is_symlink():
+                            raise AssetCatalogError(f"Expected asset file contains a symlink: {expected['filename']}")
+                    if not source_file.is_file():
                         raise AssetCatalogError(f"Expected asset file missing or unsafe: {expected['filename']}")
+                    try:
+                        source_file.resolve(strict=True).relative_to(source)
+                    except ValueError as exc:
+                        raise AssetCatalogError(f"Expected asset file escapes the selected folder: {expected['filename']}") from exc
                     target = temp.joinpath(*member.parts)
                     target.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(source_file, target)
