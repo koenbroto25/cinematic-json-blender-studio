@@ -68,7 +68,8 @@ def execute_job(job_store: JobStore, job_workspace: Path, job: dict, worker_id: 
         orchestrator = ProductionOrchestrator(job_workspace)
         manifest_path = Path(job["manifest_path"])
         production = json.loads(manifest_path.read_text(encoding="utf-8"))
-        project_id = production.get("project_id") if isinstance(production, dict) else None
+        project_meta = production.get("project", {}) if isinstance(production, dict) else {}
+        project_id = (production.get("project_id") or project_meta.get("id")) if isinstance(project_meta, dict) else production.get("project_id")
         asset_scene_path = job_workspace / "asset-scenes" / f"{job_id}.json"
         asset_scenes = {}
         project_root = None
