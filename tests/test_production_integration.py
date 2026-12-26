@@ -99,7 +99,7 @@ class ProductionIntegrationTests(unittest.TestCase):
             frames = []
             for frame_no in range(data["output"]["frame_start"], data["output"]["frame_end"] + 1):
                 path = shot_dir / f"frame_{frame_no:04d}.png"
-                path.write_bytes(b"\\x89PNG\\r\\n\\x1a\\nasset-frame")
+                path.write_bytes(b"\x89PNG\r\n\x1a\nasset-frame")
                 frames.append(str(path))
             blend = shot_dir / "scene.blend"
             blend.write_bytes(b"native-blend" * 200)
@@ -117,10 +117,12 @@ class ProductionIntegrationTests(unittest.TestCase):
                 Path(args[3]).write_bytes(b"video")
                 return {"status": "success", "frame_count": kwargs["frame_count"]}
             pipeline.compose_layers.side_effect = compose
-            with patch("cinematic_studio.renderers.asset_scene_composer.AssetSceneComposer.resolve_assets", return_value=[]), \\
-                 patch("cinematic_studio.renderers.asset_scene_composer.AssetSceneComposer.render",
-                       return_value={"status": "success", "frames": frames, "blend_file": str(blend),
-                                     "blend_sha256": "b" * 64}):
+            with (
+                patch("cinematic_studio.renderers.asset_scene_composer.AssetSceneComposer.resolve_assets", return_value=[]),
+                patch("cinematic_studio.renderers.asset_scene_composer.AssetSceneComposer.render",
+                      return_value={"status": "success", "frames": frames, "blend_file": str(blend),
+                                    "blend_sha256": "b" * 64}),
+            ):
                 report = render_approved_production(
                     data, root / "frames", root / "final.mp4",
                     blender_worker=worker, svg_renderer=svg, pipeline=pipeline,
