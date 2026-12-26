@@ -16,7 +16,7 @@ from cinematic_studio.core.sandbox import SandboxUnavailable, build_sandbox_comm
 class SandboxPolicyTests(unittest.TestCase):
     def test_missing_bubblewrap_fails_closed(self):
         with tempfile.TemporaryDirectory() as directory:
-            with patch("cinematic_studio.core.sandbox.shutil.which", return_value=None):
+            with patch("cinematic_studio.core.sandbox.shutil.which", side_effect=lambda name: None):
                 with self.assertRaises(SandboxUnavailable):
                     build_sandbox_command([sys.executable, "-c", "pass"], Path(directory))
 
@@ -28,7 +28,7 @@ class SandboxPolicyTests(unittest.TestCase):
 
     def test_command_enforces_read_only_root_network_and_workspace_mounts(self):
         with tempfile.TemporaryDirectory() as directory:
-            with patch("cinematic_studio.core.sandbox.shutil.which", return_value="/usr/bin/bwrap"):
+            with patch("cinematic_studio.core.sandbox.shutil.which", side_effect=lambda name: f"/usr/bin/{name}" if name in {"bwrap", "prlimit"} else None):
                 command = build_sandbox_command([sys.executable, "-c", "pass"], Path(directory))
         self.assertIn("--unshare-net", command)
         self.assertIn("--ro-bind", command)
@@ -37,11 +37,18 @@ class SandboxPolicyTests(unittest.TestCase):
         self.assertNotIn("--share-net", command)
         # CPU, output size, open files, process count and address space are
         # capped by inherited Linux rlimits, not just by caller-side timeout.
-        self.assertEqual(5, command.count("--rlimit"))
-        self.assertIn(str(120), command)
-        self.assertIn(str(256), command)
-        self.assertIn(str(64), command)
-        self.assertIn(str(4 * 1024 * 1024 * 1024), command)
+        self.assertIn("/usr/bin/prlimit", command)
+        for limit in ("--cpu=120:120", "--fsize=1073741824:1073741824",
+                      "--nofile=256:256", "--nproc=64:64",
+                      "--as=4294967296:4294967296"):
+            self.assertIn(limit, command)
+
+    def test_missing_prlimit_fails_closed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch("cinematic_studio.core.sandbox.shutil.which",
+                       side_effect=lambda name: "/usr/bin/bwrap" if name == "bwrap" else None):
+                with self.assertRaises(SandboxUnavailable):
+                    build_sandbox_command([sys.executable, "-c", "pass"], Path(directory))
 
     def test_unresolvable_workspace_fails_closed(self):
         with patch("cinematic_studio.core.sandbox.shutil.which", return_value="/usr/bin/bwrap"):
