@@ -36,8 +36,8 @@ class AssetCatalog:
 
     MAX_ARCHIVE_BYTES = 500 * 1024 * 1024
     MAX_FILES = 2000
-    SAFE_CATEGORIES = {"environment", "character", "prop", "vehicle", "architecture",
-                       "material", "texture", "animation", "audio", "font", "image"}
+    SAFE_CATEGORIES = {"environment", "character", "prop", "model", "material",
+                       "texture", "animation", "audio", "font", "image"}
     RESTRICTED_TERMS = {"weapon", "weapons", "firearm", "firearms", "gun", "rifle", "pistol",
                         "shotgun", "knife", "sword", "blade", "ammunition", "explosive",
                         "grenade", "pepper", "mace", "cannabis", "alcohol", "tobacco",
