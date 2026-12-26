@@ -76,6 +76,46 @@ def create_app(*, workspace: Path | None = None, username: str | None = None, pa
             "persistent_workspace_configured": bool(root),
         }
 
+    @app.get("/api/projects/{project_id}/assets")
+    def list_project_assets(project_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        require_auth(authorization)
+        if not __import__("re").fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", project_id) or project_id in {".", ".."}:
+            raise HTTPException(status_code=404, detail="Project not found")
+        from cinematic_studio.assets.catalog import AssetCatalog
+        projects_root = (root / "projects").resolve()
+        project_root = (projects_root / project_id).resolve()
+        try:
+            project_root.relative_to(projects_root)
+            catalog = AssetCatalog(project_root, project_id)
+            catalog_items = catalog.search()
+            manifest = json.loads(catalog.manifest_path.read_text(encoding="utf-8")) if catalog.manifest_path.is_file() else {"assets": []}
+        except Exception as exc:
+            raise HTTPException(status_code=422, detail=f"Project asset catalog is unavailable: {exc}") from None
+        installed = {
+            (item.get("asset_id"), item.get("version")): item
+            for item in manifest.get("assets", [])
+            if isinstance(item, dict)
+        }
+        assets = []
+        for item in catalog_items:
+            if item.get("installed_status") != "installed":
+                continue
+            binding = installed.get((item.get("asset_id"), item.get("version")))
+            if not binding:
+                continue
+            assets.append({
+                "asset_id": item["asset_id"], "version": item["version"],
+                "title": item["title"], "category": item["category"],
+                "license_status": item["license"]["status"],
+                "sha256": binding["sha256"],
+                "files": [
+                    {"filename": file["filename"], "format": file["format"]}
+                    for file in item.get("files", [])
+                    if file.get("format") in {"blend", "glb", "gltf", "fbx", "obj"}
+                ],
+            })
+        return {"project_id": project_id, "assets": assets}
+
     @app.post("/api/jobs", status_code=202)
     async def submit_job(request: Request, authorization: str | None = Header(default=None)) -> dict[str, str]:
         require_auth(authorization)
