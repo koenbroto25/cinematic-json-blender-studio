@@ -60,6 +60,8 @@ def execute_job(job_store: JobStore, job_workspace: Path, job: dict, worker_id: 
             job_id=job_id, resume=state_path.is_file(),
             cancel_event=cancellation_event,
         )
+        if cancellation_event.is_set():
+            return
         state = orchestrator.inspect(job_id)
         success = state.get("status") == "SUCCEEDED"
         job_store.finish(

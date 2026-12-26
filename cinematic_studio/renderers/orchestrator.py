@@ -208,6 +208,8 @@ class ProductionOrchestrator:
                 audio_path=Path(audio_path) if audio_path else None,
                 **({"cancel_event": cancel_event} if cancel_event is not None else {}),
             )
+            if cancel_event is not None and cancel_event.is_set():
+                raise ProcessCancelled("Worker lease lost before output promotion")
             if not staged_output.is_file() or staged_output.stat().st_size == 0:
                 raise OrchestrationError("Renderer returned without a non-empty MP4")
             emit("VERIFYING", output_bytes=staged_output.stat().st_size)
