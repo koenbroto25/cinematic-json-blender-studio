@@ -33,7 +33,9 @@ class JobStore:
                     updated_at REAL NOT NULL,
                     worker_id TEXT,
                     heartbeat_at REAL,
-                    cancel_requested INTEGER NOT NULL DEFAULT 0
+                    cancel_requested INTEGER NOT NULL DEFAULT 0,
+                    owner_id TEXT NOT NULL DEFAULT 'bootstrap-admin',
+                    project_id TEXT NOT NULL DEFAULT 'default'
                 )
             """)
             legacy = db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='render_jobs_legacy'").fetchone()
@@ -51,6 +53,10 @@ class JobStore:
                 db.execute("ALTER TABLE render_jobs ADD COLUMN heartbeat_at REAL")
             if "cancel_requested" not in columns:
                 db.execute("ALTER TABLE render_jobs ADD COLUMN cancel_requested INTEGER NOT NULL DEFAULT 0")
+            if "owner_id" not in columns:
+                db.execute("ALTER TABLE render_jobs ADD COLUMN owner_id TEXT NOT NULL DEFAULT 'bootstrap-admin'")
+            if "project_id" not in columns:
+                db.execute("ALTER TABLE render_jobs ADD COLUMN project_id TEXT NOT NULL DEFAULT 'default'")
             db.execute("CREATE INDEX IF NOT EXISTS idx_render_jobs_status_created ON render_jobs(status, created_at)")
             db.execute("CREATE INDEX IF NOT EXISTS idx_render_jobs_heartbeat ON render_jobs(status, heartbeat_at)")
             db.commit()
@@ -66,7 +72,7 @@ class JobStore:
         finally:
             db.close()
 
-    def enqueue(self, job_id: str, manifest_path: Path, output_path: Path, *, max_pending: int = 8) -> None:
+    def enqueue(self, job_id: str, manifest_path: Path, output_path: Path, *, owner_id: str = 'bootstrap-admin', project_id: str = 'default', max_pending: int = 8) -> None:
         now = time.time()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -75,8 +81,8 @@ class JobStore:
                 db.rollback()
                 raise OverflowError("Render queue is full")
             db.execute(
-                "INSERT INTO render_jobs(job_id,manifest_path,output_path,status,created_at,updated_at) VALUES(?,?,?,'QUEUED',?,?)",
-                (job_id, str(manifest_path), str(output_path), now, now),
+                "INSERT INTO render_jobs(job_id,manifest_path,output_path,status,created_at,updated_at,owner_id,project_id) VALUES(?,?,?,'QUEUED',?,?,?,?)",
+                (job_id, str(manifest_path), str(output_path), now, now, owner_id, project_id),
             )
             db.commit()
 
@@ -177,11 +183,21 @@ class JobStore:
             row = db.execute("SELECT * FROM render_jobs WHERE job_id=?", (job_id,)).fetchone()
             return dict(row) if row else None
 
-    def list_recent(self, *, limit: int = 20) -> list[dict[str, Any]]:
+    def list_recent(self, *, limit: int = 20, owner_id: str | None = None, project_id: str | None = None, admin: bool = False) -> list[dict[str, Any]]:
         safe_limit = max(1, min(int(limit), 100))
         with self._connect() as db:
+            clauses: list[str] = []
+            params: list[Any] = []
+            if not admin:
+                clauses.append("owner_id=?")
+                params.append(owner_id or "")
+            if project_id:
+                clauses.append("project_id=?")
+                params.append(project_id)
+            where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+            params.append(safe_limit)
             rows = db.execute(
-                "SELECT job_id,status,attempts,created_at,updated_at,cancel_requested FROM render_jobs ORDER BY created_at DESC, job_id DESC LIMIT ?",
-                (safe_limit,),
+                "SELECT job_id,status,attempts,created_at,updated_at,cancel_requested,owner_id,project_id FROM render_jobs" + where + " ORDER BY created_at DESC, job_id DESC LIMIT ?",
+                params,
             ).fetchall()
             return [dict(row) for row in rows]
