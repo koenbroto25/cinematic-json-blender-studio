@@ -90,9 +90,8 @@ class BlenderWorker:
         """Verify Blender Python API (bpy) is accessible."""
         if not self._verified:
             self.detect()
-        import subprocess as sp
         try:
-            result = sp.run(
+            result = run_bounded(
                 [self.blender_path, "--background", "--python", "-c", "import bpy"],
                 capture_output=True, text=True, timeout=60,
             )
