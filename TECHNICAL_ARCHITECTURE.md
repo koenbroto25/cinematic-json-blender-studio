@@ -954,3 +954,8 @@ G0 run #479 passed all three jobs (Linux production-contract, Windows contract, 
 G0 #482 passed 3/3 on commit 114df73f3c21fb04b27585b670ec6ad8a6b0f98d. The bounded-process regression suite passed on both Linux and Windows, including explicit fallback tests for POSIX killpg permission failure and Windows taskkill failure. In both cases the helper attempts direct-child termination and collects the child's final output. This is best-effort process-tree cleanup; it is not a containment boundary if descendants escape the process group or Windows tree termination is unavailable.
 
 A follow-up renderer consistency fix now translates Inkscape capability-probe and per-frame render timeouts into the renderer's public SVGError type while preserving the 30-second and 120-second limits. G0 and Blender Native validation for that follow-up is tracked separately; do not treat it as passed until those runs complete. No OS-level sandbox, filesystem/network isolation or CPU/memory quotas are implemented.
+
+
+## Inkscape timeout contract verification — 2026-12-26
+
+G0 #483 passed 3/3 on implementation commit 1df407dc5327f035ff66add04dce024ab248a832. The new SVG tests verify that the 30-second Inkscape version-probe timeout and 120-second per-frame render timeout are surfaced as SVGError rather than leaking subprocess.TimeoutExpired through the renderer API. Blender Native #57 is a separate concurrent validation of the same implementation and remains pending at this checkpoint.
