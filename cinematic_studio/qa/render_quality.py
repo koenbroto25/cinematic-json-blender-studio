@@ -100,7 +100,7 @@ class RenderQualityAssurance:
         if not path.is_file():
             raise VisualQAError("Video file does not exist")
         command = [self.ffprobe, "-v", "error", "-show_entries",
-                   "format=duration:stream=codec_type,codec_name,width,height,r_frame_rate",
+                   "format=duration:stream=codec_type,codec_name,width,height,r_frame_rate,duration,start_time,sample_rate,channels,channel_layout,bit_rate",
                    "-of", "json", str(path)]
         try:
             result = subprocess.run(command, capture_output=True, text=True, timeout=self.timeout_seconds,
@@ -131,11 +131,37 @@ class RenderQualityAssurance:
         if expected_duration_seconds is not None and abs(duration - expected_duration_seconds) > 0.1:
             findings.append({"severity": "error", "code": "duration_mismatch",
                              "expected": expected_duration_seconds, "actual": duration})
+        audio_duration = None
+        audio_start = None
         if require_audio and not audio:
             findings.append({"severity": "error", "code": "audio_stream_missing"})
-        return {"status": "failed" if findings else "review_required", "duration_seconds": duration,
-                "fps": fps, "video_codec": video.get("codec_name"), "width": video.get("width"),
-                "height": video.get("height"), "audio_codec": audio.get("codec_name") if audio else None,
+        if audio:
+            try:
+                audio_duration = float(audio.get("duration")) if audio.get("duration") is not None else None
+                audio_start = float(audio.get("start_time")) if audio.get("start_time") is not None else 0.0
+            except (TypeError, ValueError):
+                findings.append({"severity": "warning", "code": "audio_timing_metadata_unavailable"})
+            video_duration = float(video.get("duration", duration) or duration)
+            video_start = float(video.get("start_time", 0.0) or 0.0)
+            if audio_duration is not None and abs(audio_duration - video_duration) > 0.15:
+                findings.append({"severity": "error", "code": "audio_duration_mismatch",
+                                 "video_duration_seconds": video_duration,
+                                 "audio_duration_seconds": audio_duration})
+            if audio_start is not None and abs(audio_start - video_start) > 0.05:
+                findings.append({"severity": "error", "code": "audio_start_offset",
+                                 "video_start_seconds": video_start, "audio_start_seconds": audio_start})
+        audio_info = None if not audio else {
+            "codec": audio.get("codec_name"),
+            "sample_rate": audio.get("sample_rate"),
+            "channels": audio.get("channels"),
+            "channel_layout": audio.get("channel_layout"),
+            "duration_seconds": audio_duration,
+            "start_seconds": audio_start,
+        }
+        return {"status": "failed" if any(item["severity"] == "error" for item in findings) else "review_required",
+                "duration_seconds": duration, "fps": fps, "video_codec": video.get("codec_name"),
+                "width": video.get("width"), "height": video.get("height"),
+                "audio_codec": audio.get("codec_name") if audio else None, "audio": audio_info,
                 "findings": findings, "human_approval_required": True}
 
     @staticmethod
@@ -151,6 +177,8 @@ class RenderQualityAssurance:
             "fps_mismatch": ("python_engineer", "python_implementation"),
             "duration_mismatch": ("python_engineer", "python_implementation"),
             "audio_stream_missing": ("narration_editorial", "storyboard"),
+            "audio_duration_mismatch": ("narration_editorial", "storyboard"),
+            "audio_start_offset": ("narration_editorial", "storyboard"),
         }
         tasks = []
         for index, finding in enumerate(findings, start=1):
