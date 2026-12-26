@@ -58,6 +58,7 @@ class MissionOrchestrator:
         self.registry = self.contracts.load_agent_registry()
         self.agent_ids = {agent["agent_id"] for agent in self.registry["agents"]}
         self.runs = AgentRunStateStore(self.root)
+        self.recover_interrupted_runs()
 
     def _path(self, mission_id: str) -> Path:
         if not mission_id or any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-" for ch in mission_id):
@@ -84,6 +85,69 @@ class MissionOrchestrator:
         if not isinstance(data, dict) or data.get("mission_id") != mission_id:
             raise MissionError("Mission record identity mismatch")
         return data
+
+    def recover_interrupted_runs(self) -> list[dict[str, str]]:
+        """Requeue safe in-flight tasks after a process restart.
+
+        Provider generation is read-only, so an interrupted request may be
+        retried at least once. Retries are bounded to three dispatch attempts;
+        dependency-invalid tasks remain blocked and are never resurrected.
+        """
+        recovered: list[dict[str, str]] = []
+        if not self.directory.is_dir():
+            return recovered
+        for mission_path in sorted(self.directory.glob("*.json")):
+            mission_id = mission_path.stem
+            record = self._read(mission_id)
+            changed = False
+            for task_id, task in record["tasks"].items():
+                if task.get("state") != "running":
+                    continue
+                old_run_id = task.get("run_id")
+                if old_run_id:
+                    try:
+                        run = self.runs.get(old_run_id)
+                    except Exception:
+                        run = None
+                    if run and run.get("state") in {"queued", "ready", "running", "waiting_approval"}:
+                        target = "failed" if run["state"] == "running" else "cancelled"
+                        self.runs.transition(
+                            old_run_id, target, actor_id="studio-recovery", actor_role="system",
+                            note="Interrupted by process restart; no unreviewed result was restored.",
+                        )
+                dependencies = task["envelope"].get("depends_on", [])
+                invalid_dependency = any(
+                    record["tasks"][dependency].get("state") in {"failed", "cancelled", "blocked", "stale"}
+                    for dependency in dependencies
+                )
+                attempts = int(task.get("attempt", 0))
+                if invalid_dependency:
+                    task["state"] = "blocked"
+                    task["review"] = "blocked_by_dependency"
+                    event = "task_recovered_blocked"
+                elif attempts >= 3:
+                    task["state"] = "failed"
+                    task["review"] = "blocked"
+                    task["error"] = "restart_retry_limit_exceeded"
+                    event = "task_recovery_retry_limit"
+                else:
+                    task["state"] = "queued"
+                    task["review"] = "not_started"
+                    task["error"] = None
+                    event = "task_requeued_after_restart"
+                task["run_id"] = None
+                task["output"] = None
+                task.pop("cancel_requested", None)
+                record["events"].append({
+                    "event": event, "task_id": task_id, "previous_run_id": old_run_id,
+                    "attempt": attempts, "at": _now(),
+                })
+                recovered.append({"mission_id": mission_id, "task_id": task_id, "event": event})
+                changed = True
+            if changed:
+                record["updated_at"] = _now()
+                self._write(mission_path, record)
+        return recovered
 
     def create_mission(self, dag: dict[str, Any], task_envelopes: list[dict[str, Any]]) -> dict[str, Any]:
         validation = self.contracts.validate_dag(dag)
@@ -310,6 +374,8 @@ class MissionOrchestrator:
         for task_id in selected:
             task = record["tasks"][task_id]
             task["attempt"] = int(task.get("attempt", 0)) + 1
+            task["run_id"] = (task["envelope"]["correlation_id"] if task["attempt"] == 1
+                              else task["envelope"]["correlation_id"] + "-rev-" + str(task["attempt"]))
             task["state"] = "running"
             task["review"] = "pending"
         record["updated_at"] = _now()
@@ -319,8 +385,7 @@ class MissionOrchestrator:
             futures = {
                 pool.submit(self._dispatch_one, mission_id, record["tasks"][task_id]["envelope"],
                             context_by_task.get(task_id, ""), external_context_approved,
-                            (record["tasks"][task_id]["envelope"]["correlation_id"] if record["tasks"][task_id]["attempt"] == 1
-                             else record["tasks"][task_id]["envelope"]["correlation_id"] + "-rev-" + str(record["tasks"][task_id]["attempt"]))): task_id
+                            record["tasks"][task_id]["run_id"]): task_id
                 for task_id in selected
             }
             for future in as_completed(futures):
