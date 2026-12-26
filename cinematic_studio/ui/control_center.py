@@ -132,14 +132,20 @@ class ControlCenterService:
         proposal = self.read_patch_proposal(f"{patch_id}.json")
         artifact = proposal["artifact"]
         target_path = artifact["files"][0]["path"]
+        original_scope = proposal.get("workspace_scope")
+        original_agent = proposal.get("agent_id")
+        if (not isinstance(original_scope, dict) or not isinstance(original_scope.get("authorized_paths"), list)
+                or not isinstance(original_scope.get("relative_paths"), list)
+                or target_path not in original_scope["relative_paths"]
+                or not isinstance(original_agent, str)):
+            raise ControlCenterError("Patch proposal is missing its original task scope or agent identity")
         gateway = ToolGateway(self.root, contracts=self.contracts,
                               approval_verifier=self.approval_verifier)
         request = {
             "request_id": operation.replace(".", "-") + "-" + uuid.uuid4().hex,
-            "correlation_id": artifact["mission_id"], "agent_id": "python_engineer",
+            "correlation_id": artifact["mission_id"], "agent_id": original_agent,
             "operation": operation,
-            "workspace_scope": {"workspace_id": self.project_id,
-                                "relative_paths": [target_path], "authorized_paths": [target_path]},
+            "workspace_scope": original_scope,
             "arguments": {"patch_id": patch_id}, "requested_at": approval["approved_at"],
             "authorization": {"principal_type": "agent", "owner_approved": True,
                               "grant_id": approval["grant_id"], "approved_by": approval["approved_by"],
