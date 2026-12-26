@@ -55,12 +55,13 @@ class WebApiTests(unittest.TestCase):
         self.assertEqual("QUEUED", status.json()["status"])
         self.assertEqual("QUEUED", self.app.state.job_store.get(job_id)["status"])
 
-    def test_workspace_write_failure_releases_render_slot(self):
+    def test_workspace_write_failure_fails_closed_without_queue_record(self):
         fixture = Path(__file__).parent / "fixtures" / "production-valid-minimal.json"
         manifest = json.loads(fixture.read_text(encoding="utf-8"))
         with patch("web_api.app.compile_production"), patch.object(Path, "write_text", side_effect=OSError("disk full")):
             response = self.client.post("/api/jobs", headers=self.headers, json=manifest)
         self.assertEqual(503, response.status_code)
+        self.assertEqual([], self.app.state.job_store.list_recent())
 
     def test_manifest_body_limit_is_enforced(self):
         response = self.client.post("/api/jobs", headers=self.headers, content=b" " * (2 * 1024 * 1024 + 1))

@@ -65,6 +65,24 @@ class JobStoreTests(unittest.TestCase):
         self.store.claim_next()
         self.assertEqual("RUNNING", self.store.cancel_queued("job-1"))
 
+    def test_legacy_queue_schema_migrates_for_cancellation(self):
+        import sqlite3
+        db_path = self.root / "control" / "legacy.sqlite3"
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(db_path) as db:
+            db.execute("""
+                CREATE TABLE render_jobs (
+                    job_id TEXT PRIMARY KEY, manifest_path TEXT NOT NULL, output_path TEXT NOT NULL,
+                    status TEXT NOT NULL CHECK(status IN ('QUEUED','RUNNING','SUCCEEDED','FAILED')),
+                    attempts INTEGER NOT NULL DEFAULT 0, error TEXT, created_at REAL NOT NULL, updated_at REAL NOT NULL
+                )
+            """)
+            db.execute("INSERT INTO render_jobs VALUES('legacy', 'in.json', 'out.mp4', 'QUEUED', 0, NULL, 1, 1)")
+        migrated = JobStore.__new__(JobStore)
+        migrated.db_path = db_path
+        migrated.__init__(self.root)
+        self.assertEqual("CANCELLED", migrated.cancel_queued("legacy"))
+
     def test_queue_limit_is_enforced(self):
         self.enqueue()
         with self.assertRaises(OverflowError):

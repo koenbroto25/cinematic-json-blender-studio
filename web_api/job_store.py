@@ -16,6 +16,10 @@ class JobStore:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as db:
             db.execute("PRAGMA journal_mode=WAL")
+            db.execute("BEGIN IMMEDIATE")
+            existing = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='render_jobs'").fetchone()
+            if existing and "'CANCELLED'" not in (existing["sql"] or ""):
+                db.execute("ALTER TABLE render_jobs RENAME TO render_jobs_legacy")
             db.execute("""
                 CREATE TABLE IF NOT EXISTS render_jobs (
                     job_id TEXT PRIMARY KEY,
@@ -28,7 +32,16 @@ class JobStore:
                     updated_at REAL NOT NULL
                 )
             """)
+            legacy = db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='render_jobs_legacy'").fetchone()
+            if legacy:
+                db.execute("""
+                    INSERT INTO render_jobs(job_id,manifest_path,output_path,status,attempts,error,created_at,updated_at)
+                    SELECT job_id,manifest_path,output_path,status,attempts,error,created_at,updated_at
+                    FROM render_jobs_legacy
+                """)
+                db.execute("DROP TABLE render_jobs_legacy")
             db.execute("CREATE INDEX IF NOT EXISTS idx_render_jobs_status_created ON render_jobs(status, created_at)")
+            db.commit()
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
@@ -106,7 +119,7 @@ class JobStore:
         safe_limit = max(1, min(int(limit), 100))
         with self._connect() as db:
             rows = db.execute(
-                "SELECT job_id,status,attempts,error,created_at,updated_at FROM render_jobs ORDER BY created_at DESC, job_id DESC LIMIT ?",
+                "SELECT job_id,status,attempts,created_at,updated_at FROM render_jobs ORDER BY created_at DESC, job_id DESC LIMIT ?",
                 (safe_limit,),
             ).fetchall()
             return [dict(row) for row in rows]
