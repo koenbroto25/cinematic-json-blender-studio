@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import subprocess
+import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from cinematic_studio.renderers.svg_renderer import SVGError, SVGRenderer, _validate_svg_document
@@ -27,6 +30,25 @@ class SVGSecurityTests(unittest.TestCase):
     def test_accepts_plain_svg(self):
         _validate_svg_document('<svg xmlns="http://www.w3.org/2000/svg"><text>safe</text></svg>')
 
+
+    def test_inkscape_version_probe_timeout_is_reported_as_svg_error(self):
+        with patch(
+            "cinematic_studio.renderers.svg_renderer.run_bounded",
+            side_effect=subprocess.TimeoutExpired(["inkscape", "--version"], 30),
+        ) as run:
+            with self.assertRaisesRegex(SVGError, "30-second limit"):
+                SVGRenderer("inkscape").detect()
+        self.assertEqual(30, run.call_args.kwargs["timeout"])
+
+    def test_inkscape_frame_render_timeout_is_reported_as_svg_error(self):
+        frame = SVGRenderer().render_text_frame(0, ["safe"], Path("."))
+        with tempfile.TemporaryDirectory() as directory, patch(
+            "cinematic_studio.renderers.svg_renderer.run_bounded",
+            side_effect=subprocess.TimeoutExpired(["inkscape"], 120),
+        ) as run:
+            with self.assertRaisesRegex(SVGError, "frame 0"):
+                SVGRenderer("inkscape").render_sequence([frame], Path(directory))
+        self.assertEqual(120, run.call_args.kwargs["timeout"])
 
 if __name__ == "__main__":
     unittest.main()
