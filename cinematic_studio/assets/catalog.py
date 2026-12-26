@@ -165,11 +165,21 @@ class AssetCatalog:
         installed = item["installed_status"] == "installed"
         installed_files = []
         if installed:
-            asset_root = self.library_dir / asset_id / version
+            asset_parent = self.library_dir / asset_id
+            asset_root = asset_parent / version
+            if asset_parent.is_symlink() or asset_root.is_symlink():
+                raise AssetCatalogError("Installed asset preview path cannot contain symlinked directories")
             for entry in item["files"]:
                 candidate = asset_root / entry["filename"]
-                if candidate.is_file() and not candidate.is_symlink():
-                    installed_files.append(str(candidate))
+                if candidate.is_symlink():
+                    raise AssetCatalogError("Installed asset preview file cannot be a symlink")
+                try:
+                    resolved = candidate.resolve()
+                    resolved.relative_to(self.library_dir)
+                except (OSError, ValueError) as exc:
+                    raise AssetCatalogError("Installed asset preview path escapes the local asset library") from exc
+                if resolved.is_file():
+                    installed_files.append(str(resolved))
         return {"asset_id": asset_id, "version": version, "title": item["title"],
                 "category": item["category"], "license": item["license"],
                 "files": item["files"], "blender_compatibility": item["blender_compatibility"],
