@@ -1,7 +1,8 @@
-"""Typed, fail-closed ToolGateway for scoped read, patch proposal and test actions.
+"""Typed, fail-closed ToolGateway for scoped read, patch and test actions.
 
-No shell, eval, arbitrary process, direct patch application, or model-controlled
-command construction is exposed by this gateway.
+Patch application and rollback require a one-use approval grant verified by the
+desktop host. No shell, eval, arbitrary process, or model-controlled command
+construction is exposed by this gateway.
 """
 from __future__ import annotations
 
