@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import os
-import resource
 import shutil
 import socket
 import subprocess
@@ -69,7 +68,7 @@ from pathlib import Path
 import os
 import socket
 import resource
-expected = {resource.RLIMIT_CPU: 120, resource.RLIMIT_FSIZE: 1073741824, resource.RLIMIT_NOFILE: 256, resource.RLIMIT_NPROC: 64, resource.RLIMIT_AS: 4294967296}
+expected = dict(zip((resource.RLIMIT_CPU, resource.RLIMIT_FSIZE, resource.RLIMIT_NOFILE, resource.RLIMIT_NPROC, resource.RLIMIT_AS), (120, 1073741824, 256, 64, 4294967296)))
 for key, limit in expected.items():
     soft, hard = resource.getrlimit(key)
     if soft != limit or hard != limit:
