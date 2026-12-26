@@ -178,7 +178,7 @@ def main() -> None:
         reopened_data = json.loads(reopen_report.read_text(encoding="utf-8"))
         assert reopened_data["scene_id"] == "blender-native-smoke"
         assert reopened_data["project_id"] == "blender-native-smoke"
-        assert "starter-environment" in reopened_data["asset_ids"]
+        assert "smoke-environment" in reopened_data["asset_ids"]
 
         qa = RenderQualityAssurance()
         report = qa.inspect_frames(frames, expected_count=2, expected_dimensions=(320, 180),
