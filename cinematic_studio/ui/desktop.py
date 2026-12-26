@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import queue
 import secrets
+import shutil
 import subprocess
 import sys
 import threading
@@ -382,11 +384,50 @@ class StudioWindow:
 
     def preview_control_asset(self) -> None:
         selected = self._selected_asset()
-        if not selected or not self.control_service:
+        if not selected or not self.control_service or not self.project:
             return
         try:
             asset = self.control_service.assets.preview(*selected)
-            messagebox.showinfo("Asset metadata preview", json.dumps(asset, ensure_ascii=False, indent=2))
+            installed_files = [Path(item) for item in asset.get("installed_files", [])]
+            if not installed_files:
+                messagebox.showinfo("Asset metadata preview", json.dumps(asset, ensure_ascii=False, indent=2))
+                return
+            blender_path = os.environ.get("BLENDER_PATH") or shutil.which("blender")
+            if not blender_path:
+                messagebox.showwarning(
+                    "Blender executable not found",
+                    "This asset is installed and verified. Set BLENDER_PATH or add Blender to PATH to open its 3D preview.",
+                )
+                return
+            preview_file = next((item for item in installed_files if item.is_file()), None)
+            if preview_file is None:
+                raise ControlCenterError("No installed asset file is available for preview")
+            if preview_file.suffix.lower() == ".blend":
+                command = [blender_path, "--disable-autoexec", str(preview_file)]
+            elif preview_file.suffix.lower() == ".obj":
+                import_expression = (
+                    "import bpy; bpy.ops.wm.read_factory_settings(use_empty=True); "
+                    f"(bpy.ops.wm.obj_import if hasattr(bpy.ops.wm, 'obj_import') else bpy.ops.import_scene.obj)"
+                    f"(filepath={json.dumps(str(preview_file))})"
+                )
+                command = [blender_path, "--disable-autoexec", "--python-expr", import_expression]
+            elif preview_file.suffix.lower() in {".glb", ".gltf"}:
+                import_expression = (
+                    "import bpy; bpy.ops.wm.read_factory_settings(use_empty=True); "
+                    f"bpy.ops.import_scene.gltf(filepath={json.dumps(str(preview_file))})"
+                )
+                command = [blender_path, "--disable-autoexec", "--python-expr", import_expression]
+            elif preview_file.suffix.lower() == ".fbx":
+                import_expression = (
+                    "import bpy; bpy.ops.wm.read_factory_settings(use_empty=True); "
+                    f"bpy.ops.import_scene.fbx(filepath={json.dumps(str(preview_file))})"
+                )
+                command = [blender_path, "--disable-autoexec", "--python-expr", import_expression]
+            else:
+                messagebox.showinfo("Asset metadata preview", json.dumps(asset, ensure_ascii=False, indent=2))
+                return
+            subprocess.Popen(command, cwd=str(preview_file.parent))
+            self.cc_status.set(f"Opened 3D preview · {asset['title']} · auto-run scripts disabled")
         except Exception as exc:
             messagebox.showerror("Asset preview failed", str(exc))
 
