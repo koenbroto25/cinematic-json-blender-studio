@@ -1487,7 +1487,7 @@ The product remains a local-first engineering build and is NOT approved for publ
 
 ## P0 — worker lease and CI stabilization — 2026-12-26
 
-**Implementation checkpoint on `main`:** `e1f06870c1a18602a4aea511aa69befb515eecdc` (G0 validation pending).
+**Implementation checkpoint on `main`:** `e32a0b3a59ca3173ddcd13f0453715b4e9b23668` (G0 #549 SUCCESS, all 4 jobs passed).
 
 ### Changes applied
 - Corrected `test_worker_restart_recovers_running_job`: it now first asserts that a fresh heartbeat is not recovered, then explicitly ages the heartbeat to model a process that died. The test therefore validates lease expiry rather than assuming every RUNNING job is abandoned.
@@ -1496,9 +1496,11 @@ The product remains a local-first engineering build and is NOT approved for publ
 - Added worker tests for constructor-failure cleanup and transient SQLite heartbeat retry.
 
 ### Validation gates
-- Await G0 on the exact implementation/documentation HEAD; inspect the production-contract test job and Windows/container jobs before marking P0 PASS.
+- G0 #549 for exact implementation HEAD `e32a0b3a59ca3173ddcd13f0453715b4e9b23668`: **SUCCESS, 4/4 jobs** — `production-contract`, `windows-contract`, `svg-ffmpeg-smoke`, and `browser-container-build`.
+- `production-contract` and `windows-contract` both passed the R1–R8 and production regression test steps, including the worker lease/recovery tests. Browser container build and bundled Blender/FFmpeg/Inkscape executable checks passed.
+- Blender Native Integration Smoke on the preceding P0 code checkpoint also passed on Linux and Windows.
 - Existing concurrency and stale-lease tests remain part of the regression suite.
 - The lease timeout remains 120 seconds and recovery scan interval remains 30 seconds. This is a single-host/single-worker design; this P0 change does not claim distributed queue safety.
 - If heartbeat ownership is actually lost (heartbeat returns false), the worker logs the loss and owner-bound completion prevents that worker from terminalizing a lease now owned by another worker. Cooperative interruption of an already-running Blender render is still a separate worker-cancellation/fencing gate; do not claim hard cancellation is implemented.
 
-**P0 status: IMPLEMENTATION COMMITTED; CI VALIDATION PENDING.** No deployment, release, additional branch, paid service, or live Nemotron inference is authorized.
+**P0 status: PASS — implementation and CI validation complete.** The worker lease stabilization scope is accepted for the current single-host/single-worker architecture. Known boundary: heartbeat-loss logging plus owner-bound terminalization does not forcibly interrupt an in-progress Blender render; cooperative process cancellation/fencing remains a separate follow-up gate. No deployment, release, additional branch, paid service, or live Nemotron inference is authorized.
