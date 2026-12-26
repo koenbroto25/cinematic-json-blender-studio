@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import signal
+import sqlite3
 import threading
 import time
 import uuid
@@ -24,15 +25,34 @@ def execute_job(job_store: JobStore, job_workspace: Path, job: dict, worker_id: 
     heartbeat_stop = threading.Event()
 
     def keep_lease_alive() -> None:
+        retry_delay = 1
         while not heartbeat_stop.wait(15):
-            if not job_store.heartbeat(job_id, worker_id):
-                return
+            try:
+                if not job_store.heartbeat(job_id, worker_id):
+                    print(f"lease ownership lost for job {job_id}; worker will not finalize it", flush=True)
+                    return
+                retry_delay = 1
+            except sqlite3.OperationalError as exc:
+                # SQLite may briefly reject a heartbeat while another transaction
+                # holds the write lock. Keep retrying with a bounded delay rather
+                # than silently letting the lease expire on the first transient.
+                print(
+                    f"temporary SQLite heartbeat failure for job {job_id}: {exc}; retry in {retry_delay}s",
+                    flush=True,
+                )
+                if heartbeat_stop.wait(retry_delay):
+                    return
+                retry_delay = min(retry_delay * 2, 5)
 
-    heartbeat_thread = threading.Thread(target=keep_lease_alive, name=f"heartbeat-{job_id}", daemon=True)
+    heartbeat_thread = threading.Thread(
+        target=keep_lease_alive, name=f"heartbeat-{job_id}", daemon=True
+    )
     heartbeat_thread.start()
-    orchestrator = ProductionOrchestrator(job_workspace)
     state_path = job_workspace / "jobs" / job_id / "job.json"
     try:
+        # Construction is inside the protected lifecycle so even constructor
+        # failures stop and join the heartbeat thread and terminalize the claim.
+        orchestrator = ProductionOrchestrator(job_workspace)
         orchestrator.run(
             Path(job["manifest_path"]), Path(job["output_path"]),
             job_id=job_id, resume=state_path.is_file(),
