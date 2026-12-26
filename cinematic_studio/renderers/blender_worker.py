@@ -95,7 +95,7 @@ class BlenderWorker:
                 [self.blender_path, "--background", "--python", "-c", "import bpy"],
                 capture_output=True, text=True, timeout=60,
             )
-        except sp.TimeoutExpired as exc:
+        except subprocess.TimeoutExpired as exc:
             raise BlenderError("Blender Python API probe exceeded the 60-second limit") from exc
         return result.returncode == 0
 
