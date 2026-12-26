@@ -97,7 +97,8 @@ class FFmpegExportTests(unittest.TestCase):
             result = pipeline.detect()
         self.assertEqual("/tools/ffmpeg", result["ffmpeg_path"])
         self.assertEqual("/tools/ffprobe", result["ffprobe_path"])
-        self.assertEqual(["/tools/ffmpeg", "-version"], run.call_args.args[0])
+        self.assertEqual(["/tools/ffmpeg", "-version"], run.call_args_list[0].args[0])
+        self.assertEqual(["/tools/ffprobe", "-version"], run.call_args_list[1].args[0])
         self.assertEqual("/tools/ffmpeg", pipeline._binary("ffmpeg"))
         self.assertEqual("/tools/ffprobe", pipeline._binary("ffprobe"))
 
@@ -122,6 +123,24 @@ class FFmpegExportTests(unittest.TestCase):
         ):
             with self.assertRaisesRegex(FFmpegError, "30-second limit"):
                 pipeline.detect()
+
+    def test_detect_rejects_failed_ffprobe_version_probe(self):
+        pipeline = FFmpegPipeline()
+        class Version:
+            returncode = 0
+            stdout = "tool version test\\n"
+            stderr = ""
+        class Failed:
+            returncode = 1
+            stdout = ""
+            stderr = "not executable"
+        with patch("cinematic_studio.ffmpeg.shutil.which", side_effect=["/tools/ffmpeg", "/tools/ffprobe"]), patch(
+            "cinematic_studio.ffmpeg.run_bounded", side_effect=[Version(), Failed()]
+        ):
+            with self.assertRaisesRegex(FFmpegError, "FFprobe executable failed"):
+                pipeline.detect()
+        self.assertIsNone(pipeline._ffmpeg_executable)
+        self.assertIsNone(pipeline._ffprobe_executable)
 
 if __name__ == '__main__':
     unittest.main()
