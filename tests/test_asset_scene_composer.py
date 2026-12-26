@@ -62,6 +62,7 @@ class AssetSceneComposerTests(unittest.TestCase):
 
     def test_scene_script_resolves_verified_asset_and_uses_trusted_import_ops(self):
         script = self.composer.build_script(self.scene)
+        self.assertIn("bpy.context.preferences.filepaths.use_scripts_auto_execute = False", script)
         self.assertIn("bpy.ops.import_scene.gltf", script)
         self.assertIn("bpy.ops.render.render(animation=True)", script)
         self.assertIn("CFG = json.loads(base64.b64decode", script)
