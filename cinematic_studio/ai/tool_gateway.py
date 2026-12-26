@@ -240,7 +240,7 @@ class ToolGateway:
                     "sandbox": "required-unavailable"}
         try:
             result = run_bounded(
-                command, cwd=None, env=env, capture_output=True,
+                command, cwd=self.root, env=env, capture_output=True,
                 text=True, timeout=self.timeout_seconds,
             )
         except subprocess.TimeoutExpired as exc:
