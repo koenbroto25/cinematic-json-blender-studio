@@ -61,7 +61,7 @@ scene.frame_start = SCENE["frame_range"]["start"]
 scene.frame_end = SCENE["frame_range"]["end"]
 scene.render.image_settings.file_format = "PNG"
 scene.render.image_settings.color_mode = "RGBA"
-scene.render.filepath = os.path.join("__OUTPUT_DIR__", "frame_")
+scene.render.filepath = os.path.join(__OUTPUT_DIR__, "frame_")
 scene.render.use_file_extension = True
 if scene.render.engine == "CYCLES":
     scene.cycles.device = "CPU"
