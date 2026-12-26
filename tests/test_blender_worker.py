@@ -20,7 +20,7 @@ class BlenderWorkerOutputTests(unittest.TestCase):
 
     def test_blender_version_probe_has_a_bounded_timeout(self):
         instance = BlenderWorker("blender")
-        with patch("cinematic_studio.renderers.blender_worker.subprocess.run",
+        with patch("cinematic_studio.renderers.blender_worker.run_bounded",
                    side_effect=__import__("subprocess").TimeoutExpired(["blender", "--version"], 30)) as run:
             with self.assertRaisesRegex(BlenderError, "30-second limit"):
                 instance.detect()
@@ -28,7 +28,7 @@ class BlenderWorkerOutputTests(unittest.TestCase):
 
     def test_blender_python_api_probe_has_a_bounded_timeout(self):
         instance = self.worker()
-        with patch("cinematic_studio.renderers.blender_worker.subprocess.run",
+        with patch("cinematic_studio.renderers.blender_worker.run_bounded",
                    side_effect=__import__("subprocess").TimeoutExpired(["blender"], 60)) as run:
             with self.assertRaisesRegex(BlenderError, "60-second limit"):
                 instance.verify_bpy()
@@ -68,7 +68,7 @@ class BlenderWorkerOutputTests(unittest.TestCase):
                     stderr = ""
                 return Result()
 
-            with patch("cinematic_studio.renderers.blender_worker.subprocess.run", side_effect=fake_run):
+            with patch("cinematic_studio.renderers.blender_worker.run_bounded", side_effect=fake_run):
                 result = self.worker(retries=0).render(
                     BlenderJob(frame_start=0, frame_end=1), "print('trusted')", output
                 )
@@ -97,7 +97,7 @@ class BlenderWorkerOutputTests(unittest.TestCase):
                     stderr = ""
                 return Success()
 
-            with patch("cinematic_studio.renderers.blender_worker.subprocess.run", side_effect=fake_run):
+            with patch("cinematic_studio.renderers.blender_worker.run_bounded", side_effect=fake_run):
                 result = self.worker(retries=1).render(
                     BlenderJob(frame_start=0, frame_end=1), "print('trusted')", output
                 )
