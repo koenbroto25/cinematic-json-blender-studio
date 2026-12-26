@@ -216,3 +216,13 @@ A local Blender generator now creates an original CC0 humanoid starter with an a
 - [Windows Blender evidence artifact](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51895627574/artifacts/17892090255) — rigged character .blend and native reopen report.
 
 **Remaining acceptance gates:** live Nemotron probe with the owner's NVIDIA NIM credentials; OS-level process sandboxing beyond the existing scoped ToolGateway; embedded in-app viewport (installed assets now open in the external Blender GUI with auto-run disabled); visual/audio human review; target laptop GPU/driver EEVEE check; and owner sign-off. CI proves repository and hosted Blender behavior, not the target laptop's hardware or creative quality. **Release remains NOT ACCEPTED.**
+
+## Asset-mapped native Blender verification — 2026-12-27
+
+- G0 #647: **PASS 4/4** on documentation head `fee2ed0ab19db6930f20e08718ee1ce16ceac582`. [Workflow](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51994907303)
+- Blender Native Integration Smoke #107: **PASS 2/2** on the same head. [Workflow](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51994907249)
+- Linux Blender job: real asset import and EEVEE render PASS; both ordinary and asset-mapped Production JSON paths produced technically valid MP4 output; asset-mapped editable `.blend` reopened successfully and its provenance assertions verified the expected installed asset IDs. Report values include asset-driven MP4 SHA-256 `6bf6a1f784211e956aa9d861074b12e3c2a5d8356fcdfd054fc9597dec6d4f59` and asset-driven `.blend` SHA-256 `3762f6f0f3d34b695d2041094faa6809711f749265e8f150431164ee01553289` for run #107.
+- [Linux native smoke evidence artifact](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51994907249/artifacts/17930381755) includes the generated evidence bundle.
+- Windows hosted smoke passed native save/reopen validation and uploaded [artifact 17929194002](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51994907249/artifacts/17929194002). The Windows headless runner explicitly skipped rendering because no supported render device was available. This is not target-workstation EEVEE/GPU evidence.
+
+**Acceptance disposition:** hosted asset-driven Production JSON → MP4 and `.blend` reopen/provenance gates are PASS. The owner-operated Windows browser workspace end-to-end render, target machine Blender 5.2.5/GPU/driver validation, and human visual review remain OPEN. No release, deployment, or owner sign-off is implied. Product release status remains **NOT ACCEPTED**.
