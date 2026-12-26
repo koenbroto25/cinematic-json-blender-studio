@@ -426,10 +426,10 @@ class StudioWindow:
             artifact = proposal["artifact"]
             file_record = artifact["files"][0]
             prompt = (
-                f"Apply patch {patch_id} to {file_record['path']}?\\n"
-                f"Before SHA-256: {file_record['before_sha256']}\\n"
-                f"After SHA-256:  {file_record['after_sha256']}\\n"
-                f"Diff SHA-256:   {artifact['diff_sha256']}\\n"
+                f"Apply patch {patch_id} to {file_record['path']}?\n"
+                f"Before SHA-256: {file_record['before_sha256']}\n"
+                f"After SHA-256:  {file_record['after_sha256']}\n"
+                f"Diff SHA-256:   {artifact['diff_sha256']}\n"
                 "A rollback copy will be retained. The target file will be changed."
             )
             if not messagebox.askyesno("Owner approval required", prompt):
@@ -450,8 +450,8 @@ class StudioWindow:
             proposal = service.read_patch_proposal(f"{patch_id}.json")
             file_record = proposal["artifact"]["files"][0]
             prompt = (
-                f"Roll back patch {patch_id} on {file_record['path']}?\\n"
-                f"The current file must still match SHA-256 {file_record['after_sha256']}.\\n"
+                f"Roll back patch {patch_id} on {file_record['path']}?\n"
+                f"The current file must still match SHA-256 {file_record['after_sha256']}.\n"
                 "The original verified file will be restored."
             )
             if not messagebox.askyesno("Owner approval required", prompt):
@@ -524,7 +524,7 @@ class StudioWindow:
                 raise RuntimeError(result.stderr or result.stdout)
             payload = json.loads(result.stdout)
             self.run_id.set(payload["run_id"])
-            messagebox.showinfo("Prompt ready", f"Prompt saved to:\\n{output}\\n\\nOpen this file in Kilo Code/VS Code and run the prompt manually.")
+            messagebox.showinfo("Prompt ready", f"Prompt saved to:\n{output}\n\nOpen this file in Kilo Code/VS Code and run the prompt manually.")
             self.status.set(f"Manual LLM run prepared: {payload['run_id']}")
         except (OSError, subprocess.SubprocessError, RuntimeError, json.JSONDecodeError, KeyError) as exc:
             messagebox.showerror("Prompt preparation failed", str(exc))
@@ -542,7 +542,7 @@ class StudioWindow:
         try:
             result = subprocess.run(command, capture_output=True, text=True, timeout=30, shell=False)
             if result.stdout:
-                self.log.insert("end", result.stdout + "\\n")
+                self.log.insert("end", result.stdout + "\n")
             if result.returncode not in (0, 1):
                 raise RuntimeError(result.stderr or result.stdout)
             self.status.set("LLM response imported. Review validation results before deciding.")
@@ -569,7 +569,7 @@ class StudioWindow:
             if result.returncode != 0:
                 raise RuntimeError(result.stderr or result.stdout)
             self.status.set(f"LLM run decision recorded: {decision}")
-            self.log.insert("end", result.stdout + "\\n")
+            self.log.insert("end", result.stdout + "\n")
         except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
             messagebox.showerror("Decision failed", str(exc))
 
