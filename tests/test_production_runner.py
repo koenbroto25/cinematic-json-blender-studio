@@ -1,14 +1,17 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
+import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 from cinematic_studio.renderers.compiler import compile_production
 from cinematic_studio.renderers.production_runner import (
-    ProductionRenderError, build_svg_frames,
+    ProductionRenderError, build_svg_frames, _render_production_blender_layers,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,6 +45,75 @@ class ProductionRunnerTests(unittest.TestCase):
         shortened = replace(plan, scenes=(replace(scene, shots=(replace(shot, frame_end=20),)),))
         with self.assertRaisesRegex(ProductionRenderError, "uncovered frames"):
             build_svg_frames(shortened)
+
+    def test_asset_scene_mapping_routes_production_shot_through_asset_composer(self):
+        plan = compile_production(self._approved_fixture())
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            project_root = root / "project"
+            project_root.mkdir()
+            asset_file = project_root / "environment.obj"
+            asset_file.write_bytes(b"verified smoke asset bytes")
+            output_dir = root / "blender-output"
+            scene_mapping = {
+                "project_id": plan.project_id,
+                "scene_id": "scene-asset-01",
+                "frame_range": {"start": 0, "end": 23},
+                "frame_rate": {"numerator": 24, "denominator": 1},
+                "render_settings": {"resolution_x": 1920, "resolution_y": 1080},
+            }
+            composer = Mock()
+            composer.resolve_assets.return_value = [
+                {"asset_id": "environment-01", "path": str(asset_file), "format": "obj"}
+            ]
+
+            def render(_scene, shot_dir, **_kwargs):
+                shot_dir.mkdir(parents=True, exist_ok=True)
+                frames = []
+                for frame_no in range(24):
+                    frame = shot_dir / f"frame_{frame_no:04d}.png"
+                    frame.write_bytes(b"\\x89PNG\\r\\n\\x1a\\nframe")
+                    frames.append(str(frame))
+                blend_file = shot_dir / "scene.blend"
+                blend_file.write_bytes(b"native blend fixture" * 100)
+                return {
+                    "status": "success", "frames": frames,
+                    "blend_file": str(blend_file), "blend_sha256": hashlib.sha256(blend_file.read_bytes()).hexdigest(),
+                }
+
+            composer.render.side_effect = render
+            with patch("cinematic_studio.renderers.asset_scene_composer.AssetSceneComposer", return_value=composer):
+                report = _render_production_blender_layers(
+                    plan, output_dir, project_root=project_root,
+                    asset_scenes={"shot-01": scene_mapping},
+                )
+
+            self.assertEqual("asset-and-procedural-blender", report["backend"])
+            self.assertEqual(24, report["frame_count"])
+            self.assertEqual("asset-scene-composer", report["shots"][0]["backend"])
+            self.assertEqual("environment-01", report["shots"][0]["assets"][0]["asset_id"])
+            self.assertEqual(hashlib.sha256(asset_file.read_bytes()).hexdigest(),
+                             report["shots"][0]["assets"][0]["sha256"])
+            self.assertEqual(24, len(list(output_dir.glob("frame_*.png"))))
+            composer.resolve_assets.assert_called_once_with(scene_mapping)
+            composer.render.assert_called_once()
+
+    def test_asset_scene_mapping_requires_project_root_and_exact_timeline(self):
+        plan = compile_production(self._approved_fixture())
+        mapping = {
+            "project_id": plan.project_id,
+            "frame_range": {"start": 1, "end": 23},
+            "frame_rate": {"numerator": 24, "denominator": 1},
+            "render_settings": {"resolution_x": 1920, "resolution_y": 1080},
+        }
+        with self.assertRaisesRegex(ProductionRenderError, "require a project_root"):
+            _render_production_blender_layers(plan, Path("unused"), asset_scenes={"shot-01": mapping})
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaisesRegex(ProductionRenderError, "frame range"):
+                _render_production_blender_layers(
+                    plan, Path(temp) / "output", project_root=Path(temp),
+                    asset_scenes={"shot-01": mapping},
+                )
 
     def _approved_fixture(self):
         data = copy.deepcopy(FIXTURE)
