@@ -9,10 +9,24 @@ class AgentContractTests(unittest.TestCase):
         self.v = AgentContractValidator()
 
     def test_all_contract_definitions_are_valid_schemas(self):
-        for name in ("agent_registry","task_envelope","task_dag","toolgateway_request","toolgateway_result","agent_run_state","asset_metadata","project_asset_manifest","blender_scene","nemotron_profile","inference_request","inference_response","model_registry","patch_artifact","asset_install_result","evidence_report","permission_policy"):
+        for name in ("agent_registry","task_envelope","task_dag","toolgateway_request","toolgateway_result","agent_run_state","asset_metadata","project_asset_manifest","blender_scene","nemotron_profile","inference_request","inference_response","model_registry","patch_artifact","asset_install_result","evidence_report","permission_policy","agent_proposal"):
             self.assertTrue(self.v.validate(name, {})["schema_id"])
         schema_ids = [self.v.validate(name, {})["schema_id"] for name in CONTRACTS_FOR_TEST]
         self.assertEqual(len(schema_ids), len(set(schema_ids)))
+
+
+    def test_agent_proposal_schema_rejects_executable_fields_and_extra_keys(self):
+        valid = {"summary":"A bounded proposal.",
+                 "proposed_actions":[{"title":"Add a test","description":"Propose a regression test."}],
+                 "risks":["Review compatibility."],"acceptance_checks":["CI passes."],
+                 "unresolved_questions":[]}
+        self.assertTrue(self.v.validate_agent_proposal(valid)["valid"])
+        unsafe = copy.deepcopy(valid)
+        unsafe["proposed_actions"][0]["command"] = "not allowed"
+        self.assertFalse(self.v.validate_agent_proposal(unsafe)["valid"])
+        extra = copy.deepcopy(valid)
+        extra["unexpected"] = True
+        self.assertFalse(self.v.validate_agent_proposal(extra)["valid"])
 
     def test_registry_has_unique_specialist_agents(self):
         registry = self.v.load_agent_registry()
