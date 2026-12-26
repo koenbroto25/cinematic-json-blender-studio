@@ -1056,3 +1056,8 @@ These hosted checks do not replace live Nemotron inference, OS-level process san
 ## Renderer subprocess regression gate — 2026-12-26
 
 All renderer process launches must pass through `run_bounded`, use `shell=False`, set an explicit positive timeout, and retain stdout/stderr needed for diagnostics. Tests cover POSIX process-group termination, Windows `taskkill /T` tree termination, successful completion, invalid timeout rejection, and the Blender/FFmpeg timeout call sites. The G0 production, Windows and SVG/FFmpeg jobs must all pass after any change to this helper. This gate verifies bounded process lifecycle behavior only; it is not evidence of an OS-level sandbox or network/filesystem isolation.
+
+
+## CI checkpoint — 2026-12-26
+
+G0 #479: PASS 3/3 on `d74c03c98e2c6c2b4fed807f8d7c3debf466dcd5`; Linux production-contract, Windows contract and SVG/FFmpeg smoke all succeeded. The bounded process supervisor suite was included in the Linux production job. The next workflow revision adds it to the Windows job too, so cross-platform helper coverage is not considered complete until that run passes. These checks validate timeout/process-tree handling, not an OS-level security sandbox. Do not mark filesystem/network isolation or resource quotas complete based on this CI.
