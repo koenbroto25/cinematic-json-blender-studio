@@ -7,6 +7,7 @@ a fallback.
 """
 from __future__ import annotations
 
+import math
 import os
 import signal
 import subprocess
@@ -21,8 +22,10 @@ def run_bounded(
     text: bool = True,
 ) -> subprocess.CompletedProcess:
     """Run a command with a deadline and terminate its process tree on timeout."""
-    if timeout <= 0:
-        raise ValueError("Process timeout must be positive")
+    if not math.isfinite(timeout) or timeout <= 0:
+        raise ValueError("Process timeout must be finite and positive")
+    if not command or any(not isinstance(part, str) or not part for part in command):
+        raise ValueError("Process command must contain non-empty string arguments")
     kwargs = {
         "stdout": subprocess.PIPE if capture_output else None,
         "stderr": subprocess.PIPE if capture_output else None,
