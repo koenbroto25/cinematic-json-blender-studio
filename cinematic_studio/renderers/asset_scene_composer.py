@@ -121,13 +121,19 @@ for spec in SCENE["objects"]:
         imported = import_asset(binding)
         if not imported:
             raise RuntimeError("Asset importer produced no objects: " + spec["asset_id"])
-        for index, obj in enumerate(imported, start=1):
+        imported = [obj for obj in imported if obj]
+        imported_set = set(imported)
+        root_objects = [obj for obj in imported if obj.parent not in imported_set]
+        for obj in root_objects:
             apply_transform(obj, spec["transform"])
+        for index, obj in enumerate(imported, start=1):
             obj.name = spec["object_id"] if len(imported) == 1 else f"{spec['object_id']}_{index}"
             obj["cinematic_object_id"] = spec["object_id"]
+        first_imported = next(iter(imported), None)
+        if first_imported is None:
+            raise RuntimeError("Asset importer returned no objects for " + spec["asset_id"])
         object_map[spec["object_id"]] = next(
-            (obj for obj in imported if obj and obj.type == "ARMATURE"),
-            next((obj for obj in imported if obj), imported[0]),
+            (obj for obj in imported if obj.type == "ARMATURE"), first_imported,
         )
     elif kind == "primitive":
         primitive = spec["primitive"]
