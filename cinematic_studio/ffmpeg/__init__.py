@@ -13,6 +13,8 @@ import subprocess
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from cinematic_studio.core.process import run_bounded
 from typing import Any
 
 
@@ -70,7 +72,7 @@ class FFmpegPipeline:
         for binary in ("ffmpeg", "ffprobe"):
             if not shutil.which(binary):
                 raise FFmpegError(f"Required executable not found: {binary}")
-        ver = subprocess.run(
+        ver = run_bounded(
             ["ffmpeg", "-version"], capture_output=True, text=True, timeout=30
         ).stdout.splitlines()[0]
         self._checked = True
@@ -340,7 +342,7 @@ class FFmpegPipeline:
 
     def probe(self, path: Path) -> dict[str, Any]:
         """Run ffprobe and return stream/format info."""
-        out = subprocess.check_output(
+        probe_result = run_bounded(
             [
                 "ffprobe", "-v", "error",
                 "-show_format", "-show_streams",
@@ -349,7 +351,9 @@ class FFmpegPipeline:
             text=True,
             timeout=60,
         )
-        return json.loads(out)
+        if probe_result.returncode != 0:
+            raise FFmpegError(f"ffprobe failed: {probe_result.stderr}")
+        return json.loads(probe_result.stdout)
 
     def validate_output(
         self,
