@@ -947,3 +947,10 @@ This is timeout and process-tree cleanup, not an OS security sandbox. It does no
 ## CI verification update — 2026-12-26
 
 G0 run #479 passed all three jobs (Linux production-contract, Windows contract, SVG/FFmpeg smoke) on commit `d74c03c98e2c6c2b4fed807f8d7c3debf466dcd5`. The bounded process supervisor regression suite passed on Linux in that run. G0 #480 exposed a Windows-only test-fixture issue: the POSIX test attempted to patch `os.killpg` on Windows. The fixture is now correctly skipped outside POSIX, while the Windows-specific `taskkill /T` behavior remains tested. G0 #481 passed 3/3, including the bounded process suite on both Linux and Windows. The workflow has one bounded-process test step per OS. No OS-level sandbox is implemented: filesystem/network isolation and CPU/memory quotas remain explicit open security work.
+
+
+## Process supervisor verification continuation — 2026-12-26
+
+G0 #482 passed 3/3 on commit 114df73f3c21fb04b27585b670ec6ad8a6b0f98d. The bounded-process regression suite passed on both Linux and Windows, including explicit fallback tests for POSIX killpg permission failure and Windows taskkill failure. In both cases the helper attempts direct-child termination and collects the child's final output. This is best-effort process-tree cleanup; it is not a containment boundary if descendants escape the process group or Windows tree termination is unavailable.
+
+A follow-up renderer consistency fix now translates Inkscape capability-probe and per-frame render timeouts into the renderer's public SVGError type while preserving the 30-second and 120-second limits. G0 and Blender Native validation for that follow-up is tracked separately; do not treat it as passed until those runs complete. No OS-level sandbox, filesystem/network isolation or CPU/memory quotas are implemented.
