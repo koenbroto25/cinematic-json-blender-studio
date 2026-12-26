@@ -82,7 +82,7 @@ class SVGRenderer:
             png_path = output_dir / f"frame_{frame.index:04d}.png"
             svg_path.write_text(frame.svg_content, encoding="utf-8")
 
-            result = subprocess.run(
+            result = run_bounded(
                 [
                     self.inkscape_path,
                     str(svg_path),
