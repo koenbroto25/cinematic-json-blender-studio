@@ -38,7 +38,7 @@ class CLIEntrypointTests(unittest.TestCase):
                 result = cmd_nemotron_probe(args)
             self.assertEqual(0, result)
             report = json.loads(output.read_text(encoding="utf-8"))
-            self.assertEqual("available", report["status"])
+            self.assertEqual("ready", report["status"])
             self.assertFalse(report["project_context_uploaded"])
             self.assertNotIn("api_key", output.read_text(encoding="utf-8").casefold())
             self.assertIn("nvidia/test-nemotron", stdout.getvalue())
