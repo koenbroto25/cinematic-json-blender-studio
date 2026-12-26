@@ -159,7 +159,7 @@ def main() -> None:
         verify_script = (
             "import bpy; "
             "assert bpy.data.objects.get('hero') is not None; "
-            "assert bpy.data.objects.get('Cinematic Camera') is not None; "
+            "assert bpy.data.objects.get('camera-1') is not None; "
             f"bpy.context.scene.render.filepath = {json.dumps(str(reopen_still))}; "
             "bpy.context.scene.frame_set(1); "
             "bpy.ops.render.render(write_still=True)"
@@ -177,18 +177,27 @@ def main() -> None:
                                    contact_sheet=output / "contact-sheet.png")
         assert report["status"] == "review_required", json.dumps(report)
         assert (output / "contact-sheet.png").is_file()
-        print(json.dumps({
+        evidence = {
             "status": "PASS",
             "blender": detected,
             "asset_import": "PASS",
-            "editable_blend_saved": str(blend_file),
+            "editable_blend_saved": "scene.blend",
             "blend_sha256": hashlib.sha256(blend_file.read_bytes()).hexdigest(),
             "reopen_and_render": "PASS",
             "frame_count": len(frames),
-            "contact_sheet": str(output / "contact-sheet.png"),
+            "contact_sheet": "contact-sheet.png",
             "technical_qa": report["status"],
             "human_visual_review_required": True,
-        }, indent=2))
+        }
+        artifact_dir = os.environ.get("BLENDER_SMOKE_ARTIFACT_DIR")
+        if artifact_dir:
+            destination = Path(artifact_dir).resolve()
+            destination.mkdir(parents=True, exist_ok=True)
+            for item in output.iterdir():
+                if item.is_file():
+                    shutil.copy2(item, destination / item.name)
+            (destination / "report.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
+        print(json.dumps(evidence, indent=2))
 
 
 if __name__ == "__main__":
