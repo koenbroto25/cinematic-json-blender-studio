@@ -22,6 +22,7 @@ from typing import Any, Callable
 from cinematic_studio.ai.agent_contracts import AgentContractValidator
 from cinematic_studio.ai.run_state import WorkspaceFileLockManager, WorkspaceLockConflict
 from cinematic_studio.core.process import run_bounded
+from cinematic_studio.core.sandbox import SandboxUnavailable, build_sandbox_command
 
 
 class ToolGatewayError(RuntimeError):
@@ -230,8 +231,16 @@ class ToolGateway:
             "PYTHONSAFEPATH": "1",
         })
         try:
+            # Agent-controlled test execution is always sandbox-required. A
+            # missing OS backend blocks the task before any child is created.
+            command = build_sandbox_command(command, self.root)
+        except SandboxUnavailable as exc:
+            return {"status": "blocked", "returncode": None, "stdout": "",
+                    "stderr": str(exc), "command_profile": profile,
+                    "sandbox": "required-unavailable"}
+        try:
             result = run_bounded(
-                command, cwd=self.root, env=env, capture_output=True,
+                command, cwd=None, env=env, capture_output=True,
                 text=True, timeout=self.timeout_seconds,
             )
         except subprocess.TimeoutExpired as exc:
