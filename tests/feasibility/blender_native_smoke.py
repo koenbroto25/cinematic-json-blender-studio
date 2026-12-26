@@ -296,6 +296,72 @@ def main() -> None:
         if reopened_production.returncode != 0:
             raise RuntimeError("Production .blend could not be reopened: " + reopened_production.stdout + reopened_production.stderr)
 
+        # Exercise the full Production JSON -> mapped installed asset -> Blender
+        # AssetSceneComposer -> MP4 path, not just the composer in isolation.
+        asset_production = json.loads(json.dumps(production))
+        asset_production["project"]["id"] = "blender-native-smoke"
+        asset_scene = json.loads(json.dumps(scene))
+        asset_scene["frame_range"] = {"start": 0, "end": 1}
+        asset_scene["render_settings"].update({
+            "resolution_x": 320, "resolution_y": 180,
+            "engine": os.environ.get("BLENDER_SMOKE_ENGINE", "BLENDER_EEVEE_NEXT"),
+            "samples": 8,
+        })
+        for animation in asset_scene["animations"]:
+            animation["start_frame"] = 0
+            animation["end_frame"] = 1
+        asset_production_dir = root / "asset-production-e2e"
+        asset_production_video = asset_production_dir / "asset-driven.mp4"
+        asset_production_report = render_approved_production(
+            asset_production, asset_production_dir / "frames", asset_production_video,
+            blender_worker=worker, pipeline=FFmpegPipeline(),
+            project_root=project, asset_scenes={"shot-01": asset_scene},
+        )
+        assert asset_production_report["status"] == "success"
+        assert asset_production_report["frame_count"] == 2
+        assert asset_production_video.is_file() and asset_production_video.stat().st_size > 1024
+        asset_shots = asset_production_report["render"]["blender"]["shots"]
+        assert len(asset_shots) == 1, json.dumps(asset_shots)
+        asset_shot = asset_shots[0]
+        assert asset_shot["backend"] == "asset-scene-composer", json.dumps(asset_shot)
+        asset_ids = {item["asset_id"] for item in asset_shot["assets"]}
+        assert asset_ids == {"smoke-environment", "starter-rigged-humanoid"}, json.dumps(asset_shot)
+        asset_blend = Path(asset_shot["blend_file"])
+        assert asset_blend.is_file() and asset_blend.stat().st_size > 1024
+        asset_video_validation = FFmpegPipeline().validate_output(
+            asset_production_video, expected_width=320, expected_height=180,
+            expected_fps_num=24, expected_fps_den=1, expected_frames=2,
+        )
+        assert asset_video_validation["valid"], json.dumps(asset_video_validation)
+        asset_reopen_report = root / "asset-production-reopened.json"
+        asset_verify_script = (
+            "import bpy, json; "
+            "scene=bpy.context.scene; "
+            "assert scene.get('cinematic_project_id') == 'blender-native-smoke'; "
+            "assert scene.get('cinematic_scene_id') == 'blender-native-smoke-asset-scene'; "
+            "ids=json.loads(scene.get('cinematic_asset_ids')); "
+            "assert set(ids) == {'smoke-environment','starter-rigged-humanoid'}; "
+            "assert any(obj.get('cinematic_object_id') == 'environment' for obj in bpy.data.objects); "
+            "assert any(obj.get('cinematic_object_id') == 'character' for obj in bpy.data.objects); "
+            f"open({json.dumps(str(asset_reopen_report))}, 'w', encoding='utf-8').write(json.dumps({{"
+            "'project_id': scene.get('cinematic_project_id'), "
+            "'scene_id': scene.get('cinematic_scene_id'), "
+            "'asset_ids': ids, "
+            "'objects': sorted(obj.name for obj in bpy.data.objects)}))"
+        )
+        asset_reopened = subprocess.run(
+            [blender_path, "--background", str(asset_blend), "--python-expr", asset_verify_script],
+            capture_output=True, text=True, timeout=300, check=False,
+        )
+        if asset_reopened.returncode != 0 or not asset_reopen_report.is_file():
+            raise RuntimeError(
+                "Asset-driven Production .blend could not be reopened and inspected:\\n"
+                + asset_reopened.stdout + "\\n" + asset_reopened.stderr
+            )
+        asset_reopened_data = json.loads(asset_reopen_report.read_text(encoding="utf-8"))
+        assert asset_reopened_data["project_id"] == "blender-native-smoke"
+        assert set(asset_reopened_data["asset_ids"]) == asset_ids
+
         evidence = {
             "status": "PASS",
             "production_json_to_mp4": "PASS",
@@ -303,6 +369,12 @@ def main() -> None:
             "production_blend_sha256": hashlib.sha256(production_blend.read_bytes()).hexdigest(),
             "production_blend_reopen": "PASS",
             "production_video_validation": video_validation,
+            "asset_driven_production_json_to_mp4": "PASS",
+            "asset_driven_production_mp4_sha256": hashlib.sha256(asset_production_video.read_bytes()).hexdigest(),
+            "asset_driven_blend_sha256": hashlib.sha256(asset_blend.read_bytes()).hexdigest(),
+            "asset_driven_blend_reopen": "PASS",
+            "asset_driven_asset_ids": sorted(asset_ids),
+            "asset_driven_video_validation": asset_video_validation,
             "blender": detected,
             "render_engine": os.environ.get("BLENDER_SMOKE_ENGINE", "BLENDER_EEVEE_NEXT"),
             "asset_import": "PASS",
@@ -329,6 +401,8 @@ def main() -> None:
             shutil.copy2(rigged_file, destination / rigged_file.name)
             shutil.copy2(rigged_report_file, destination / "rigged-character-report.json")
             shutil.copytree(production_e2e_dir, destination / "production-e2e", dirs_exist_ok=True)
+            shutil.copytree(asset_production_dir, destination / "asset-production-e2e", dirs_exist_ok=True)
+            shutil.copy2(asset_reopen_report, destination / "asset-production-reopened.json")
             (destination / "report.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
         print(json.dumps(evidence, indent=2))
 
