@@ -10,6 +10,10 @@ on:
       - "tests/feasibility/blender_windows_runtime_smoke.py"
       - "pyproject.toml"
       - "requirements-test.txt"
+      - "MASTER_ROADMAP.md"
+      - "TECHNICAL_ARCHITECTURE.md"
+      - "BUILD_AND_QA_SPEC.md"
+      - "docs/**"
       - ".github/workflows/blender-native-smoke.yml"
   workflow_dispatch:
 
