@@ -113,7 +113,7 @@ class BlenderWorker:
             raise BlenderError("Blender output directory must be empty to prevent stale-frame acceptance")
 
         # Inject output directory into the scene script
-        script = scene_script.replace("__OUTPUT_DIR__", str(output_dir))
+        script = scene_script.replace("__OUTPUT_DIR__", json.dumps(str(output_dir)))
         script = script.replace("__FRAME_START__", str(job.frame_start))
         script = script.replace("__FRAME_END__", str(job.frame_end))
         script = script.replace("__RES_X__", str(job.resolution_x))
