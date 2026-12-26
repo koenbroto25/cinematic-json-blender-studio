@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sqlite3
 import tempfile
 import unittest
@@ -33,6 +34,25 @@ class WorkerTests(unittest.TestCase):
             execute_job(self.store, self.root, job)
             self.assertFalse(orchestrator.return_value.run.call_args.kwargs["resume"])
         self.assertEqual("SUCCEEDED", self.store.get(job["job_id"])["status"])
+
+    def test_worker_loads_asset_scene_sidecar_and_passes_project_root(self):
+        job = self.make_running()
+        project_id = "project-asset-01"
+        self.manifest.write_text(json.dumps({"project": {"id": project_id}}), encoding="utf-8")
+        project_root = self.root / "projects" / project_id
+        project_root.mkdir(parents=True)
+        mapping = {"shot-01": {"project_id": project_id, "scene_id": "shot-01-asset-scene"}}
+        sidecar = self.root / "asset-scenes" / f"{job['job_id']}.json"
+        sidecar.parent.mkdir(parents=True)
+        sidecar.write_text(json.dumps(mapping), encoding="utf-8")
+        with patch("web_api.worker.ProductionOrchestrator") as orchestrator:
+            orchestrator.return_value.inspect.return_value = {"status": "SUCCEEDED"}
+            execute_job(self.store, self.root, job)
+        kwargs = orchestrator.return_value.run.call_args.kwargs
+        self.assertEqual(mapping, kwargs["asset_scenes"])
+        self.assertEqual(project_root.resolve(), kwargs["project_root"])
+        self.assertEqual("SUCCEEDED", self.store.get(job["job_id"])["status"])
+
 
     def test_recovered_attempt_resumes_existing_orchestrator_state(self):
         job = self.make_running()
