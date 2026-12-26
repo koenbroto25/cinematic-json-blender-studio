@@ -107,6 +107,8 @@ class ProductionOrchestrator:
         audio_path: Path | None = None,
         on_event: Callable[[dict[str, Any]], None] | None = None,
         cancel_event: Event | None = None,
+        project_root: Path | None = None,
+        asset_scenes: dict[str, dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         source = Path(production_file).resolve(strict=True)
         if not source.is_file():
@@ -116,6 +118,14 @@ class ProductionOrchestrator:
             raise OrchestrationError("Final output must use the .mp4 extension")
         target.parent.mkdir(parents=True, exist_ok=True)
         source_hash = _sha256(source)
+        asset_scene_payload = asset_scenes or {}
+        try:
+            asset_scene_bytes = json.dumps(asset_scene_payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        except (TypeError, ValueError) as exc:
+            raise OrchestrationError("Asset scene mapping must contain JSON-compatible data") from exc
+        asset_scene_hash = hashlib.sha256(asset_scene_bytes).hexdigest() if asset_scene_payload else None
+        if asset_scene_payload and project_root is None:
+            raise OrchestrationError("Asset scene mappings require a project_root with installed assets")
         identifier = job_id or str(uuid.uuid4())
         if not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", identifier, re.I):
             raise OrchestrationError("job_id must be a canonical UUID")
@@ -143,6 +153,8 @@ class ProductionOrchestrator:
                     raise OrchestrationError("Cannot resume: job state does not exist")
                 if state.get("source_sha256") != source_hash:
                     raise OrchestrationError("Cannot resume: Production JSON changed since the original attempt")
+                if state.get("asset_scene_sha256") != asset_scene_hash:
+                    raise OrchestrationError("Cannot resume: Asset scene mapping changed since the original attempt")
                 if state.get("status") == "SUCCEEDED":
                     if not Path(state.get("output", "")).is_file():
                         raise OrchestrationError("Job says SUCCEEDED but its final output is missing")
@@ -165,6 +177,9 @@ class ProductionOrchestrator:
                     "schema_version": 1, "job_id": identifier, "status": "PENDING",
                     "created_at": _now(), "source": str(source), "source_sha256": source_hash,
                     "output": str(target), "overwrite": bool(overwrite),
+                    "asset_scene_sha256": asset_scene_hash,
+                    "asset_scene_count": len(asset_scene_payload),
+                    "asset_project_root": str(Path(project_root).resolve()) if project_root is not None else None,
                     "attempt": 0, "attempts": [],
                 }
 
@@ -206,6 +221,8 @@ class ProductionOrchestrator:
                 blender_worker=BlenderWorker(blender_path) if blender_path else BlenderWorker(),
                 svg_renderer=SVGRenderer(inkscape_path) if inkscape_path else SVGRenderer(),
                 audio_path=Path(audio_path) if audio_path else None,
+                project_root=Path(project_root).resolve() if project_root is not None else None,
+                asset_scenes=asset_scene_payload,
                 **({"cancel_event": cancel_event} if cancel_event is not None else {}),
             )
             if cancel_event is not None and cancel_event.is_set():
