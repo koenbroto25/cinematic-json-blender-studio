@@ -155,22 +155,30 @@ def main() -> None:
             with Image.open(frame) as image:
                 assert image.size == (320, 180), f"unexpected dimensions: {image.size}"
 
-        reopen_still = root / "reopened.png"
+        reopen_report = root / "reopened.json"
         verify_script = (
-            "import bpy; "
+            "import bpy, json; "
             "assert bpy.data.objects.get('hero') is not None; "
             "assert bpy.data.objects.get('camera-1') is not None; "
-            f"bpy.context.scene.render.filepath = {json.dumps(str(reopen_still.with_suffix('')))}; "
-            "bpy.context.scene.frame_set(1); "
-            "bpy.ops.render.render(write_still=True)"
+            f"open({json.dumps(str(reopen_report))}, 'w', encoding='utf-8').write(json.dumps({{"
+            "'scene_id': bpy.context.scene.get('cinematic_scene_id'), "
+            "'project_id': bpy.context.scene.get('cinematic_project_id'), "
+            "'asset_ids': bpy.context.scene.get('cinematic_asset_ids'), "
+            "'objects': sorted(obj.name for obj in bpy.data.objects)}}))"
         )
         reopened = subprocess.run(
             [blender_path, "--background", str(blend_file), "--python-expr", verify_script],
             capture_output=True, text=True, timeout=300, check=False,
         )
-        if reopened.returncode != 0:
-            raise RuntimeError("Saved .blend could not be reopened and rendered:\n" + reopened.stdout + "\n" + reopened.stderr)
-        assert reopen_still.is_file() and reopen_still.stat().st_size > 100
+        if reopened.returncode != 0 or not reopen_report.is_file():
+            raise RuntimeError(
+                "Saved .blend could not be reopened and inspected:\\n"
+                + reopened.stdout + "\\n" + reopened.stderr
+            )
+        reopened_data = json.loads(reopen_report.read_text(encoding="utf-8"))
+        assert reopened_data["scene_id"] == "blender-native-smoke"
+        assert reopened_data["project_id"] == "blender-native-smoke"
+        assert "starter-environment" in reopened_data["asset_ids"]
 
         qa = RenderQualityAssurance()
         report = qa.inspect_frames(frames, expected_count=2, expected_dimensions=(320, 180),
@@ -184,7 +192,7 @@ def main() -> None:
             "asset_import": "PASS",
             "editable_blend_saved": "scene.blend",
             "blend_sha256": hashlib.sha256(blend_file.read_bytes()).hexdigest(),
-            "reopen_and_render": "PASS",
+            "reopen_and_inspect": "PASS",
             "frame_count": len(frames),
             "contact_sheet": "contact-sheet.png",
             "technical_qa": report["status"],
