@@ -2,14 +2,18 @@
 
 **Repository:** koenbroto25/cinematic-json-blender-studio  
 **Branch:** main  
-**Baseline commit:** 6109b2755e8dee4669ee3df8f7bba6beab0f18d2  
-**Remote HEAD:** 91187794c9cdfe638b17b72481b5db9cfe462eee (5 commits ahead)  
-**Report date:** 2026-12-25 (historical evidence reconciled)  
+**Historical baseline commit:** `6109b2755e8dee4669ee3df8f7bba6beab0f18d2`  
+**Current remote HEAD:** `466e55089e29d8d7764c06f0c96675a140cbac9f` (`main`)  
+**Report date:** 2026-12-26 (historical workstation evidence retained below)  
 **Machine:** Windows 11 Pro build 26300, Mybook Pro L3, i3-1215U (6c/8t), 12 GB RAM, Intel UHD Graphics 2 GB
 
-## Current audit correction — 2026-12-25
+## Current R1–R8 engineering checkpoint — 2026-12-26
 
-The repository SHA and test claims below originate from a 2026-12-24 snapshot. Current authoritative phase status is in MASTER_ROADMAP.md; W0–W7 are partial/incomplete and the product is not accepted. Current code HEAD ae54ccd792c755a515f8bd508f4d5e14c0a784d5 has latest configured CI run 51731527614 SUCCESS: 3/3 jobs, 142 selected tests on Linux, 142 on Windows, and SVG/FFmpeg smoke. Full E2E is not included in the workflow. Renderer completeness, JSON-to-video orchestration, GUI, visual/audio review, adversarial security, current hardware/clean-machine acceptance and release decisions remain open.
+Current GitHub `main` HEAD: `466e55089e29d8d7764c06f0c96675a140cbac9f`. Latest full validation: [CI #51889310485](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51889310485), tested code SHA `a02f4e446bbec814bb01dee87099dc7052cecafe`, **PASS 3/3**: 216 Linux tests, 216 Windows tests, and a 24-frame SVG/FFmpeg smoke test. Commits after the tested code SHA are documentation-only.
+
+R1–R8 now have initial runtime implementations and regression coverage: Nemotron provider/probes and versioned proposal validation; bounded DAG orchestration with stale propagation; scoped ToolGateway with one-use owner grants, patch apply/rollback and file locks; local-only safe asset catalog with transactional install; Blender asset-scene compiler and script/path hardening; technical render QA; desktop Agent Control Center; and a hash-bound acceptance ledger with semantic NIM evidence validation.
+
+**The product is still NOT RELEASE-ACCEPTED.** Live NVIDIA NIM credentials/inference, a curated bundled asset starter library, real Blender asset rendering on the target Windows workstation, rigged character animation, interactive 3D preview, visual/audio human review, offline project reopen, target-machine benchmark and final owner acceptance remain open. The in-flight HTTP request itself is not interrupted when a dependency becomes stale; its result is discarded. No deployment or release was performed.
 
 ## Acceptance Summary Table
 
