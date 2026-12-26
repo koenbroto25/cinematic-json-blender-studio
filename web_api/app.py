@@ -216,6 +216,7 @@ def create_app(*, workspace: Path | None = None, username: str | None = None, pa
             raise HTTPException(status_code=404, detail="Job not found")
         if status == "CANCELLED":
             (root / "incoming" / f"{job_id}.json").unlink(missing_ok=True)
+            (root / "asset-scenes" / f"{job_id}.json").unlink(missing_ok=True)
             return {"job_id": job_id, "status": "CANCELLED"}
         if status == "CANCEL_REQUESTED":
             return {"job_id": job_id, "status": "CANCEL_REQUESTED"}
