@@ -61,6 +61,9 @@ class AssetCatalogTests(unittest.TestCase):
         for metadata_path in metadata_paths:
             metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
             source = starter_root / "files" / metadata["asset_id"]
+            for item in metadata["files"]:
+                self.assertNotIn(b"\\r\\n", (source / item["filename"]).read_bytes(),
+                                 "Bundled OBJ line endings must stay LF so SHA-256 is stable on Windows")
             catalog.add(metadata)
             catalog.stage_install(metadata["asset_id"], metadata["version"], source,
                                   owner_approved=True, approval_id="starter-stage")
