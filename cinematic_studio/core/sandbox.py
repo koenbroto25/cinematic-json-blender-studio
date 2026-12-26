@@ -40,6 +40,7 @@ def build_sandbox_command(command: Sequence[str], workspace: Path) -> list[str]:
         executable,
         "--die-with-parent",
         "--new-session",
+        "--unshare-user",
         "--unshare-pid",
         "--unshare-net",
         "--ro-bind", "/", "/",
