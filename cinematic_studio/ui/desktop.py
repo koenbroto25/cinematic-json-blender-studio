@@ -389,13 +389,23 @@ class StudioWindow:
         patch_id = self._selected_patch_id()
         if not patch_id or not self.project:
             return
-        if not messagebox.askyesno("Owner approval required",
-                f"Apply patch {patch_id} to the project file? The target file will be changed. A verified rollback copy will be kept."):
-            return
         try:
-            approval = self._issue_owner_approval("patch.apply", patch_id)
             service = ControlCenterService(self.project.root, approval_verifier=self._verify_owner_approval)
-            result = service.apply_patch(patch_id, approval=approval)
+            proposal = service.read_patch_proposal(f"{patch_id}.json")
+            artifact = proposal["artifact"]
+            file_record = artifact["files"][0]
+            self.inspect_control_patch()
+            prompt = (
+                f"Apply patch {patch_id} to {file_record['path']}?\\n"
+                f"Before SHA-256: {file_record['before_sha256']}\\n"
+                f"After SHA-256:  {file_record['after_sha256']}\\n"
+                f"Diff SHA-256:   {artifact['diff_sha256']}\\n"
+                "A rollback copy will be retained. The target file will be changed."
+            )
+            if not messagebox.askyesno("Owner approval required", prompt):
+                return
+            approval = self._issue_owner_approval("patch.apply", patch_id)
+            service.apply_patch(patch_id, approval=approval)
             self.refresh_control_center()
             self.cc_status.set(f"Patch {patch_id} applied. Rollback is available.")
         except Exception as exc:
@@ -405,12 +415,18 @@ class StudioWindow:
         patch_id = self._selected_patch_id()
         if not patch_id or not self.project:
             return
-        if not messagebox.askyesno("Owner approval required",
-                f"Roll back patch {patch_id}? This restores the recorded original file only if the current file still matches the applied patch."):
-            return
         try:
-            approval = self._issue_owner_approval("patch.rollback", patch_id)
             service = ControlCenterService(self.project.root, approval_verifier=self._verify_owner_approval)
+            proposal = service.read_patch_proposal(f"{patch_id}.json")
+            file_record = proposal["artifact"]["files"][0]
+            prompt = (
+                f"Roll back patch {patch_id} on {file_record['path']}?\\n"
+                f"The current file must still match SHA-256 {file_record['after_sha256']}.\\n"
+                "The original verified file will be restored."
+            )
+            if not messagebox.askyesno("Owner approval required", prompt):
+                return
+            approval = self._issue_owner_approval("patch.rollback", patch_id)
             service.rollback_patch(patch_id, approval=approval)
             self.refresh_control_center()
             self.cc_status.set(f"Patch {patch_id} rolled back.")
