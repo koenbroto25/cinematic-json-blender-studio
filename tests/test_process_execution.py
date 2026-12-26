@@ -10,6 +10,7 @@ from cinematic_studio.core.process import run_bounded
 
 
 class BoundedProcessTests(unittest.TestCase):
+    @unittest.skipUnless(os.name == "posix", "POSIX process-group behavior is tested only on POSIX")
     @patch("cinematic_studio.core.process.os.killpg")
     @patch("cinematic_studio.core.process.subprocess.Popen")
     def test_posix_timeout_kills_process_group_and_raises_timeout(self, popen, killpg):
