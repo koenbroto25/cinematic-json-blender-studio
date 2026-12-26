@@ -215,7 +215,19 @@ class ToolGateway:
         if not paths:
             raise ToolGatewayError("Unknown registered test profile")
         command = [sys.executable, "-m", "unittest", *paths, "-v"]
-        env = {key: os.environ[key] for key in ("PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "HOME", "LANG") if key in os.environ}
+        # Pass only runtime essentials. In particular, never inherit API keys,
+        # cloud credentials, proxy credentials, or arbitrary PYTHON* settings.
+        env = {
+            key: os.environ[key]
+            for key in ("PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL")
+            if key in os.environ
+        }
+        env.update({
+            "PYTHONNOUSERSITE": "1",
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONUTF8": "1",
+            "PYTHONSAFEPATH": "1",
+        })
         try:
             result = subprocess.run(command, cwd=self.root, env=env, shell=False,
                                     capture_output=True, text=True, timeout=self.timeout_seconds,
