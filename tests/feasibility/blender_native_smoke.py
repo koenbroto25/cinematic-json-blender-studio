@@ -255,8 +255,54 @@ def main() -> None:
                                    contact_sheet=output / "contact-sheet.png")
         assert report["status"] == "review_required", json.dumps(report)
         assert (output / "contact-sheet.png").is_file()
+        # Full production acceptance: approved Production JSON -> real Blender EEVEE
+        # shot -> editable .blend -> SVG overlays -> FFmpeg MP4 -> ffprobe validation.
+        from cinematic_studio.renderers.production_runner import render_approved_production
+        from cinematic_studio.ffmpeg import FFmpegPipeline
+
+        production = json.loads(
+            (Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "production-valid-minimal.json")
+            .read_text(encoding="utf-8")
+        )
+        production["output"]["width"] = 320
+        production["output"]["height"] = 180
+        production["output"]["frame_end"] = 1
+        production["scenes"][0]["frame_end"] = 1
+        production["scenes"][0]["shots"][0]["frame_end"] = 1
+        production_e2e_dir = root / "production-e2e"
+        production_video = production_e2e_dir / "final.mp4"
+        ffmpeg_pipeline = FFmpegPipeline()
+        production_report = render_approved_production(
+            production, production_e2e_dir / "frames", production_video,
+            blender_worker=worker, pipeline=ffmpeg_pipeline,
+        )
+        assert production_report["status"] == "success"
+        assert production_report["frame_count"] == 2
+        assert production_video.is_file() and production_video.stat().st_size > 1024
+        blender_shots = production_report["render"]["blender"]["shots"]
+        assert len(blender_shots) == 1
+        production_blend = Path(blender_shots[0]["blend_file"])
+        assert production_blend.is_file() and production_blend.stat().st_size > 1024
+        video_validation = ffmpeg_pipeline.validate_output(
+            production_video, expected_width=320, expected_height=180,
+            expected_fps_num=24, expected_fps_den=1, expected_frames=2,
+        )
+        assert video_validation["valid"], json.dumps(video_validation)
+        reopened_production = subprocess.run(
+            [blender_path, "--background", str(production_blend), "--python-expr",
+             "import bpy; assert bpy.data.objects.get('Procedural Hero') is not None; assert bpy.context.scene.camera is not None"],
+            capture_output=True, text=True, timeout=300, check=False,
+        )
+        if reopened_production.returncode != 0:
+            raise RuntimeError("Production .blend could not be reopened: " + reopened_production.stdout + reopened_production.stderr)
+
         evidence = {
             "status": "PASS",
+            "production_json_to_mp4": "PASS",
+            "production_mp4_sha256": hashlib.sha256(production_video.read_bytes()).hexdigest(),
+            "production_blend_sha256": hashlib.sha256(production_blend.read_bytes()).hexdigest(),
+            "production_blend_reopen": "PASS",
+            "production_video_validation": video_validation,
             "blender": detected,
             "render_engine": os.environ.get("BLENDER_SMOKE_ENGINE", "BLENDER_EEVEE_NEXT"),
             "asset_import": "PASS",
@@ -282,6 +328,7 @@ def main() -> None:
                     shutil.copy2(item, destination / item.name)
             shutil.copy2(rigged_file, destination / rigged_file.name)
             shutil.copy2(rigged_report_file, destination / "rigged-character-report.json")
+            shutil.copytree(production_e2e_dir, destination / "production-e2e", dirs_exist_ok=True)
             (destination / "report.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
         print(json.dumps(evidence, indent=2))
 
