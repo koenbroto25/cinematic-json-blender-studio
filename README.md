@@ -37,6 +37,18 @@ ffmpeg -version
 ffprobe -version
 ```
 
+## Nemotron / NVIDIA NIM configuration
+
+The provider accepts an NVIDIA NIM OpenAI-compatible base URL with or without the `/v1` suffix. Configure the selected model and credential in the current PowerShell session:
+
+```powershell
+$env:NVIDIA_NIM_ENDPOINT = "https://integrate.api.nvidia.com/v1"
+$env:NVIDIA_NIM_MODEL_ID = "[model ID enabled for your NVIDIA account]"
+$env:NVIDIA_NIM_API_KEY = "[set your key in the local environment]"
+```
+
+Do not put API keys in project JSON, source files, screenshots, prompts, or Git. The application does not upload project files automatically; hosted context remains disabled by default. A configured endpoint is not proof of a live successful call. Run the provider probe and record live acceptance evidence separately. Manual Kilo Code use remains an operator-controlled fallback.
+
 ## Basic CLI
 
 Create and open a local project:
