@@ -1082,3 +1082,15 @@ Blender Native [run #57](https://github.com/koenbroto25/cinematic-json-blender-s
 A further timeout-cleanup audit found that surviving descendants can retain inherited stdout/stderr pipe handles even after best-effort tree termination. `run_bounded` now bounds its post-termination pipe drain and child wait, closes remaining pipe handles if the drain deadline expires, and makes a final bounded direct-child termination attempt. A regression test covers the pipe-held-open case. This prevents the cleanup path itself from waiting indefinitely; it does not make descendant termination reliable and does not create an OS-level sandbox.
 
 G0 [run #489](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51910325860) passed 3/3 on validation commit `527cd3f45cda5a3e1e963ece6a3f4392389aa0dc`: Linux production-contract, Windows contract (including R1–R8 suites and the bounded process supervisor suite), and SVG/FFmpeg smoke all succeeded. This confirms the latest timeout-cleanup test change across both OS jobs. OS-enforced filesystem/network isolation, CPU/memory quotas, live NVIDIA NIM inference, target-workstation GPU validation and owner acceptance remain open.
+
+
+## S1 OS-enforced execution sandbox — implementation and acceptance gate
+
+Status: **NOT IMPLEMENTED**. This section defines the next security workstream; it is not evidence that any isolation control currently exists.
+
+- `run_bounded` provides bounded process lifecycle handling only. ToolGateway path scopes and minimal environment variables do not isolate filesystem access, network access, CPU, memory, or detached descendants.
+- Linux target: Bubblewrap-backed mount/user/PID/network namespace isolation with read-only runtime mounts, explicit workspace write access, isolated temporary storage, and capability checks. Agent-required mode must fail before launch if Bubblewrap or required namespace support is unavailable.
+- Windows target: verified AppContainer/restricted-token execution with filesystem ACL and network restrictions. Job Objects alone do not meet this requirement. Required mode remains blocked until actual OS enforcement is demonstrated.
+- Required adversarial acceptance: workspace writes succeed; writes outside the workspace fail; network egress is denied; configured resource limits are effective; child/descendant processes remain contained; missing backend causes pre-launch refusal.
+- CI mocks validate policy decisions and command construction only. At least one actual integration job per supported OS must demonstrate enforced isolation. A platform without a verified backend is reported BLOCKED, never PASS.
+- Do not enable agent-controlled executable operations on an unsupported platform by silently falling back to ordinary subprocess execution.
