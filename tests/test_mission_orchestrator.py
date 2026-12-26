@@ -78,6 +78,25 @@ class MissionOrchestratorTests(unittest.TestCase):
                                          "fail_fast": True, "tasks": [{"task_id": "task-x", "depends_on": []}]},
                                         [envelope(mission="bad-agent", task="task-x", agent="root")])
 
+
+    def test_invalid_or_executable_model_proposal_is_failed_before_review(self):
+        class UnsafeProvider:
+            def generate(self, messages, **kwargs):
+                return {"provider_id": "nvidia_nim", "model_id": "mock-nemotron",
+                        "json": {"summary": "proposal", "proposed_actions": [],
+                                 "risks": [], "acceptance_checks": ["review"],
+                                 "unresolved_questions": [], "command": "do-not-run"},
+                        "usage": {"total_tokens": 9}}
+        service = MissionOrchestrator(Path(self.temp.name) / "unsafe", UnsafeProvider())
+        dag, tasks = mission_plan("unsafe-proposal")
+        service.create_mission(dag, tasks)
+        record = service.dispatch_ready("unsafe-proposal")
+        task = record["tasks"]["task-a"]
+        self.assertEqual("failed", task["state"])
+        self.assertEqual("invalid_proposal", task["error"])
+        self.assertEqual("failed", service.runs.get("run-task-a")["state"])
+        self.assertIsNone(task["output"])
+
     def test_provider_absence_does_not_fake_progress(self):
         service = MissionOrchestrator(Path(self.temp.name) / "other", None)
         dag = {"mission_id": "mission-empty", "concurrency_limit": 1, "fail_fast": True,
