@@ -205,6 +205,11 @@ world = scene.world or bpy.data.worlds.new("World")
 scene.world = world
 world.color = (0.025, 0.025, 0.025)
 scene.frame_set(scene.frame_start)
+# Store project provenance and pack external textures/images for offline reopen.
+scene["cinematic_project_id"] = SCENE["project_id"]
+scene["cinematic_scene_id"] = SCENE["scene_id"]
+scene["cinematic_asset_ids"] = json.dumps(sorted(item["asset_id"] for item in CFG["resolved_assets"]))
+bpy.ops.file.pack_all()
 # Persist the editable native project before rendering the preview sequence.
 blend_path = os.path.join(__OUTPUT_DIR__, "scene.blend")
 bpy.ops.wm.save_as_mainfile(filepath=blend_path)
