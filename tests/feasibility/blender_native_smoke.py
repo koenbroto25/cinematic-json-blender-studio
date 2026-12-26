@@ -338,7 +338,7 @@ def main() -> None:
             "import bpy, json; "
             "scene=bpy.context.scene; "
             "assert scene.get('cinematic_project_id') == 'blender-native-smoke'; "
-            "assert scene.get('cinematic_scene_id') == 'blender-native-smoke-asset-scene'; "
+            "assert scene.get('cinematic_scene_id') == 'blender-native-smoke'; "
             "ids=json.loads(scene.get('cinematic_asset_ids')); "
             "assert set(ids) == {'smoke-environment','starter-rigged-humanoid'}; "
             "assert any(obj.get('cinematic_object_id') == 'environment' for obj in bpy.data.objects); "
