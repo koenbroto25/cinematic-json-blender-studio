@@ -182,9 +182,12 @@ class AssetCatalog:
         metadata = self._get(asset_id, version)
         if metadata["license"]["status"] not in {"verified", "user_supplied", "not_applicable"}:
             raise AssetCatalogError("Asset with unknown licence cannot be staged")
-        source = Path(source_path).resolve()
-        if not source.exists() or source.is_symlink():
+        raw_source = Path(source_path).expanduser()
+        if raw_source.is_symlink() or not raw_source.exists():
             raise AssetCatalogError("Asset source is missing or is a symlink")
+        source = raw_source.resolve(strict=True)
+        if not (source.is_file() or source.is_dir()):
+            raise AssetCatalogError("Asset source must be a regular file or directory")
         stage_name = f"{asset_id}-{version}"
         destination = self.staging_dir / stage_name
         if destination.exists():
