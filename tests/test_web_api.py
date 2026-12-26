@@ -91,8 +91,26 @@ class WebApiTests(unittest.TestCase):
         self.assertEqual([], self.app.state.job_store.list_recent())
 
     def test_manifest_body_limit_is_enforced(self):
-        response = self.client.post("/api/jobs", headers=self.headers, content=b" " * (2 * 1024 * 1024 + 1))
+        response = self.client.post("/api/jobs", headers=self.headers, content=b" " * (3 * 1024 * 1024 + 1))
         self.assertEqual(413, response.status_code)
+
+    def test_envelope_enforces_production_json_limit_independently(self):
+        oversized = {"production": {"large_field": "x" * (2 * 1024 * 1024)}, "asset_scenes": {}}
+        response = self.client.post("/api/jobs", headers=self.headers, json=oversized)
+        self.assertEqual(413, response.status_code)
+        self.assertFalse((Path(self.temp.name) / "incoming").exists())
+
+    def test_envelope_enforces_asset_scene_mapping_limit_independently(self):
+        fixture = Path(__file__).parent / "fixtures" / "production-valid-minimal.json"
+        manifest = json.loads(fixture.read_text(encoding="utf-8"))
+        oversized_mapping = {"shot-01": {"payload": "x" * (1024 * 1024)}}
+        response = self.client.post(
+            "/api/jobs", headers=self.headers,
+            json={"production": manifest, "asset_scenes": oversized_mapping},
+        )
+        self.assertEqual(413, response.status_code)
+        self.assertFalse((Path(self.temp.name) / "incoming").exists())
+
 
     def test_job_list_requires_authentication(self):
         response = self.client.get("/api/jobs")
