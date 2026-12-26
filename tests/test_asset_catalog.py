@@ -65,9 +65,26 @@ class AssetCatalogTests(unittest.TestCase):
     def test_catalog_rejects_unapproved_asset_categories(self):
         bad = dict(self.metadata)
         bad["asset_id"] = "unapproved-category"
-        bad["category"] = "prop"
+        bad["category"] = "weapon"
         with self.assertRaises(AssetCatalogError):
             self.catalog.add(bad)
+
+
+    def test_safe_prop_assets_are_allowed_but_restricted_content_is_blocked(self):
+        safe = dict(self.metadata)
+        safe["asset_id"] = "simple-chair"
+        safe["category"] = "prop"
+        safe["title"] = "Simple Chair"
+        safe["files"] = [{"filename": "chair.glb", "format": "glb",
+                          "size_bytes": self.metadata["files"][0]["size_bytes"],
+                          "sha256": self.metadata["files"][0]["sha256"]}]
+        self.catalog.add(safe)
+        unsafe = dict(safe)
+        unsafe["asset_id"] = "restricted-prop"
+        unsafe["title"] = "Restricted asset model"
+        unsafe["tags"] = ["weapon"]
+        with self.assertRaises(AssetCatalogError):
+            self.catalog.add(unsafe)
 
     def test_unknown_license_and_checksum_mismatch_are_rejected(self):
         bad = dict(self.metadata)
