@@ -199,3 +199,7 @@ The Windows hosted runner does not validate the user's physical GPU/driver or EE
 ### Asset preview update — 2026-12-26
 
 Asset Studio now resolves installed file paths within the project asset library (rejecting symlink escapes) and can launch the local Blender GUI for OBJ, GLB/GLTF, FBX and BLEND previews with automatic script execution disabled. Pre-install preview remains metadata/licence-only. An embedded 3D viewport inside the desktop application remains out of scope for this acceptance checkpoint.
+
+### Rigged character generation update — 2026-12-26
+
+A local Blender generator now creates an original CC0 humanoid starter with an armature, weighted mesh and walk-cycle action. The desktop Control Center generates and installs the resulting native `.blend` through the normal checksum and owner-approval path. Scene composition imports Blender object hierarchies and actions while applying transforms only to hierarchy roots. Automated CI verifies the rig, action, bone groups and native reopen; animation quality and suitability still require human review on the target workstation.
