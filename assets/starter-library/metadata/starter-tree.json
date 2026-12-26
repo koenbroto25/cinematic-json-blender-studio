@@ -1,0 +1,36 @@
+{
+  "asset_id": "starter-tree",
+  "version": "1.0.0",
+  "category": "prop",
+  "title": "Low-Poly Tree",
+  "creator": "Cinematic JSON Blender Studio project contributors",
+  "source_url": "https://github.com/koenbroto25/cinematic-json-blender-studio/blob/main/assets/starter-library/files/starter-tree/tree.obj",
+  "license": {
+    "status": "verified",
+    "identifier": "CC0-1.0",
+    "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "evidence_ref": "assets/starter-library/LICENSE.md",
+    "attribution_text": "No attribution required; CC0 1.0."
+  },
+  "files": [
+    {
+      "filename": "tree.obj",
+      "format": "obj",
+      "size_bytes": 547,
+      "sha256": "13bd6dac08277e000f5a32e61706cce042c28ec717bab9044b74c29a5243b02f"
+    }
+  ],
+  "blender_compatibility": {
+    "minimum_version": "3.0",
+    "maximum_version": null,
+    "tested_versions": []
+  },
+  "dependencies": [],
+  "tags": [
+    "starter",
+    "tree",
+    "vegetation",
+    "low-poly"
+  ],
+  "installed_status": "catalogued"
+}
