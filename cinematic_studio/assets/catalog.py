@@ -36,7 +36,12 @@ class AssetCatalog:
 
     MAX_ARCHIVE_BYTES = 500 * 1024 * 1024
     MAX_FILES = 2000
-    SAFE_CATEGORIES = {"environment", "material", "texture", "animation", "audio", "font", "image"}
+    SAFE_CATEGORIES = {"environment", "character", "prop", "vehicle", "architecture",
+                       "material", "texture", "animation", "audio", "font", "image"}
+    RESTRICTED_TERMS = {"weapon", "weapons", "firearm", "firearms", "gun", "rifle", "pistol",
+                        "shotgun", "knife", "sword", "blade", "ammunition", "explosive",
+                        "grenade", "pepper", "mace", "cannabis", "alcohol", "tobacco",
+                        "vape", "porn", "sexual", "adult"}
 
     def __init__(self, project_root: Path, project_id: str,
                  *, contracts: AgentContractValidator | None = None):
@@ -98,6 +103,17 @@ class AssetCatalog:
         category = str(metadata.get("category", "")).casefold()
         if category not in cls.SAFE_CATEGORIES:
             raise AssetCatalogError("This asset category is not available in the local catalog")
+        files = metadata.get("files", [])
+        text = " ".join([
+            str(metadata.get("title", "")), str(metadata.get("source_url", "")),
+            " ".join(str(tag) for tag in metadata.get("tags", [])),
+            " ".join(str(item.get("filename", "")) for item in files if isinstance(item, dict)),
+            " ".join(str(item) for item in metadata.get("dependencies", [])),
+            str(metadata.get("license", {}).get("attribution_text", "")),
+        ]).casefold()
+        terms = set(re.findall(r"[a-z0-9]+", text))
+        if terms & cls.RESTRICTED_TERMS:
+            raise AssetCatalogError("This asset metadata is not available in the local catalog")
 
     def add(self, metadata: dict[str, Any]) -> dict[str, Any]:
         self._assert_safe_metadata(metadata)
