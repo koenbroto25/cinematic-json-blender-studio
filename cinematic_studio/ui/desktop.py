@@ -13,6 +13,7 @@ import secrets
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import tkinter as tk
 from datetime import datetime, timezone
@@ -138,6 +139,7 @@ class StudioWindow:
         ttk.Button(asset_actions, text="Stage Folder", command=lambda: self.stage_control_asset(True)).pack(side="left", padx=2)
         ttk.Button(asset_actions, text="Install Staged", command=self.install_control_asset).pack(side="left", padx=2)
         ttk.Button(asset_actions, text="Install Starter Library", command=self.install_starter_library).pack(side="left", padx=2)
+        ttk.Button(asset_actions, text="Generate Rigged Character", command=self.generate_rigged_starter_character).pack(side="left", padx=2)
         ttk.Label(right, text="Mission Board").pack(anchor="w")
         self.cc_missions = ttk.Treeview(right, columns=("mission", "tasks", "updated"), show="headings", height=7)
         for column, heading, width in (("mission", "Mission", 190), ("tasks", "Tasks", 70), ("updated", "Updated", 230)):
@@ -530,6 +532,107 @@ class StudioWindow:
                 f"Installed in this pass: {', '.join(installed) or 'none'}\n"
                 f"Already installed: {', '.join(skipped) or 'none'}\n\n{exc}",
             )
+
+    def generate_rigged_starter_character(self) -> None:
+        """Generate and install the bundled CC0 humanoid rig using local Blender."""
+        if not self.project:
+            self.cc_status.set("Open a project before generating the rigged character.")
+            return
+        blender_path = os.environ.get("BLENDER_PATH") or shutil.which("blender")
+        if not blender_path:
+            messagebox.showwarning(
+                "Blender executable not found",
+                "Set BLENDER_PATH or add Blender to PATH before generating the rigged starter character.",
+            )
+            return
+        if not messagebox.askyesno(
+            "Generate rigged CC0 starter character",
+            "Use the installed local Blender executable to generate an original weighted humanoid rig "
+            "with a short walk-cycle action, then checksum-verify and install the resulting .blend asset?",
+        ):
+            return
+        generator = Path(__file__).resolve().parents[1] / "assets" / "starter_library" / "rigged_humanoid_generator.py"
+        if not generator.is_file():
+            messagebox.showerror("Rig generator unavailable", f"Missing bundled generator: {generator}")
+            return
+        try:
+            with tempfile.TemporaryDirectory(prefix="cinematic-rigged-starter-") as temp_dir:
+                temp_root = Path(temp_dir)
+                source_dir = temp_root / "source"
+                source_dir.mkdir()
+                blend_file = source_dir / "starter-rigged-humanoid.blend"
+                report_file = temp_root / "rig-report.json"
+                generated = subprocess.run(
+                    [blender_path, "--background", "--disable-autoexec", "--python", str(generator),
+                     "--", str(blend_file), str(report_file)],
+                    capture_output=True, text=True, timeout=600, check=False,
+                )
+                if generated.returncode != 0 or not blend_file.is_file() or not report_file.is_file():
+                    raise ControlCenterError(
+                        "Blender rig generation failed:\\n" + generated.stdout[-3000:] + "\\n" + generated.stderr[-3000:]
+                    )
+                report = json.loads(report_file.read_text(encoding="utf-8"))
+                if report.get("status") != "PASS" or int(report.get("bone_count", 0)) < 12 or not report.get("animation_action"):
+                    raise ControlCenterError("Generated rig did not meet the minimum bone/animation contract")
+                digest = hashlib.sha256(blend_file.read_bytes()).hexdigest()
+                metadata = {
+                    "asset_id": "starter-rigged-humanoid",
+                    "version": "1.0.0",
+                    "category": "character",
+                    "title": "Rigged Humanoid Starter",
+                    "creator": "Cinematic JSON Blender Studio project contributors",
+                    "source_url": "https://github.com/koenbroto25/cinematic-json-blender-studio/blob/main/cinematic_studio/assets/starter_library/rigged_humanoid_generator.py",
+                    "license": {
+                        "status": "verified",
+                        "identifier": "CC0-1.0",
+                        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                        "evidence_ref": "starter_library/LICENSE.md",
+                        "attribution_text": "No attribution required; CC0 1.0.",
+                    },
+                    "files": [{
+                        "filename": blend_file.name,
+                        "format": "blend",
+                        "size_bytes": blend_file.stat().st_size,
+                        "sha256": digest,
+                    }],
+                    "blender_compatibility": {
+                        "minimum_version": "3.0",
+                        "maximum_version": None,
+                        "tested_versions": [],
+                    },
+                    "dependencies": [],
+                    "tags": ["starter", "character", "rigged", "walk-cycle", "humanoid"],
+                    "installed_status": "catalogued",
+                }
+                metadata_path = temp_root / "metadata.json"
+                metadata_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+                service = ControlCenterService(self.project.root, approval_verifier=self._verify_owner_approval)
+                current = next((item for item in service.assets.search()
+                                if item["asset_id"] == metadata["asset_id"] and item["version"] == metadata["version"]), None)
+                if current and current.get("installed_status") == "installed":
+                    self.refresh_control_center()
+                    self.cc_status.set("Rigged humanoid starter is already installed.")
+                    return
+                if not current:
+                    service.register_asset_metadata(metadata_path)
+                    status = "catalogued"
+                else:
+                    status = current.get("installed_status", "catalogued")
+                if status == "catalogued":
+                    approval = self._issue_owner_approval("asset.stage", "starter-rigged-humanoid:1.0.0")
+                    service.stage_asset("starter-rigged-humanoid", "1.0.0", source_dir, approval=approval)
+                    status = "staged"
+                if status == "staged":
+                    approval = self._issue_owner_approval("asset.install", "starter-rigged-humanoid:1.0.0")
+                    service.install_staged_asset("starter-rigged-humanoid", "1.0.0", approval=approval)
+                elif status != "installed":
+                    raise ControlCenterError(f"Rigged starter asset has unsupported state {status!r}")
+                self.refresh_control_center()
+                self.cc_status.set(
+                    f"Rigged character installed · {report['bone_count']} bones · {report['animation_action']}"
+                )
+        except Exception as exc:
+            messagebox.showerror("Rigged character generation failed", str(exc))
 
     def _selected_patch_id(self) -> str | None:
         if not self.cc_patches.curselection():
