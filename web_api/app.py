@@ -101,22 +101,28 @@ def create_app(*, workspace: Path | None = None, username: str | None = None, pa
             if isinstance(item, dict)
         }
         assets = []
+        accepted_licences = {"verified", "user_supplied", "not_applicable"}
+        supported_formats = {"blend", "glb", "gltf", "fbx", "obj"}
         for item in catalog_items:
             if item.get("installed_status") != "installed":
                 continue
+            if item.get("license", {}).get("status") not in accepted_licences:
+                continue
             binding = installed.get((item.get("asset_id"), item.get("version")))
-            if not binding:
+            if not binding or not isinstance(binding.get("sha256"), str):
+                continue
+            supported_files = [
+                {"filename": file["filename"], "format": file["format"]}
+                for file in item.get("files", [])
+                if file.get("format") in supported_formats
+            ]
+            if not supported_files:
                 continue
             assets.append({
                 "asset_id": item["asset_id"], "version": item["version"],
                 "title": item["title"], "category": item["category"],
                 "license_status": item["license"]["status"],
-                "sha256": binding["sha256"],
-                "files": [
-                    {"filename": file["filename"], "format": file["format"]}
-                    for file in item.get("files", [])
-                    if file.get("format") in {"blend", "glb", "gltf", "fbx", "obj"}
-                ],
+                "sha256": binding["sha256"], "files": supported_files,
             })
         return {"project_id": project_id, "assets": assets}
 
