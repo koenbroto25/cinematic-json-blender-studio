@@ -1,0 +1,57 @@
+"""Fail-closed Linux Bubblewrap boundary for agent-controlled execution.
+
+The host filesystem is mounted read-only, the explicit task workspace is the
+only writable host bind, temporary/home locations are private tmpfs mounts, and
+network/PID namespaces are isolated. Windows is intentionally unsupported
+until an AppContainer/restricted-token backend is verified.
+"""
+from __future__ import annotations
+
+import os
+import shutil
+from pathlib import Path
+from typing import Sequence
+
+
+class SandboxUnavailable(RuntimeError):
+    """Raised when the requested OS-enforced boundary cannot be established."""
+
+
+def build_sandbox_command(command: Sequence[str], workspace: Path) -> list[str]:
+    """Return a Bubblewrap command; never fall back to an ordinary subprocess."""
+    if os.name != "posix" or not Path("/proc").exists():
+        raise SandboxUnavailable("Required execution sandbox is not supported on this platform")
+    executable = shutil.which("bwrap")
+    if not executable:
+        raise SandboxUnavailable("Bubblewrap is unavailable; refusing unsandboxed execution")
+    if isinstance(command, (str, bytes)) or not command:
+        raise ValueError("Sandbox command must be a non-empty argument sequence")
+    argv = list(command)
+    if any(not isinstance(part, str) or not part for part in argv):
+        raise ValueError("Sandbox command arguments must be non-empty strings")
+    root = Path(workspace).resolve(strict=True)
+    if not root.is_dir():
+        raise SandboxUnavailable("Sandbox workspace must be an existing directory")
+
+    # Root is visible read-only; sensitive home trees are replaced with private
+    # tmpfs mounts. The task workspace is the sole writable host bind.
+    return [
+        executable,
+        "--die-with-parent",
+        "--new-session",
+        "--unshare-pid",
+        "--unshare-net",
+        "--ro-bind", "/", "/",
+        "--tmpfs", "/home",
+        "--tmpfs", "/root",
+        "--tmpfs", "/tmp",
+        "--dir", "/tmp/home",
+        "--setenv", "HOME", "/tmp/home",
+        "--setenv", "TMPDIR", "/tmp",
+        "--bind", str(root), "/workspace",
+        "--chdir", "/workspace",
+        "--proc", "/proc",
+        "--dev", "/dev",
+        "--",
+        *argv,
+    ]
