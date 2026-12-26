@@ -68,7 +68,7 @@ def execute_job(job_store: JobStore, job_workspace: Path, job: dict, worker_id: 
         job_store.finish(job_id, succeeded=False, error=f"{type(exc).__name__}: {exc}", worker_id=worker_id)
     finally:
         heartbeat_stop.set()
-        heartbeat_thread.join(timeout=2)
+        heartbeat_thread.join(timeout=12)
 
 
 def main() -> None:
