@@ -95,6 +95,27 @@ class MissionOrchestratorTests(unittest.TestCase):
         self.assertEqual([], self.service.ready_tasks("mission-1"))
         self.assertEqual("blocked", self.service.get_mission("mission-1")["tasks"]["task-b"]["state"])
 
+
+    def test_dependency_blocking_reaches_fixed_point_when_task_order_is_not_topological(self):
+        mission = "reverse-order"
+        dag = {"mission_id": mission, "concurrency_limit": 2, "fail_fast": False,
+               "tasks": [
+                   {"task_id": "task-a", "depends_on": []},
+                   {"task_id": "task-b", "depends_on": ["task-a"]},
+                   {"task_id": "task-c", "depends_on": ["task-b"]},
+               ]}
+        tasks = [
+            envelope(mission=mission, task="task-a"),
+            envelope(mission=mission, task="task-c", deps=["task-b"]),
+            envelope(mission=mission, task="task-b", deps=["task-a"]),
+        ]
+        self.service.create_mission(dag, tasks)
+        self.service.cancel_task(mission, "task-a", reviewer_id="owner", note="Cancelled")
+        self.assertEqual([], self.service.ready_tasks(mission))
+        record = self.service.get_mission(mission)
+        self.assertEqual("blocked", record["tasks"]["task-b"]["state"])
+        self.assertEqual("blocked", record["tasks"]["task-c"]["state"])
+
     def test_owner_can_cancel_review_held_run(self):
         dag, tasks = mission_plan()
         self.service.create_mission(dag, tasks)
