@@ -23,7 +23,7 @@ class BlenderWorkerOutputTests(unittest.TestCase):
         hostile_path = 'C:/Studio/output"; __import__("os").system("not-run") #'
         job = BlenderJob(engine='BLENDER_EEVEE"; print("not-run") #')
         script = BlenderWorker._inject_job_values(
-            'OUTPUT = __OUTPUT_DIR__\\nENGINE = __ENGINE__\\nSTART = __FRAME_START__',
+            'OUTPUT = __OUTPUT_DIR__\nENGINE = __ENGINE__\nSTART = __FRAME_START__',
             job, hostile_path,
         )
         parsed = ast.parse(script)
