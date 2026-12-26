@@ -147,7 +147,7 @@ class ToolGatewayTests(unittest.TestCase):
             "PYTHONPATH": "/attacker/path",
             "PYTHONHOME": "/attacker/python",
             "HOME": "/private/home",
-        }, clear=False), patch("cinematic_studio.ai.tool_gateway.subprocess.run", side_effect=fake_run):
+        }, clear=False), patch("cinematic_studio.ai.tool_gateway.run_bounded", side_effect=fake_run):
             result = self.gateway._run_tests("contracts")
 
         self.assertEqual("passed", result["status"])
@@ -160,6 +160,17 @@ class ToolGatewayTests(unittest.TestCase):
         self.assertEqual("1", child_env["PYTHONNOUSERSITE"])
         self.assertEqual("1", child_env["PYTHONSAFEPATH"])
         self.assertFalse(observed["shell"])
+
+    def test_registered_test_runner_uses_bounded_process_tree_timeout(self):
+        with patch(
+            "cinematic_studio.ai.tool_gateway.run_bounded",
+            side_effect=subprocess.TimeoutExpired(["python", "-m", "unittest"], 7),
+        ) as run:
+            result = self.gateway._run_tests("contracts")
+        self.assertEqual("timeout", result["status"])
+        self.assertEqual(7, run.call_args.kwargs["timeout"])
+        self.assertFalse(run.call_args.kwargs.get("shell", False))
+        self.assertEqual(self.root, run.call_args.kwargs["cwd"])
 
     def test_test_runner_uses_only_registered_profile(self):
         self.gateway._run_tests = lambda profile: {"status": "passed", "returncode": 0, "command_profile": profile}
