@@ -92,7 +92,7 @@ class BoundedProcessTests(unittest.TestCase):
 
     def test_empty_or_invalid_command_is_rejected_before_launch(self):
         with patch("cinematic_studio.core.process.subprocess.Popen") as popen:
-            for command in ([], ["renderer", ""], ["renderer", None]):
+            for command in ([], ["renderer", ""], ["renderer", None], "renderer", b"renderer"):
                 with self.subTest(command=command):
                     with self.assertRaisesRegex(ValueError, "non-empty string"):
                         run_bounded(command, timeout=1)
