@@ -117,6 +117,14 @@ class AssetSceneComposerTests(unittest.TestCase):
         with self.assertRaises(AssetSceneError):
             self.composer.build_script(self.scene)
 
+    def test_scene_rejects_asset_manifest_owned_by_another_project(self):
+        manifest = json.loads(self.catalog.manifest_path.read_text(encoding="utf-8"))
+        manifest["project_id"] = "different-project"
+        self.catalog.manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaisesRegex(AssetSceneError, "different project"):
+            self.composer.resolve_assets(self.scene)
+
+
     def test_uninstalled_or_mismatched_asset_binding_is_rejected(self):
         bad = dict(self.scene)
         bad["asset_bindings"] = [{"asset_id": "missing", "version": "1.0.0",
