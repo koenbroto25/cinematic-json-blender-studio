@@ -48,6 +48,33 @@ class BoundedProcessTests(unittest.TestCase):
         self.assertEqual(0, result.returncode)
         self.assertEqual("ok", result.stdout)
 
+    @patch("cinematic_studio.core.process.subprocess.run")
+    @patch("cinematic_studio.core.process.subprocess.Popen")
+    def test_windows_timeout_uses_taskkill_tree(self, popen, taskkill):
+        process = Mock()
+        process.pid = 2468
+        process.returncode = 1
+        process.poll.return_value = 1
+        process.communicate.side_effect = [
+            subprocess.TimeoutExpired(["renderer"], 3),
+            ("", ""),
+        ]
+        popen.return_value = process
+        taskkill.return_value.returncode = 0
+
+        with patch("cinematic_studio.core.process.os.name", "nt"):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                run_bounded(["renderer"], timeout=3)
+
+        self.assertEqual(
+            ["taskkill", "/PID", "2468", "/T", "/F"],
+            taskkill.call_args.args[0],
+        )
+        self.assertEqual(
+            getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
+            popen.call_args.kwargs["creationflags"],
+        )
+
     def test_non_positive_timeout_is_rejected_before_launch(self):
         with patch("cinematic_studio.core.process.subprocess.Popen") as popen:
             with self.assertRaisesRegex(ValueError, "positive"):
