@@ -48,6 +48,9 @@ import math
 import os
 import bpy
 
+# Imported .blend assets must not run embedded scripts or handlers.
+bpy.context.preferences.filepaths.use_scripts_auto_execute = False
+
 CFG = json.loads(base64.b64decode("__SCENE_B64__").decode("utf-8"))
 SCENE = CFG["scene"]
 scene = bpy.context.scene
