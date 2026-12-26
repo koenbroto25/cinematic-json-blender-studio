@@ -121,8 +121,10 @@ for spec in SCENE["objects"]:
         imported = import_asset(binding)
         if not imported:
             raise RuntimeError("Asset importer produced no objects: " + spec["asset_id"])
-        for obj in imported:
+        for index, obj in enumerate(imported, start=1):
             apply_transform(obj, spec["transform"])
+            obj.name = spec["object_id"] if len(imported) == 1 else f"{spec['object_id']}_{index}"
+            obj["cinematic_object_id"] = spec["object_id"]
         object_map[spec["object_id"]] = imported[0]
     elif kind == "primitive":
         primitive = spec["primitive"]
@@ -135,6 +137,8 @@ for spec in SCENE["objects"]:
         elif primitive == "torus": bpy.ops.mesh.primitive_torus_add(location=location)
         obj = bpy.context.object
         apply_transform(obj, spec["transform"])
+        obj.name = spec["object_id"]
+        obj["cinematic_object_id"] = spec["object_id"]
         object_map[spec["object_id"]] = obj
     elif kind == "text":
         bpy.ops.object.text_add()
@@ -142,6 +146,8 @@ for spec in SCENE["objects"]:
         obj.data.body = spec.get("text", "")
         obj.data.size = 0.5
         apply_transform(obj, spec["transform"])
+        obj.name = spec["object_id"]
+        obj["cinematic_object_id"] = spec["object_id"]
         object_map[spec["object_id"]] = obj
 
 for animation in SCENE["animations"]:
@@ -171,6 +177,7 @@ camera_spec = SCENE["camera"]
 camera_data = bpy.data.cameras.new("Cinematic Camera")
 camera = bpy.data.objects.new(camera_spec["object_id"], camera_data)
 scene.collection.objects.link(camera)
+camera["cinematic_object_id"] = camera_spec["object_id"]
 camera.location = (7, -10, 6)
 target = object_map.get(camera_spec.get("target_object_id"))
 if target:
@@ -199,6 +206,7 @@ for light_spec in SCENE["lights"]:
     data.energy = light_spec["intensity"]
     light = bpy.data.objects.new(light_spec["object_id"], data)
     scene.collection.objects.link(light)
+    light["cinematic_object_id"] = light_spec["object_id"]
     light.location = (4, -4, 6)
 
 world = scene.world or bpy.data.worlds.new("World")
