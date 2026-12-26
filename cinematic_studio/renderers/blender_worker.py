@@ -92,6 +92,19 @@ class BlenderWorker:
         )
         return result.returncode == 0
 
+    @staticmethod
+    def _inject_job_values(scene_script: str, job: BlenderJob, output_dir: Path | str) -> str:
+        """Substitute only typed job values; filesystem paths are JSON/Python-escaped."""
+        script = scene_script.replace("__OUTPUT_DIR__", json.dumps(str(output_dir)))
+        script = script.replace("__FRAME_START__", str(int(job.frame_start)))
+        script = script.replace("__FRAME_END__", str(int(job.frame_end)))
+        script = script.replace("__RES_X__", str(int(job.resolution_x)))
+        script = script.replace("__RES_Y__", str(int(job.resolution_y)))
+        script = script.replace("__FPS__", str(int(job.fps)))
+        script = script.replace("__FPS_BASE__", str(int(job.fps_base)))
+        script = script.replace("__ENGINE__", json.dumps(str(job.engine)))
+        return script
+
     def render(
         self,
         job: BlenderJob,
@@ -112,15 +125,7 @@ class BlenderWorker:
         if any(output_dir.iterdir()):
             raise BlenderError("Blender output directory must be empty to prevent stale-frame acceptance")
 
-        # Inject output directory into the scene script
-        script = scene_script.replace("__OUTPUT_DIR__", json.dumps(str(output_dir)))
-        script = script.replace("__FRAME_START__", str(job.frame_start))
-        script = script.replace("__FRAME_END__", str(job.frame_end))
-        script = script.replace("__RES_X__", str(job.resolution_x))
-        script = script.replace("__RES_Y__", str(job.resolution_y))
-        script = script.replace("__FPS__", str(job.fps))
-        script = script.replace("__FPS_BASE__", str(job.fps_base))
-        script = script.replace("__ENGINE__", job.engine)
+        script = self._inject_job_values(scene_script, job, output_dir)
 
         last_error: str | None = None
         for attempt in range(self.max_retries + 1):
