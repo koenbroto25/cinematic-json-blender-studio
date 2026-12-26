@@ -71,7 +71,25 @@ def run_bounded(
             except OSError:
                 if process.poll() is None:
                     process.kill()
-        stdout, stderr = process.communicate()
+        # Drain pipes only for a bounded interval. A descendant may survive
+        # best-effort tree termination and keep inherited pipe handles open;
+        # an unbounded communicate() here would defeat the caller's deadline.
+        try:
+            stdout, stderr = process.communicate(timeout=5)
+        except subprocess.TimeoutExpired:
+            stdout = stderr = None
+            for stream_name in ("stdout", "stderr"):
+                stream = getattr(process, stream_name, None)
+                if stream is not None:
+                    try:
+                        stream.close()
+                    except OSError:
+                        pass
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=5)
         raise subprocess.TimeoutExpired(
             argv, timeout, output=stdout if stdout is not None else exc.output,
             stderr=stderr if stderr is not None else exc.stderr,
