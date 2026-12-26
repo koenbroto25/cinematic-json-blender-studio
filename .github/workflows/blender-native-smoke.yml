@@ -27,7 +27,7 @@ jobs:
       - name: Install Blender and media test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender libegl1 libgl1 libx11-6 libxrender1 libxi6 libxxf86vm1
           python -m pip install --disable-pip-version-check -r requirements-test.txt
           python -m pip install --disable-pip-version-check -e .
       - name: Record Blender runtime
@@ -36,6 +36,7 @@ jobs:
         env:
           BLENDER_PATH: blender
           BLENDER_SMOKE_ARTIFACT_DIR: build/blender-native-smoke
+          LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
           set -o pipefail
           mkdir -p build/blender-native-smoke
