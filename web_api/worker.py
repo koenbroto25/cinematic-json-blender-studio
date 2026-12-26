@@ -8,8 +8,6 @@ from pathlib import Path
 from cinematic_studio.renderers.orchestrator import ProductionOrchestrator
 from web_api.job_store import JobStore
 
-workspace = Path(os.getenv("CINEMATIC_WORKSPACE", "/var/lib/cinematic-studio")).resolve()
-store = JobStore(workspace)
 stopping = False
 
 
@@ -37,6 +35,8 @@ def execute_job(job_store: JobStore, job_workspace: Path, job: dict) -> None:
 def main() -> None:
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
+    workspace = Path(os.getenv("CINEMATIC_WORKSPACE", "/var/lib/cinematic-studio")).resolve()
+    store = JobStore(workspace)
     recovered = store.recover_running()
     print(f"worker ready; recovered={recovered}", flush=True)
     while not stopping:
