@@ -111,12 +111,16 @@ class WebApiTests(unittest.TestCase):
         self.assertEqual(202, submitted.status_code)
         job_id = submitted.json()["job_id"]
         self.assertEqual(200, self.client.get(f"/api/jobs/{job_id}", headers=user_project_headers).status_code)
+        self.assertEqual(404, self.client.get(f"/api/jobs/{job_id}", headers=user_headers).status_code)
         self.assertEqual(404, self.client.get(f"/api/jobs/{job_id}", headers={**user_headers, "X-Project-ID": second_project_id}).status_code)
         other = self.client.post("/api/admin/tokens", headers=self.headers, json={"principal_id": "user-b", "role": "user", "label": "test"})
         other_headers = {"Authorization": "Bearer " + other.json()["token"]}
         self.assertEqual(404, self.client.get(f"/api/jobs/{job_id}", headers=other_headers).status_code)
         self.assertEqual(404, self.client.post(f"/api/jobs/{job_id}/cancel", headers={**other_headers, "X-Project-ID": project_id}).status_code)
-        self.assertEqual([], self.client.get("/api/jobs", headers=other_headers).json()["jobs"])
+        other_project = self.client.post("/api/projects", headers=other_headers, json={"name": "User B project"})
+        other_project_id = other_project.json()["project_id"]
+        self.assertEqual([], self.client.get("/api/jobs", headers={**other_headers, "X-Project-ID": other_project_id}).json()["jobs"])
+        self.assertEqual(404, self.client.get("/api/jobs", headers=other_headers).status_code)
         self.assertEqual(404, self.client.post("/api/jobs", headers={**other_headers, "X-Project-ID": project_id}, json=manifest).status_code)
 
     def test_user_cannot_issue_or_revoke_access_tokens(self):
