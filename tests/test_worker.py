@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -68,6 +69,76 @@ class WorkerTests(unittest.TestCase):
         recovered = self.store.get(job["job_id"])
         self.assertEqual("QUEUED", recovered["status"])
         self.assertIsNone(recovered["worker_id"])
+
+
+    def test_constructor_failure_stops_heartbeat_and_fails_claim(self):
+        job = self.make_running()
+        threads = []
+
+        class FakeEvent:
+            def wait(self, _seconds):
+                return True
+
+            def set(self):
+                pass
+
+        class FakeThread:
+            def __init__(self, target, **_kwargs):
+                self.target = target
+                self.joined = False
+                threads.append(self)
+
+            def start(self):
+                pass
+
+            def join(self, timeout=None):
+                self.joined = True
+
+        with patch("web_api.worker.threading.Event", FakeEvent), \
+             patch("web_api.worker.threading.Thread", FakeThread), \
+             patch("web_api.worker.ProductionOrchestrator", side_effect=RuntimeError("init failed")):
+            execute_job(self.store, self.root, job)
+
+        self.assertTrue(threads[0].joined)
+        self.assertEqual("FAILED", self.store.get(job["job_id"])["status"])
+
+    def test_heartbeat_retries_transient_sqlite_lock_error(self):
+        job = self.make_running()
+        waits = [False, False, True]
+        heartbeat_calls = []
+
+        class FakeEvent:
+            def wait(self, _seconds):
+                return waits.pop(0)
+
+            def set(self):
+                pass
+
+        class FakeThread:
+            def __init__(self, target, **_kwargs):
+                self.target = target
+
+            def start(self):
+                self.target()
+
+            def join(self, timeout=None):
+                pass
+
+        def heartbeat_with_transient_lock(job_id, worker_id):
+            heartbeat_calls.append((job_id, worker_id))
+            if len(heartbeat_calls) == 1:
+                raise sqlite3.OperationalError("database is locked")
+            return True
+
+        with patch("web_api.worker.threading.Event", FakeEvent), \
+             patch("web_api.worker.threading.Thread", FakeThread), \
+             patch.object(self.store, "heartbeat", side_effect=heartbeat_with_transient_lock), \
+             patch("web_api.worker.ProductionOrchestrator") as orchestrator:
+            orchestrator.return_value.inspect.return_value = {"status": "SUCCEEDED"}
+            execute_job(self.store, self.root, job)
+
+        self.assertEqual(2, len(heartbeat_calls))
+        self.assertEqual("SUCCEEDED", self.store.get(job["job_id"])["status"])
 
     def test_worker_cannot_heartbeat_another_workers_job(self):
         job = self.make_running()
