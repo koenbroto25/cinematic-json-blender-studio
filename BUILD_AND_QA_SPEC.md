@@ -1072,4 +1072,13 @@ The next implementation commit normalizes Inkscape timeout exceptions: 30 second
 
 ### Inkscape timeout CI result — 2026-12-26
 
-G0 #483 is PASS 3/3 on implementation commit 1df407dc5327f035ff66add04dce024ab248a832. Linux and Windows contract suites and SVG/FFmpeg smoke all passed, including the new timeout normalization tests for Inkscape detection and frame rendering. Blender Native #57 is still running separately; this G0 result does not claim Blender validation.
+G0 #483 is PASS 3/3 on implementation commit 1df407dc5327f035ff66add04dce024ab248a832. Linux and Windows contract suites and SVG/FFmpeg smoke all passed, including the new timeout normalization tests for Inkscape detection and frame rendering. Blender Native #57 passed separately on the same implementation commit; Linux real asset import/EEVEE render/native save-reopen and Windows native project save-reopen both succeeded.
+
+
+## Cross-platform Blender and bounded process cleanup verification — 2026-12-26
+
+Blender Native [run #57](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51909648590) passed 2/2 on implementation commit `1df407dc5327f035ff66add04dce024ab248a832`. Linux completed the real asset import, EEVEE render, native `.blend` save/reopen and evidence upload. Windows completed Blender installation, native project save/reopen and evidence upload. Hosted smoke evidence is available as the two run artifacts; target-workstation GPU/driver acceptance and human visual review remain separate gates.
+
+A further timeout-cleanup audit found that surviving descendants can retain inherited stdout/stderr pipe handles even after best-effort tree termination. `run_bounded` now bounds its post-termination pipe drain and child wait, closes remaining pipe handles if the drain deadline expires, and makes a final bounded direct-child termination attempt. A regression test covers the pipe-held-open case. This prevents the cleanup path itself from waiting indefinitely; it does not make descendant termination reliable and does not create an OS-level sandbox.
+
+G0 [run #489](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51910325860) passed 3/3 on validation commit `527cd3f45cda5a3e1e963ece6a3f4392389aa0dc`: Linux production-contract, Windows contract (including R1–R8 suites and the bounded process supervisor suite), and SVG/FFmpeg smoke all succeeded. This confirms the latest timeout-cleanup test change across both OS jobs. OS-enforced filesystem/network isolation, CPU/memory quotas, live NVIDIA NIM inference, target-workstation GPU validation and owner acceptance remain open.
