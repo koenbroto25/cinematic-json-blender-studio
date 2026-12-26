@@ -1153,3 +1153,14 @@ Operational acceptance constraints:
 - API contract tests verify authenticated queued-job cancellation, rejection of running-job cancellation, and removal of the pending manifest only after successful cancellation.
 - Job-store tests verify the CANCELLED terminal state, that cancelled jobs cannot be claimed, running jobs remain RUNNING when cancellation is attempted, and legacy queue schema migration preserves records.
 - The initial migration fixture accidentally reused the test setup database and failed with "table already exists". The fixture was isolated into its own legacy workspace and its SQLite connection is explicitly closed. Latest G0 run [#51933192625](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51933192625) is queued for the corrected commit; its outcome is not yet known.
+
+
+## Private shared-login and production acceptance correction — 2026-12-26
+
+- The only interactive login is one shared team username/password configured with CINEMATIC_USERNAME and CINEMATIC_PASSWORD. There is no account administration, OIDC, token issuance, project membership or tenant isolation requirement.
+- Authenticated team members share the same job history and local workspace. Credentials must remain in local environment configuration and never be committed.
+- Keep the service on localhost or behind a trusted private HTTPS reverse proxy; Basic authentication is not suitable for public unencrypted HTTP.
+- Latest G0 #586: SUCCESS, 4/4 jobs. Latest Blender Native #86: SUCCESS, Linux and Windows jobs.
+- Linux Blender smoke: actual EEVEE asset import, rigged character import, native .blend save/reopen and two rendered frames; technical QA remains review_required.
+- Windows Blender smoke: native save/reopen and rigged character verification passed, but rendering was explicitly skipped because the hosted runner has no supported render device.
+- Final release remains blocked until the target Windows workstation produces and reopens a real scene, renders actual frames, creates a playable MP4, and passes human visual/audio review. Live Nemotron/Gemini provider acceptance is optional only if those services are enabled; no live inference is claimed by CI.
