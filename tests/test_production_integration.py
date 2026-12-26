@@ -43,6 +43,7 @@ class ProductionIntegrationTests(unittest.TestCase):
                     frame = Path(shot_dir) / f"frame_{n:04d}.png"
                     frame.write_bytes(b"\x89PNG\r\n\x1a\n" + b"fake")
                     paths.append(str(frame))
+                (Path(shot_dir) / "scene.blend").write_bytes(b"native-blend-project-fixture" * 100)
                 return {"status": "success", "frames": paths}
             worker.render.side_effect = fake_blender_render
 
@@ -71,6 +72,7 @@ class ProductionIntegrationTests(unittest.TestCase):
             )
             self.assertEqual("success", report["status"])
             self.assertEqual(24, report["frame_count"])
+            self.assertTrue(Path(report["render"]["blender"]["shots"][0]["blend_file"]).is_file())
             self.assertEqual("PENDING", report["human_visual_review"])
             self.assertEqual("NOT_APPROVED", report["release_approval"])
             self.assertTrue((root / "final.mp4").is_file())
