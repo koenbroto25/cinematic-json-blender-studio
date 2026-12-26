@@ -1772,3 +1772,12 @@ Follow-up work strengthened the browser-to-Blender asset scene path beyond the i
 - The smoke asserts that the production report selects the `asset-scene-composer` backend, records both expected installed asset IDs, validates MP4 dimensions/frame rate/frame count, and reopens the saved `.blend` to inspect project/scene/asset provenance and imported object identities.
 - CI for implementation commit `859abb2706924e8a7949224bc13f3317de8cfe5b`: G0 #641 and Blender Native Smoke #103 were triggered and were still running at the time of this documentation update. Results must be read from the workflow runs before claiming success.
 - This closes a hosted integration-test gap; physical Windows browser acceptance and human visual review remain separate owner gates.
+
+
+## 2026-12-27 — Asset-Mapped Smoke Test Corrections and CI
+
+- G0 #643 on commit `67ba9e26faf3a315a6a9b274e3371c5c208962d4` completed SUCCESS (4/4 jobs): production contract, Windows contract, SVG/FFmpeg smoke, and browser container build.
+- The immediately preceding G0 #642 exposed a test-fixture defect: its synthetic PNG bytes were escaped as literal backslash characters, so the production runner correctly rejected them. Corrected the fixture to write the real PNG signature; G0 #643 confirms the production and Windows contract suites pass.
+- Blender Native Smoke #641 exercised the new asset-driven Production path and caught an incorrect expected scene provenance ID in the test assertion. The scene mapping correctly retains `blender-native-smoke`; the smoke assertion has been corrected in commit `e851effc8e712908db5bb225a16933729221ac88`.
+- CI for the corrected assertion: G0 #644 and Blender Native Smoke #644 were triggered and were still running when this entry was written. Do not treat the Blender asset-driven smoke as passed until its run reports SUCCESS.
+- This is hosted Blender 5.x integration evidence; owner workstation browser acceptance, Blender 5.2.5 local validation, and human visual review remain open.
