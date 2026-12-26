@@ -68,8 +68,11 @@ def execute_job(job_store: JobStore, job_workspace: Path, job: dict, worker_id: 
         orchestrator = ProductionOrchestrator(job_workspace)
         manifest_path = Path(job["manifest_path"])
         production = json.loads(manifest_path.read_text(encoding="utf-8"))
-        project_meta = production.get("project", {}) if isinstance(production, dict) else {}
-        project_id = (production.get("project_id") or project_meta.get("id")) if isinstance(project_meta, dict) else production.get("project_id")
+        if not isinstance(production, dict):
+            raise ValueError("Queued Production JSON root must be an object")
+        project_meta = production.get("project", {})
+        project_meta = project_meta if isinstance(project_meta, dict) else {}
+        project_id = production.get("project_id") or project_meta.get("id")
         asset_scene_path = job_workspace / "asset-scenes" / f"{job_id}.json"
         asset_scenes = {}
         project_root = None
