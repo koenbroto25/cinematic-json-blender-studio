@@ -18,6 +18,22 @@ class BlenderWorkerOutputTests(unittest.TestCase):
         instance._verified = True
         return instance
 
+    def test_blender_version_probe_has_a_bounded_timeout(self):
+        instance = BlenderWorker("blender")
+        with patch("cinematic_studio.renderers.blender_worker.subprocess.run",
+                   side_effect=__import__("subprocess").TimeoutExpired(["blender", "--version"], 30)) as run:
+            with self.assertRaisesRegex(BlenderError, "30-second limit"):
+                instance.detect()
+        self.assertEqual(30, run.call_args.kwargs["timeout"])
+
+    def test_blender_python_api_probe_has_a_bounded_timeout(self):
+        instance = self.worker()
+        with patch("cinematic_studio.renderers.blender_worker.subprocess.run",
+                   side_effect=__import__("subprocess").TimeoutExpired(["blender"], 60)) as run:
+            with self.assertRaisesRegex(BlenderError, "60-second limit"):
+                instance.verify_bpy()
+        self.assertEqual(60, run.call_args.kwargs["timeout"])
+
     def test_job_path_and_engine_substitutions_are_valid_python_literals(self):
         hostile_path = 'C:/Studio/output"; __import__("os").system("not-run") #'
         job = BlenderJob(engine='BLENDER_EEVEE"; print("not-run") #')
