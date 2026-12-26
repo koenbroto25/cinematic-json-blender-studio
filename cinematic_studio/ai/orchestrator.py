@@ -125,16 +125,24 @@ class MissionOrchestrator:
     def ready_tasks(self, mission_id: str) -> list[str]:
         record = self._read(mission_id)
         changed = False
-        for task_id, task in record["tasks"].items():
-            if task["state"] != "queued":
-                continue
-            dependencies = task["envelope"]["depends_on"]
-            if any(record["tasks"][dep]["state"] in {"failed", "cancelled", "blocked", "stale"}
-                   for dep in dependencies):
-                task["state"] = "blocked"
-                task["review"] = "blocked_by_dependency"
+        blocked_states = {"failed", "cancelled", "blocked", "stale"}
+        # Iterate to a fixed point: persisted task order is not guaranteed to be
+        # topological, so a single pass can leave deeper descendants queued.
+        while True:
+            newly_blocked = []
+            for task_id, task in record["tasks"].items():
+                if task["state"] != "queued":
+                    continue
+                dependencies = task["envelope"]["depends_on"]
+                if any(record["tasks"][dep]["state"] in blocked_states for dep in dependencies):
+                    newly_blocked.append(task_id)
+            if not newly_blocked:
+                break
+            for task_id in newly_blocked:
+                record["tasks"][task_id]["state"] = "blocked"
+                record["tasks"][task_id]["review"] = "blocked_by_dependency"
                 record["events"].append({"event": "task_blocked", "task_id": task_id, "at": _now()})
-                changed = True
+            changed = True
         if changed:
             record["updated_at"] = _now()
             self._write(self._path(mission_id), record)
