@@ -11,6 +11,7 @@ import json
 import shutil
 from pathlib import Path
 from typing import Any
+from threading import Event
 
 from cinematic_studio.renderers.blender_worker import BlenderJob, BlenderWorker
 from cinematic_studio.renderers.compiler import RenderPlan, compile_production
@@ -184,6 +185,7 @@ def render_blender_shots(
     output_dir: Path,
     *,
     worker: BlenderWorker | None = None,
+    cancel_event: Event | None = None,
 ) -> dict[str, Any]:
     """Render Blender-only shots to a contiguous, verified PNG sequence."""
     if not plan.approval.get("facts_approved") or not plan.approval.get("storyboard_approved"):
@@ -239,7 +241,7 @@ def render_blender_shots(
                 fps=fps_num, fps_base=fps_den, frame_start=start, frame_end=end,
                 output_dir=shot_dir, samples=profile.blender_samples, device="CPU",
             )
-            result = worker.render(job, script, shot_dir)
+            result = worker.render(job, script, shot_dir, cancel_event=cancel_event)
             frame_paths = [Path(item) for item in result.get("frames", [])]
             frame_paths = sorted(frame_paths)
             if result.get("status") != "success" or len(frame_paths) != len(expected):

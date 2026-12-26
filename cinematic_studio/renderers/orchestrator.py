@@ -15,6 +15,8 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
+from threading import Event
+from cinematic_studio.core.process import ProcessCancelled
 
 from cinematic_studio.renderers.production_runner import render_approved_production
 from cinematic_studio.renderers.compiler import compile_production
@@ -104,6 +106,7 @@ class ProductionOrchestrator:
         inkscape_path: str | None = None,
         audio_path: Path | None = None,
         on_event: Callable[[dict[str, Any]], None] | None = None,
+        cancel_event: Event | None = None,
     ) -> dict[str, Any]:
         source = Path(production_file).resolve(strict=True)
         if not source.is_file():
@@ -203,6 +206,7 @@ class ProductionOrchestrator:
                 blender_worker=BlenderWorker(blender_path) if blender_path else BlenderWorker(),
                 svg_renderer=SVGRenderer(inkscape_path) if inkscape_path else SVGRenderer(),
                 audio_path=Path(audio_path) if audio_path else None,
+                cancel_event=cancel_event,
             )
             if not staged_output.is_file() or staged_output.stat().st_size == 0:
                 raise OrchestrationError("Renderer returned without a non-empty MP4")
@@ -227,6 +231,14 @@ class ProductionOrchestrator:
             _atomic_json(state_path, state)
             emit("SUCCEEDED", output=str(target), output_sha256=state["output_sha256"])
             return state
+        except ProcessCancelled as exc:
+            if "state" in locals() and isinstance(state, dict):
+                if state.get("attempts"):
+                    state["attempts"][-1].update({"status": "CANCELLED", "finished_at": _now(), "error_type": type(exc).__name__, "error": str(exc)})
+                state.update({"status": "CANCELLED", "updated_at": _now(), "error": str(exc)})
+                _atomic_json(state_path, state)
+            emit("CANCELLED", error_type=type(exc).__name__, error=str(exc))
+            raise
         except Exception as exc:
             if "state" in locals() and isinstance(state, dict):
                 if state.get("attempts"):

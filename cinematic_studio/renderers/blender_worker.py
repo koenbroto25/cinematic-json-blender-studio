@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from cinematic_studio.core.process import run_bounded
+from threading import Event
 from typing import Any
 
 BLENDER_DEFAULT = (
@@ -117,6 +118,8 @@ class BlenderWorker:
         job: BlenderJob,
         scene_script: str,
         output_dir: Path,
+        *,
+        cancel_event: Event | None = None,
     ) -> dict[str, Any]:
         """Render a Blender scene using a declarative Python script.
 
@@ -156,6 +159,7 @@ class BlenderWorker:
                         str(script_path),
                     ],
                     capture_output=True, text=True, timeout=3600,
+                    cancel_event=cancel_event,
                 )
                 if result.returncode != 0:
                     last_error = result.stderr

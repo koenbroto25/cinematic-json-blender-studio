@@ -9,6 +9,7 @@ import json
 import re
 from pathlib import Path
 from typing import Any
+from threading import Event
 
 from cinematic_studio.renderers.compiler import RenderPlan, compile_production
 from cinematic_studio.renderers.svg_renderer import SVGFrame, SVGRenderer
@@ -180,6 +181,7 @@ def render_approved_production(
     svg_renderer: SVGRenderer | None = None,
     pipeline: FFmpegPipeline | None = None,
     audio_path: Path | None = None,
+    cancel_event: Event | None = None,
 ) -> dict[str, Any]:
     """Render approved 2D, 3D or hybrid layers, composite, encode and optionally mux approved audio."""
     from PIL import Image
@@ -207,7 +209,7 @@ def render_approved_production(
     pipeline = pipeline or FFmpegPipeline()
     svg_base_result = svg_renderer.render_sequence(base_frames, base_dir)
     svg_overlay_result = svg_renderer.render_sequence(overlay_frames, overlay_dir)
-    blender_result = render_blender_shots(plan, blender_dir, worker=blender_worker)
+    blender_result = render_blender_shots(plan, blender_dir, worker=blender_worker, cancel_event=cancel_event)
     transparent = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     for frame_no in range(first, last + 1):
         target = blender_dir / f"frame_{frame_no:04d}.png"

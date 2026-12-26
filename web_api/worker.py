@@ -23,13 +23,15 @@ def execute_job(job_store: JobStore, job_workspace: Path, job: dict, worker_id: 
     job_id = job["job_id"]
     worker_id = worker_id or job.get("worker_id") or "legacy-worker"
     heartbeat_stop = threading.Event()
+    cancellation_event = threading.Event()
 
     def keep_lease_alive() -> None:
         retry_delay = 1
         while not heartbeat_stop.wait(15):
             try:
                 if not job_store.heartbeat(job_id, worker_id):
-                    print(f"lease ownership lost for job {job_id}; worker will not finalize it", flush=True)
+                    cancellation_event.set()
+                    print(f"lease ownership lost for job {job_id}; cancelling active render for job {job_id}", flush=True)
                     return
                 retry_delay = 1
             except sqlite3.OperationalError as exc:
@@ -56,6 +58,7 @@ def execute_job(job_store: JobStore, job_workspace: Path, job: dict, worker_id: 
         orchestrator.run(
             Path(job["manifest_path"]), Path(job["output_path"]),
             job_id=job_id, resume=state_path.is_file(),
+            cancel_event=cancellation_event,
         )
         state = orchestrator.inspect(job_id)
         success = state.get("status") == "SUCCEEDED"
@@ -65,7 +68,8 @@ def execute_job(job_store: JobStore, job_workspace: Path, job: dict, worker_id: 
             worker_id=worker_id,
         )
     except Exception as exc:
-        job_store.finish(job_id, succeeded=False, error=f"{type(exc).__name__}: {exc}", worker_id=worker_id)
+        if not cancellation_event.is_set():
+            job_store.finish(job_id, succeeded=False, error=f"{type(exc).__name__}: {exc}", worker_id=worker_id)
     finally:
         heartbeat_stop.set()
         heartbeat_thread.join(timeout=12)
