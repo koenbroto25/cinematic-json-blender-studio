@@ -6,7 +6,7 @@ import subprocess
 import unittest
 from unittest.mock import Mock, patch
 
-from cinematic_studio.core.process import run_bounded
+from cinematic_studio.core.process import ProcessCancelled, run_bounded
 
 
 class BoundedProcessTests(unittest.TestCase):
@@ -146,6 +146,22 @@ class BoundedProcessTests(unittest.TestCase):
         process.stdout.close.assert_called_once_with()
         process.stderr.close.assert_called_once_with()
         process.wait.assert_called_once_with(timeout=5)
+
+    def test_cooperative_cancellation_terminates_process_tree(self):
+        process = Mock()
+        process.pid = 5432
+        process.returncode = -signal.SIGKILL
+        process.poll.return_value = None
+        process.communicate.return_value = ("", "")
+        event = Mock()
+        event.is_set.return_value = True
+        with patch("cinematic_studio.core.process.subprocess.Popen", return_value=process), \
+             patch("cinematic_studio.core.process.os.name", "posix"), \
+             patch("cinematic_studio.core.process.os.killpg") as killpg:
+            with self.assertRaises(ProcessCancelled):
+                run_bounded(["renderer"], timeout=30, cancel_event=event)
+        killpg.assert_called_once_with(5432, signal.SIGKILL)
+        process.communicate.assert_called_once_with(timeout=5)
 
     def test_non_positive_timeout_is_rejected_before_launch(self):
         with patch("cinematic_studio.core.process.subprocess.Popen") as popen:

@@ -209,7 +209,7 @@ def render_approved_production(
     pipeline = pipeline or FFmpegPipeline()
     svg_base_result = svg_renderer.render_sequence(base_frames, base_dir)
     svg_overlay_result = svg_renderer.render_sequence(overlay_frames, overlay_dir)
-    blender_result = render_blender_shots(plan, blender_dir, worker=blender_worker, cancel_event=cancel_event)
+    blender_result = render_blender_shots(plan, blender_dir, worker=blender_worker, **({"cancel_event": cancel_event} if cancel_event is not None else {}))
     transparent = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     for frame_no in range(first, last + 1):
         target = blender_dir / f"frame_{frame_no:04d}.png"

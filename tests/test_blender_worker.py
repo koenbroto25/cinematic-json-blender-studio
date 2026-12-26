@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from cinematic_studio.renderers.blender_worker import BlenderError, BlenderJob, BlenderWorker
+from cinematic_studio.core.process import ProcessCancelled
 
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"frame"
@@ -74,6 +75,17 @@ class BlenderWorkerOutputTests(unittest.TestCase):
                 )
             self.assertEqual("success", result["status"])
             self.assertEqual(2, result["frame_count"])
+
+    def test_cooperative_cancellation_is_not_retried(self):
+        import threading
+        with tempfile.TemporaryDirectory() as td:
+            event = threading.Event()
+            event.set()
+            instance = self.worker(retries=3)
+            with patch("cinematic_studio.renderers.blender_worker.run_bounded", side_effect=ProcessCancelled("cancelled")) as run:
+                with self.assertRaises(ProcessCancelled):
+                    instance.render(BlenderJob(frame_start=0, frame_end=0), "print('trusted')", Path(td), cancel_event=event)
+            self.assertEqual(1, run.call_count)
 
     def test_failed_attempt_partial_frames_are_removed_before_retry(self):
         with tempfile.TemporaryDirectory() as td:

@@ -159,7 +159,7 @@ class BlenderWorker:
                         str(script_path),
                     ],
                     capture_output=True, text=True, timeout=3600,
-                    cancel_event=cancel_event,
+                    **({"cancel_event": cancel_event} if cancel_event is not None else {}),
                 )
                 if result.returncode != 0:
                     last_error = result.stderr

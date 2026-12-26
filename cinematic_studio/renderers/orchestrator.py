@@ -206,7 +206,7 @@ class ProductionOrchestrator:
                 blender_worker=BlenderWorker(blender_path) if blender_path else BlenderWorker(),
                 svg_renderer=SVGRenderer(inkscape_path) if inkscape_path else SVGRenderer(),
                 audio_path=Path(audio_path) if audio_path else None,
-                cancel_event=cancel_event,
+                **({"cancel_event": cancel_event} if cancel_event is not None else {}),
             )
             if not staged_output.is_file() or staged_output.stat().st_size == 0:
                 raise OrchestrationError("Renderer returned without a non-empty MP4")

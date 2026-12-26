@@ -241,7 +241,7 @@ def render_blender_shots(
                 fps=fps_num, fps_base=fps_den, frame_start=start, frame_end=end,
                 output_dir=shot_dir, samples=profile.blender_samples, device="CPU",
             )
-            result = worker.render(job, script, shot_dir, cancel_event=cancel_event)
+            result = worker.render(job, script, shot_dir, **({"cancel_event": cancel_event} if cancel_event is not None else {}))
             frame_paths = [Path(item) for item in result.get("frames", [])]
             frame_paths = sorted(frame_paths)
             if result.get("status") != "success" or len(frame_paths) != len(expected):
