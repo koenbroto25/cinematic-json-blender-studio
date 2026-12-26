@@ -133,6 +133,8 @@ class MissionOrchestrator:
             for task_id, task in record["tasks"].items():
                 if task["state"] not in {"queued", "review", "approved", "running"}:
                     continue
+                if task["state"] == "running" and task.get("cancel_requested"):
+                    continue
                 dependencies = task["envelope"]["depends_on"]
                 if any(record["tasks"][dep]["state"] in blocked_states for dep in dependencies):
                     affected.append(task_id)
