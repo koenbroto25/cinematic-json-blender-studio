@@ -1672,3 +1672,28 @@ Cinematic JSON Blender Studio is a private, single-team production application, 
 - Work only on GitHub main; no branches, deployment, release, paid infrastructure or external service activation without explicit approval.
 - Prioritize production engine and end-to-end evidence over account administration.
 - Report the exact commit and CI runs for each accepted implementation slice.
+
+
+## Finalization checkpoint — shared login and Blender-to-MP4 evidence (2026-12-26)
+
+### Implemented on main
+- Replaced bearer-token identity registry with one shared team username/password configured by CINEMATIC_USERNAME and CINEMATIC_PASSWORD.
+- Removed IdentityStore and the project/token administration endpoints and UI.
+- All authenticated team members now share the same job queue and render history.
+- Docker Compose binds the web API to localhost by default. Remote team access must use a trusted private network and HTTPS reverse proxy.
+- Blender production shots now save an editable native scene.blend file and report its SHA-256; missing native project output fails the render contract.
+- Added an actual production E2E smoke from approved Production JSON through Blender EEVEE, SVG overlay, FFmpeg H.264 MP4, FFprobe verification, and native .blend reopen.
+
+### Verified CI
+- G0 #51952047140: PASS, all 4 jobs successful on implementation checkpoint 789769739870b4fa2877fed238222cb8107be80b9. This includes Linux and Windows API/production contracts, production regression suite, SVG/FFmpeg smoke, and browser container build.
+- Blender Native #51951792450: PASS, 2/2 jobs on 6d78251a46fb71b9df96458b658d80c6621fae5f. Linux evidence includes actual Blender 5.0.1 EEVEE rendering, an editable .blend saved and reopened, and a two-frame 320x180 24fps H.264 MP4 validated by FFprobe. Windows CI confirms Blender installation and native project save/reopen; it does not render because the hosted Windows runner has no supported render device.
+- Linux Blender artifact includes the MP4, native project, contact sheet and JSON evidence. The technical visual QA status remains review_required and requires human review.
+
+### Remaining gates — do not mark 100% yet
+- Run the full approved multi-shot production on the target Windows workstation with its installed Blender/GPU, including a realistic duration/resolution render and final MP4 playback.
+- Integrate the Asset Studio catalog and verified installed assets into the Production JSON shot pipeline. Current Production JSON E2E proves the procedural Blender scene path; the separate Asset Scene Composer smoke proves asset import, but they are not yet one end-to-end asset-bound workflow.
+- Perform human visual, animation and audio review; confirm asset licence/attribution decisions; complete offline project reopen and target-machine resource benchmark.
+- Run a live NVIDIA NIM/Nemotron capability and task test only after the owner configures credentials locally. No live inference is claimed by CI.
+- Record the owner's final release acceptance. Automated tests must not forge human or owner approval.
+
+This checkpoint is a verified engineering milestone, not a declaration of 100% product acceptance. No deployment or release was performed.
