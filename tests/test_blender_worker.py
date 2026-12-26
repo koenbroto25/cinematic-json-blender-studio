@@ -9,7 +9,9 @@ from unittest.mock import patch
 from cinematic_studio.renderers.blender_worker import BlenderError, BlenderJob, BlenderWorker
 
 
-PNG = b"\x89PNG\r\n\x1a\n" + b"frame"
+PNG = b"\x89PNG\r
+\x1a
+" + b"frame"
 
 
 class BlenderWorkerOutputTests(unittest.TestCase):
@@ -23,7 +25,9 @@ class BlenderWorkerOutputTests(unittest.TestCase):
         hostile_path = 'C:/Studio/output"; __import__("os").system("not-run") #'
         job = BlenderJob(engine='BLENDER_EEVEE"; print("not-run") #')
         script = BlenderWorker._inject_job_values(
-            'OUTPUT = __OUTPUT_DIR__\nENGINE = __ENGINE__\nSTART = __FRAME_START__',
+            'OUTPUT = __OUTPUT_DIR__
+ENGINE = __ENGINE__
+START = __FRAME_START__',
             job, hostile_path,
         )
         parsed = ast.parse(script)
