@@ -10,9 +10,13 @@ Nemotron/NVIDIA NIM is the primary hosted AI integration target, with a governed
 
 ## Current status
 
-**Engineering foundations R1–R8 are implemented on `main`; final product acceptance is still open.** The latest verified implementation run is [CI #51889310485](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51889310485), testing code SHA `a02f4e446bbec814bb01dee87099dc7052cecafe`: production-contract PASS (216 tests), windows-contract PASS (216 tests), and svg-ffmpeg-smoke PASS (24-frame sequence). This run does not establish live NVIDIA NIM access, target-workstation Blender acceptance, human visual/audio approval, or release readiness.
+**R1–R8 engineering foundations are implemented; owner acceptance remains open.** Latest validated implementation SHA: `502801c3316d9ee163eaed2d21bca1b3bb6604dc`.
 
-The R1–R8 checkpoint report is [Release Readiness Report](docs/reports/RELEASE_READINESS_REPORT.md). The authoritative roadmap, architecture and QA specification describe target behavior and evidence gates. Older W0–W7/P-phase snapshots below those current checkpoints are historical records, not the current phase status. No deployment or release is authorized.
+- [G0 CI #439](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51895627620): PASS 3/3 (Linux production-contract, Windows contract, SVG/FFmpeg smoke).
+- [Blender Native #48](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51895627574): PASS (Linux real Blender asset/rig/EEVEE/save/reopen QA; Windows Blender rig/native save/reopen).
+- Four original CC0 starter meshes, rigged-character generation, bounded agent restart recovery, native `.blend` provenance and A/V timing checks are implemented.
+
+Remaining acceptance gates: live NVIDIA NIM inference, OS-level process sandbox validation, target Windows workstation GPU/EEVEE verification, human visual/audio/animation review, and owner sign-off. Hosted CI does not validate the physical workstation or creative quality. No deployment or release is authorized. See [Release Readiness Report](docs/reports/RELEASE_READINESS_REPORT.md) and [Final Acceptance Report](docs/reports/FINAL_ACCEPTANCE_REPORT.md).
 ## Requirements
 
 - Python 3.13+
