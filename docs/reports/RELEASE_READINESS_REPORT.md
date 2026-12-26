@@ -7,6 +7,32 @@
 **Latest validated G0:** [run #439 — PASS 3/3](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51895627620)  
 **Latest validated Blender Native:** [run #48 — PASS](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51895627574)
 
+
+## Authoritative current checkpoint — 2026-12-26 (supersedes stale summaries below)
+
+- Repository: `main` only. No branch or deployment was created.
+- Current implementation HEAD at checkpoint: `e78fe81d4dabb55410ec062a015936fbd02873a7`.
+- Latest G0 run: [#51913894632](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51913894632), same SHA, **PASS 3/3**: `production-contract`, `windows-contract`, and `svg-ffmpeg-smoke`.
+- The latest G0 run verifies the Bubblewrap integration test and the corrected PID-namespace assertion. The earlier failed run #51913800626 is superseded by this successful run on the corrected commit.
+- Separate real Blender Native smoke remains verified on earlier code SHA `1df407dc5327f035ff66add04dce024ab248a832`: [run #51909648590](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51909648590), PASS 2/2 (Linux asset import/EEVEE render/native save-reopen; Windows native save-reopen). This Blender workflow has **not** been rerun on current HEAD.
+
+### Finalization decision
+
+**Engineering checkpoint: CI GREEN. Product release: BLOCKED / NOT ACCEPTED.** Do not infer release readiness from the G0 result. The following are genuine external or implementation acceptance gates and cannot truthfully be marked complete by a documentation change or mocked test:
+
+1. Windows OS-enforced agent execution sandbox (currently fail-closed/blocked on Windows); CPU and memory quotas; broader descendant/process adversarial coverage.
+2. Live NVIDIA NIM inference using the owner's protected credential and selected currently available model. Provider contract tests are not live inference evidence.
+3. Target Windows workstation Blender/EEVEE/GPU-driver verification and real project workflow; current hosted Blender smoke is from an earlier SHA.
+4. Human visual, animation, narration/audio listening and creative acceptance.
+5. Clean-machine installation/package verification and project/distribution licence decisions.
+6. Explicit owner acceptance after reviewing the above evidence.
+
+These gates require the target workstation, protected account credentials, human review, or owner decisions. They cannot be completed or safely fabricated by this remote repository session. The product must remain **NOT RELEASE-ACCEPTED** until they are satisfied. No deployment, release, publishing, or pilot is authorized.
+
+### One-session closeout scope
+
+The current remote session has verified the latest G0 result and corrected the release-readiness record. No additional feature scope is being opened. Next validation should be limited to the listed blockers, then one final acceptance review; do not restart broad audits or create another roadmap.
+
 ## Current R1–R8 engineering checkpoint — 2026-12-26
 
 The latest implementation SHA above passed the three G0 jobs (Linux production-contract, Windows contract and SVG/FFmpeg smoke) and the separate Blender Native workflow. Linux Blender 5.0.1 exercised asset import, rig generation, native BLEND import/action preservation, EEVEE rendering, packed project save/reopen, provenance and technical QA. Windows Blender 5.3.0 exercised rig generation and native project save/reopen. Hosted-runner evidence is not a substitute for the user's physical Windows GPU/driver and display environment.
