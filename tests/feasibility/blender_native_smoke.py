@@ -1,0 +1,195 @@
+"""Portable real-Blender integration smoke for asset import, editable saves and reopen.
+
+Run with: python tests/feasibility/blender_native_smoke.py
+Requires Blender on PATH (or BLENDER_PATH) and the project test dependencies.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+from PIL import Image
+
+from cinematic_studio.assets.catalog import AssetCatalog
+from cinematic_studio.qa.render_quality import RenderQualityAssurance
+from cinematic_studio.renderers.asset_scene_composer import AssetSceneComposer
+from cinematic_studio.renderers.blender_worker import BlenderWorker
+
+
+OBJ = """# Original procedural smoke fixture; generated for this test only.
+o SmokeEnvironment
+v -2 -2 0
+v 2 -2 0
+v 2 2 0
+v -2 2 0
+v -2 -2 0.2
+v 2 -2 0.2
+v 2 2 0.2
+v -2 2 0.2
+f 1 2 3 4
+f 5 8 7 6
+f 1 5 6 2
+f 2 6 7 3
+f 3 7 8 4
+f 5 1 4 8
+"""
+
+
+def main() -> None:
+    blender_path = os.environ.get("BLENDER_PATH") or shutil.which("blender")
+    if not blender_path:
+        raise SystemExit("Blender executable not found; set BLENDER_PATH or add blender to PATH")
+
+    with tempfile.TemporaryDirectory(prefix="cinematic-blender-native-") as temp:
+        root = Path(temp)
+        project = root / "project"
+        project.mkdir()
+        source = root / "source"
+        source.mkdir()
+        obj_path = source / "environment.obj"
+        obj_path.write_text(OBJ, encoding="utf-8")
+        digest = hashlib.sha256(obj_path.read_bytes()).hexdigest()
+
+        catalog = AssetCatalog(project, "blender-native-smoke")
+        metadata = {
+            "asset_id": "smoke-environment",
+            "version": "1.0.0",
+            "category": "environment",
+            "title": "Original Blender Smoke Environment",
+            "source_url": "https://example.invalid/cinematic-studio-smoke-fixture",
+            "license": {
+                "status": "verified",
+                "identifier": "CC0-1.0",
+                "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                "evidence_ref": "original-test-fixture",
+                "attribution_text": None,
+            },
+            "files": [{
+                "filename": "environment.obj",
+                "format": "obj",
+                "size_bytes": obj_path.stat().st_size,
+                "sha256": digest,
+            }],
+            "blender_compatibility": {
+                "minimum_version": "3.0",
+                "maximum_version": None,
+                "tested_versions": [],
+            },
+            "dependencies": [],
+            "tags": ["smoke", "environment", "original"],
+            "installed_status": "catalogued",
+        }
+        catalog.add(metadata)
+        catalog.stage_install("smoke-environment", "1.0.0", source,
+                              owner_approved=True, approval_id="ci-stage")
+        catalog.install_staged("smoke-environment", "1.0.0",
+                               owner_approved=True, approval_id="ci-install")
+        manifest = json.loads((project / "manifests" / "project_assets.json").read_text(encoding="utf-8"))
+        asset_hash = manifest["assets"][0]["sha256"]
+
+        worker = BlenderWorker(blender_path, max_retries=0)
+        detected = worker.detect()
+        scene = {
+            "scene_version": "1.0.0",
+            "scene_id": "blender-native-smoke",
+            "project_id": "blender-native-smoke",
+            "blender_version": detected["version"],
+            "frame_rate": {"numerator": 24, "denominator": 1},
+            "frame_range": {"start": 1, "end": 2},
+            "asset_bindings": [{
+                "asset_id": "smoke-environment",
+                "version": "1.0.0",
+                "sha256": asset_hash,
+                "role": "environment",
+            }],
+            "objects": [
+                {
+                    "object_id": "environment",
+                    "kind": "asset",
+                    "asset_id": "smoke-environment",
+                    "transform": {"location": [0, 0, 0], "rotation": [0, 0, 0], "scale": [1, 1, 1]},
+                },
+                {
+                    "object_id": "hero",
+                    "kind": "primitive",
+                    "primitive": "cube",
+                    "transform": {"location": [0, 0, 1], "rotation": [0, 0, 0], "scale": [0.5, 0.5, 0.5]},
+                },
+                {
+                    "object_id": "camera-1",
+                    "kind": "camera",
+                    "transform": {"location": [7, -10, 6], "rotation": [0, 0, 0], "scale": [1, 1, 1]},
+                },
+            ],
+            "animations": [{
+                "animation_id": "hero-rotation",
+                "target_object_id": "hero",
+                "action_id": "rotate_z",
+                "start_frame": 1,
+                "end_frame": 2,
+            }],
+            "camera": {"object_id": "camera-1", "movement": "static", "target_object_id": "hero"},
+            "lights": [{"object_id": "key-light", "light_type": "area", "intensity": 900}],
+            "render_settings": {
+                "engine": "BLENDER_EEVEE_NEXT",
+                "resolution_x": 320,
+                "resolution_y": 180,
+                "fps": 24,
+                "samples": 8,
+            },
+        }
+        output = root / "render"
+        result = AssetSceneComposer(project).render(scene, output, worker=worker)
+        blend_file = Path(result["blend_file"])
+        assert blend_file.is_file() and blend_file.stat().st_size > 1024
+        frames = sorted(output.glob("frame_*.png"))
+        assert len(frames) == 2, f"expected two rendered frames, got {len(frames)}"
+        for frame in frames:
+            with Image.open(frame) as image:
+                image.verify()
+            with Image.open(frame) as image:
+                assert image.size == (320, 180), f"unexpected dimensions: {image.size}"
+
+        reopen_still = root / "reopened.png"
+        verify_script = (
+            "import bpy; "
+            "assert bpy.data.objects.get('hero') is not None; "
+            "assert bpy.data.objects.get('Cinematic Camera') is not None; "
+            f"bpy.context.scene.render.filepath = {json.dumps(str(reopen_still))}; "
+            "bpy.context.scene.frame_set(1); "
+            "bpy.ops.render.render(write_still=True)"
+        )
+        reopened = subprocess.run(
+            [blender_path, "--background", str(blend_file), "--python-expr", verify_script],
+            capture_output=True, text=True, timeout=300, check=False,
+        )
+        if reopened.returncode != 0:
+            raise RuntimeError("Saved .blend could not be reopened and rendered:\n" + reopened.stdout + "\n" + reopened.stderr)
+        assert reopen_still.is_file() and reopen_still.stat().st_size > 100
+
+        qa = RenderQualityAssurance()
+        report = qa.inspect_frames(frames, expected_count=2, expected_dimensions=(320, 180),
+                                   contact_sheet=output / "contact-sheet.png")
+        assert report["status"] == "review_required", json.dumps(report)
+        assert (output / "contact-sheet.png").is_file()
+        print(json.dumps({
+            "status": "PASS",
+            "blender": detected,
+            "asset_import": "PASS",
+            "editable_blend_saved": str(blend_file),
+            "blend_sha256": hashlib.sha256(blend_file.read_bytes()).hexdigest(),
+            "reopen_and_render": "PASS",
+            "frame_count": len(frames),
+            "contact_sheet": str(output / "contact-sheet.png"),
+            "technical_qa": report["status"],
+            "human_visual_review_required": True,
+        }, indent=2))
+
+
+if __name__ == "__main__":
+    main()
