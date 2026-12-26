@@ -18,4 +18,4 @@ include = ["cinematic_studio*"]
 
 
 [tool.setuptools.package-data]
-"cinematic_studio.assets" = ["starter_library/LICENSE.md", "starter_library/metadata/*.json", "starter_library/files/*/*.obj"]
+"cinematic_studio.assets" = ["starter_library/LICENSE.md", "starter_library/*.py", "starter_library/metadata/*.json", "starter_library/files/*/*.obj"]
