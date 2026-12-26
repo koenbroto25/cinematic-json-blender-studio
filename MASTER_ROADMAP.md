@@ -1269,3 +1269,12 @@ Additional implementation now committed on `main`:
 - **R8:** Linux real-Blender and Windows native-project smoke workflows are available; their current run status is tracked in GitHub Actions rather than inferred from the workflow definition.
 
 Release remains **NOT ACCEPTED** until the latest Blender smoke workflows pass, live Nemotron is probed with an authorized NVIDIA credential, and the target Windows workstation completes the actual EEVEE/GPU, asset, playback, visual and audio acceptance checks. No deployment or release authorization is implied by these code changes.
+
+
+### CI closure evidence — 2026-12-26
+
+- G0 #417 PASS on `db4d62b8a2a52874bb4b23fac7f1345851987758`: production, Windows and SVG/FFmpeg contracts.
+- Blender native #33 PASS on `1474e1f0b5cf95224ed72b5872ee1415f1b671d1`: Linux EEVEE asset/render/save/reopen/technical-QA smoke and Windows Blender native save/reopen smoke.
+- The generated `.blend`, rendered frames, contact sheet and JSON report are retained in the run artifacts linked from `docs/reports/FINAL_ACCEPTANCE_REPORT.md`.
+
+The next workstation session is an acceptance run, not a coding prerequisite: confirm the installed Blender executable and GPU driver, run the local EEVEE smoke, inspect output visually and audibly, then run the live Nemotron probe with the owner's NVIDIA NIM configuration. Release remains blocked until these gates and owner sign-off are complete.
