@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from pathlib import Path
+from types import SimpleNamespace
 from fastapi.testclient import TestClient
 
 from web_api.app import create_app
@@ -121,6 +122,54 @@ class WebApiTests(unittest.TestCase):
     def test_invalid_job_id_is_not_disclosed(self):
         response = self.client.get("/api/jobs/not-a-uuid", headers=self.headers)
         self.assertEqual(404, response.status_code)
+
+
+    def test_browser_submission_persists_validated_asset_scene_mapping(self):
+        fixture = Path(__file__).parent / "fixtures" / "production-valid-minimal.json"
+        manifest = json.loads(fixture.read_text(encoding="utf-8"))
+        scene = {"project_id": "minimal-001", "scene_id": "scene-01"}
+        plan = SimpleNamespace(
+            project_id="minimal-001",
+            scenes=[SimpleNamespace(shots=[SimpleNamespace(id="shot-01", backends=("blender", "svg"))])],
+        )
+        with patch("web_api.app.compile_production", return_value=plan), patch(
+            "cinematic_studio.renderers.asset_scene_composer.AssetSceneComposer.resolve_assets",
+            return_value=[],
+        ) as resolve_assets:
+            response = self.client.post(
+                "/api/jobs", headers=self.headers,
+                json={"production": manifest, "asset_scenes": {"shot-01": scene}},
+            )
+        self.assertEqual(202, response.status_code, response.text)
+        job_id = response.json()["job_id"]
+        sidecar = Path(self.temp.name) / "asset-scenes" / f"{job_id}.json"
+        self.assertTrue(sidecar.is_file())
+        self.assertEqual({"shot-01": scene}, json.loads(sidecar.read_text(encoding="utf-8")))
+        resolve_assets.assert_called_once_with(scene)
+
+    def test_browser_submission_rejects_mapping_for_unknown_or_non_blender_shot(self):
+        fixture = Path(__file__).parent / "fixtures" / "production-valid-minimal.json"
+        manifest = json.loads(fixture.read_text(encoding="utf-8"))
+        plan = SimpleNamespace(
+            project_id="minimal-001",
+            scenes=[SimpleNamespace(shots=[SimpleNamespace(id="shot-01", backends=("svg",))])],
+        )
+        with patch("web_api.app.compile_production", return_value=plan):
+            response = self.client.post(
+                "/api/jobs", headers=self.headers,
+                json={"production": manifest, "asset_scenes": {"shot-01": {"project_id": "minimal-001"}}},
+            )
+        self.assertEqual(422, response.status_code)
+        self.assertEqual([], self.app.state.job_store.list_recent())
+        self.assertFalse((Path(self.temp.name) / "asset-scenes").exists())
+
+    def test_legacy_production_json_submission_remains_compatible(self):
+        fixture = Path(__file__).parent / "fixtures" / "production-valid-minimal.json"
+        manifest = json.loads(fixture.read_text(encoding="utf-8"))
+        with patch("web_api.app.compile_production"):
+            response = self.client.post("/api/jobs", headers=self.headers, json=manifest)
+        self.assertEqual(202, response.status_code)
+        self.assertFalse((Path(self.temp.name) / "asset-scenes").exists())
 
 
 if __name__ == "__main__":
