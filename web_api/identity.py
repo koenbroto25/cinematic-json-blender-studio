@@ -20,6 +20,7 @@ class IdentityStore:
             """)
             db.execute("INSERT OR IGNORE INTO principals(principal_id,role,created_at) VALUES('bootstrap-admin','admin',?)",(time.time(),))
             db.execute("INSERT OR IGNORE INTO projects(project_id,owner_id,name,created_at) VALUES('default','bootstrap-admin','Default project',?)",(time.time(),))
+            db.commit()
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
         db=sqlite3.connect(self.path,timeout=10)
@@ -50,11 +51,14 @@ class IdentityStore:
     def revoke_token(self,token):
         with self._connect() as db:
             cur=db.execute("UPDATE access_tokens SET revoked_at=? WHERE token_hash=? AND revoked_at IS NULL",(time.time(),self._digest(token)))
+            db.commit()
             return cur.rowcount==1
     def create_project(self,owner_id,name):
         if not isinstance(name,str) or not name.strip() or len(name.strip())>120: raise ValueError("Project name must contain 1-120 characters")
         result={"project_id":str(uuid.uuid4()),"owner_id":owner_id,"name":name.strip(),"created_at":time.time()}
-        with self._connect() as db: db.execute("INSERT INTO projects(project_id,owner_id,name,created_at) VALUES(?,?,?,?)",(result["project_id"],owner_id,result["name"],result["created_at"]))
+        with self._connect() as db:
+            db.execute("INSERT INTO projects(project_id,owner_id,name,created_at) VALUES(?,?,?,?)",(result["project_id"],owner_id,result["name"],result["created_at"]))
+            db.commit()
         return result
     def get_project(self,project_id):
         with self._connect() as db:
