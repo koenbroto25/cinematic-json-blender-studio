@@ -19,6 +19,8 @@ from cinematic_studio.renderers.orchestrator import ProductionOrchestrator
 from web_api.job_store import JobStore
 
 MAX_MANIFEST_BYTES = 2 * 1024 * 1024
+MAX_ASSET_SCENES_BYTES = 1024 * 1024
+MAX_SUBMISSION_BYTES = MAX_MANIFEST_BYTES + MAX_ASSET_SCENES_BYTES + 64 * 1024
 
 
 def create_app(*, workspace: Path | None = None, username: str | None = None, password: str | None = None) -> FastAPI:
@@ -130,8 +132,8 @@ def create_app(*, workspace: Path | None = None, username: str | None = None, pa
     async def submit_job(request: Request, authorization: str | None = Header(default=None)) -> dict[str, str]:
         require_auth(authorization)
         raw = await request.body()
-        if not raw or len(raw) > MAX_MANIFEST_BYTES:
-            raise HTTPException(status_code=413, detail="Production JSON must be between 1 byte and 2 MiB")
+        if not raw or len(raw) > MAX_SUBMISSION_BYTES:
+            raise HTTPException(status_code=413, detail="Production submission must be between 1 byte and 3 MiB")
         try:
             manifest = json.loads(raw)
         except (UnicodeDecodeError, json.JSONDecodeError):
@@ -147,10 +149,12 @@ def create_app(*, workspace: Path | None = None, username: str | None = None, pa
             asset_scenes = envelope.get("asset_scenes", {})
             if not isinstance(manifest, dict) or not isinstance(asset_scenes, dict):
                 raise HTTPException(status_code=422, detail="production must be an object and asset_scenes must be an object keyed by Blender shot ID")
-            if len(json.dumps(asset_scenes, ensure_ascii=False).encode("utf-8")) > 1024 * 1024:
+            if len(json.dumps(asset_scenes, ensure_ascii=False).encode("utf-8")) > MAX_ASSET_SCENES_BYTES:
                 raise HTTPException(status_code=413, detail="Asset scene mappings must not exceed 1 MiB")
             if any(not isinstance(key, str) or not key or not isinstance(value, dict) for key, value in asset_scenes.items()):
                 raise HTTPException(status_code=422, detail="Each asset_scenes entry must map a non-empty shot ID to a scene object")
+        if len(json.dumps(manifest, ensure_ascii=False).encode("utf-8")) > MAX_MANIFEST_BYTES:
+            raise HTTPException(status_code=413, detail="Production JSON must not exceed 2 MiB")
         validation = ProductionContract().validate(manifest)
         errors = validation["schema"] + validation["semantic"]
         if errors:
