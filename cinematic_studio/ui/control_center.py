@@ -141,9 +141,7 @@ class ControlCenterService:
             "workspace_scope": {"workspace_id": self.project_id,
                                 "relative_paths": [target_path], "authorized_paths": [target_path]},
             "arguments": {"patch_id": patch_id}, "requested_at": approval["approved_at"],
-            "authorization": {"principal_type": "agent", "owner_approved": True,
-                              "grant_id": approval["grant_id"], "approved_by": approval["approved_by"],
-                              "approved_at": approval["approved_at"]},
+            "authorization": {"principal_type": "agent", **approval},
         }
         return gateway.execute(request)
 
