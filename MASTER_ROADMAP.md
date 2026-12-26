@@ -1295,3 +1295,17 @@ The desktop Control Center now has **Generate Rigged Character**. It invokes a b
 - Evidence artifacts and remaining acceptance gates are recorded in `docs/reports/FINAL_ACCEPTANCE_REPORT.md`.
 
 Repository implementation is ready for the owner workstation acceptance session. It is not release-accepted until the NVIDIA NIM live probe, OS-level sandbox decision, target laptop GPU/EEVEE run, human visual/audio review and owner sign-off are complete.
+
+
+## Current acceptance status override — 2026-12-26
+
+This dated override supersedes the R1–R8 status bullets above where they conflict with later implementation and CI evidence:
+
+- **R2:** startup reconciliation of interrupted agent tasks is implemented with a maximum of three retries. In-flight network requests are still cooperative/discard-on-stale; hard HTTP interruption is not claimed.
+- **R4:** four original CC0 OBJ starter assets are bundled and installed offline through the existing metadata, checksum, quarantine/staging and owner-approval path.
+- **R5:** rigged character generation, walk-cycle action, native BLEND object/action import, hierarchy-root transform handling, packed editable scene save and provenance are implemented. Linux real-Blender and Windows native save/reopen CI passed in Blender Native #48.
+- **R6:** technical QA includes audio presence and A/V timing checks. Human visual/audio approval remains mandatory.
+- **R7:** installed assets can be opened in external Blender with automatic script execution disabled; this is not an embedded viewport.
+- **R8:** CI and evidence artifacts are recorded, but the ledger cannot approve its own final release.
+
+**Latest shared implementation SHA:** `502801c3316d9ee163eaed2d21bca1b3bb6604dc`. G0 #439 and Blender Native #48 both passed on that SHA. Remaining owner acceptance gates: live Nemotron, OS-level process sandbox, target Windows workstation GPU/EEVEE, human visual/audio/animation review, and owner sign-off. No release/deployment is authorized.
