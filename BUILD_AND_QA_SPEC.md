@@ -999,7 +999,7 @@ Sesi uji produksi end-to-end untuk materi `saintmi/cadas-video-production`
 ### Implemented remediation
 - Task path authorization now compares POSIX path components; raw prefix collisions such as `assets-escape` cannot inherit permission from `assets`.
 - Added positive descendant-path and negative sibling-prefix regression fixtures in `tests/test_agent_contracts.py`.
-- Existing R0 scope remains limited to schemas, validation, durable run state and file locks. No production ToolGateway executor, provider invocation, agent scheduler, Asset Studio installer or Blender asset importer is credited as implemented by these tests.
+- R0 foundations remain in place; R1–R7 now have initial runtime implementations and CI regression coverage. The remaining acceptance gaps are live NIM, target-machine Blender asset render, rich preview, in-flight cancellation/recovery, multimodal human review and final owner acceptance.
 
 ### R0 completion boundary
 Contract/interface decisions are locked at the architectural level; R0 may be considered implementation-ready for R1 only after the updated CI passes, the schemas remain Draft 2020-12 valid, legacy Production JSON fixtures remain valid, and the owner accepts the documented interface/security boundary. R0 does not mean the application has a working AI runtime.
