@@ -86,6 +86,14 @@ class AssetCatalogTests(unittest.TestCase):
         with self.assertRaises(AssetCatalogError):
             self.catalog.add(unsafe)
 
+
+    def test_malformed_optional_metadata_fails_closed(self):
+        bad = dict(self.metadata)
+        bad["asset_id"] = "malformed-license"
+        bad["license"] = "not-an-object"
+        with self.assertRaises(AssetCatalogError):
+            self.catalog.add(bad)
+
     def test_unknown_license_and_checksum_mismatch_are_rejected(self):
         bad = dict(self.metadata)
         bad["asset_id"] = "unknown-asset"
