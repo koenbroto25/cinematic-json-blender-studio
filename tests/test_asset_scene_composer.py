@@ -71,6 +71,8 @@ class AssetSceneComposerTests(unittest.TestCase):
         self.assertIn('blend_path = os.path.join(__OUTPUT_DIR__, "scene.blend")', script)
         self.assertIn("available_engines = {item.identifier", script)
         self.assertIn('"BLENDER_EEVEE_NEXT": "BLENDER_EEVEE"', script)
+        self.assertIn('obj["cinematic_object_id"] = spec["object_id"]', script)
+        self.assertIn('obj.name = spec["object_id"]', script)
         self.assertIn("CFG = json.loads(base64.b64decode", script)
         self.assertNotIn("eval(", script)
         self.assertNotIn("exec(", script)
