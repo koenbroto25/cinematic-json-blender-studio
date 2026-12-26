@@ -149,7 +149,7 @@ class BlenderWorker:
                 script_path = Path(f.name)
 
             try:
-                result = subprocess.run(
+                result = run_bounded(
                     [
                         self.blender_path,
                         "--background",
