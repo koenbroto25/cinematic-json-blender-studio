@@ -140,6 +140,43 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(2, len(heartbeat_calls))
         self.assertEqual("SUCCEEDED", self.store.get(job["job_id"])["status"])
 
+    def test_lost_lease_signals_cancellation_and_does_not_finalize(self):
+        job = self.make_running()
+        threads = []
+
+        class FakeEvent:
+            def __init__(self):
+                self.was_set = False
+
+            def wait(self, _seconds):
+                return False
+
+            def set(self):
+                self.was_set = True
+
+        class FakeThread:
+            def __init__(self, target, **_kwargs):
+                self.target = target
+                threads.append(self)
+
+            def start(self):
+                self.target()
+
+            def join(self, timeout=None):
+                pass
+
+        with patch("web_api.worker.threading.Thread", FakeThread), \
+             patch.object(self.store, "heartbeat", return_value=False), \
+             patch("web_api.worker.ProductionOrchestrator") as orchestrator:
+            orchestrator.return_value.inspect.return_value = {"status": "SUCCEEDED"}
+            execute_job(self.store, self.root, job)
+            event = orchestrator.return_value.run.call_args.kwargs["cancel_event"]
+            self.assertTrue(event.is_set())
+
+        current = self.store.get(job["job_id"])
+        self.assertEqual("RUNNING", current["status"])
+        self.assertEqual(job["worker_id"], current["worker_id"])
+
     def test_worker_cannot_heartbeat_another_workers_job(self):
         job = self.make_running()
         self.assertFalse(self.store.heartbeat(job["job_id"], "different-worker"))
