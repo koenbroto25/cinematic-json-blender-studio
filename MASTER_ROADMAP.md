@@ -4,6 +4,96 @@ Updated: 2026-12-25
 Repository: https://github.com/koenbroto25/cinematic-json-blender-studio
 
 
+# EXECUTIVE PRODUCT DECISION — PRIVATE STUDIO / PRODUCTION-FIRST (2026-12-26)
+
+**This section is the highest-priority authority in this roadmap and supersedes every conflicting identity, access-control, and delivery assumption below.**
+
+## Product operating model
+- This is a **private internal application**, used by the owner and a small trusted team.
+- The owner and team use **one shared username and one shared password**. The product needs a straightforward login screen and a single configured credential pair; it does not need a public account system.
+- No public registration, per-user identity registry, admin token issuance, OIDC/SSO, tenant model, project membership, per-user project ownership, multi-role permission matrix, or SaaS account administration.
+- Do not spend engineering cycles extending the P1 identity/project-isolation system. Treat that work as superseded overengineering for this product. During the finalization session, simplify the active login path to the shared credential pair with secure password hashing, protected configuration/secrets, session expiry/logout, and local/private-network exposure controls. Do not remove existing data or perform a risky auth rewrite without tests.
+- Basic operational safety remains mandatory: protect secrets, validate input, constrain file paths, restrict executable tools, and keep Blender/asset imports safe. These are production safeguards, not multi-tenant identity features.
+- The application remains local-first/private by default. Any LAN access is deliberate and restricted to the trusted internal network. Public internet exposure is out of scope.
+
+## Product priority
+The product's success is measured by its ability to produce a finished, reviewable video reliably. Engineering priority is:
+1. Blender Native + Python production engine.
+2. Production JSON compiler, scene graph, shot/timeline orchestration.
+3. Asset Studio and verified asset-to-scene pipeline.
+4. Character/prop/environment composition, animation, cameras, lighting and materials.
+5. Reliable render worker, resumability, cancellation, recovery and resource control.
+6. Audio, narration/subtitles, FFmpeg editing/composition and export.
+7. Production workspace UX that makes the full workflow usable without hand-editing JSON.
+8. Nemotron-powered specialist agents that materially accelerate engineering and production, under bounded tools and human approval.
+9. Regression, Windows packaging, operator setup and final acceptance.
+
+A login is a small prerequisite, not a product workstream. No further identity architecture work is allowed to displace production-engine work unless a concrete security defect blocks private operation.
+
+## Single-session finalization objective
+Run one coordinated, time-boxed engineering marathon on the existing main branch. Parallelize independent analysis, implementation and test lanes; serialize shared-contract integration and final acceptance. The session is complete only when the application can take one representative production brief/manifest through native Blender scene generation, render, post-production and verified MP4 delivery on the target Windows environment, or when every remaining blocker is explicitly evidenced and classified.
+
+### Parallel lanes
+| Lane | Owner/agent specialization | Scope for the marathon | Required exit evidence |
+|---|---|---|---|
+| A — Production core/compiler | Product architect + Python platform engineer | Audit and close Production JSON validation, semantic compiler, project/shot/timeline contracts, deterministic scene/render plan and error reporting. | Valid/invalid manifest fixtures; deterministic compile test; end-to-end orchestration contract. |
+| B — Blender native engine | Blender Python engineer | Native Blender background execution; scene creation; collections/assets; materials; lighting; cameras; animation/keyframes; render settings; version/capability detection; useful diagnostics. | Real Blender smoke on Windows; saved .blend; rendered frame sequence with metadata; no mock-only acceptance. |
+| C — Asset Studio/pipeline | Asset/library engineer + technical artist | Built-in starter asset library, search/catalog UX, licence/source metadata, checksums, safe staging/import, version pinning, missing-asset fallback. | At least one verified environment/prop/character asset imported into the acceptance scene; asset manifest and provenance. |
+| D — Scene, animation & camera | 3D scene composer + animation/camera director | Brief/storyboard-to-shot mapping, scene composition, character/prop staging, motion, camera movement, continuity, timing and transitions. | Multi-shot scene fixture with visible motion and camera changes; preview/contact sheet and shot metadata. |
+| E — Render worker/reliability | Runtime/worker engineer | Durable queue, single-worker guarantees, heartbeat/lease, retry boundaries, cancellation, restart recovery, per-job workspace, resource/time limits and useful progress. | Fault-injection tests plus a real interrupted/restarted job recovery test; no duplicate terminalization or corrupted outputs. |
+| F — Audio/post-production | Audio/editorial + FFmpeg engineer | Narration/audio track integration, subtitles, timeline synchronization, transitions, mix/normalization policy and final encode. | FFmpeg smoke and final MP4 probe validating codec, dimensions, frame rate, duration, audio/subtitle presence where requested. |
+| G — Production UX | Frontend/product engineer | One coherent workflow: create/open production, import brief/JSON, storyboard/shot review, asset selection, preview, render progress, output review and download/open folder. Login remains a simple shared credential screen. | Browser/UI smoke for the actual production path; no dead controls or mock-only success. |
+| H — Nemotron agents | AI/agent engineer | Verify Nemotron provider capability and configuration; orchestrator; Python engineer, Blender engineer, asset, storyboard, QA and security specialist roles; typed ToolGateway; scoped context; budgets; approvals and traceable run records. | Provider capability probe (live only when credentials and explicit owner authorization exist); deterministic mock contract tests; at least one useful bounded agent task in the product. |
+| I — QA/release engineering | Independent QA/security/release engineer | Cross-lane regression, Windows clean-start, Blender/FFmpeg/Inkscape dependencies, packaging, secrets scan, asset licence audit, backup/recovery, operator guide and known-limitations report. | Full test matrix, real production evidence bundle, clean-machine startup checklist, no secrets in repo, explicit PASS/BLOCKED per gate. |
+
+### Parallel execution and integration rules
+- Start with a short read-only baseline audit: current main SHA, working tree/environment assumptions, existing tests, current CI and real feature gaps. Do not reimplement completed features.
+- Lanes A–H may work in parallel only on non-overlapping files/contracts or isolated task workspaces. Each lane declares files, interfaces, tests and dependencies before editing.
+- Lane I runs independently against each integration checkpoint and may block acceptance.
+- Use file/path locks. No two agents edit the same file concurrently. Shared schemas, API contracts, renderer interfaces and roadmap edits are integrated serially by the integration lead.
+- Keep one authoritative integration path on main; do not create branches. Commit small coherent slices to main after diff review and relevant tests.
+- Heavy Blender renders and Nemotron calls are concurrency-limited to the target machine/service budget. Prefer lightweight previews during development; reserve the full render for acceptance.
+- Every agent reports: changed files, exact commit, tests actually run, evidence/artifacts, known gaps and next dependency. No claims based on stubs, mocks, architecture text or a successful Docker build alone.
+- Do not deploy, publish, provision paid infrastructure, activate external services, or use live Nemotron inference without the owner's explicit authorization. Do not put API keys or shared login credentials in Git.
+
+### One-session marathon sequence
+| Stage | Focus | Completion checkpoint |
+|---|---|---|
+| 0. Baseline & freeze | Verify main/CI; map existing code to lanes; freeze scope; define one acceptance production fixture. | Baseline report and lane file ownership map. |
+| 1. Parallel deep audit | All lanes inspect implementation and tests; QA identifies blockers; architect resolves interface conflicts. | Prioritized P0/P1 defects with evidence; no speculative rebuild. |
+| 2. Parallel implementation | Lanes A–H close independent production-critical gaps; lane I tests continuously. | Each lane has code + focused tests + reviewable evidence. |
+| 3. Integration convergence | Merge lane slices serially on main; resolve contract drift; run full Linux/Windows contracts. | One stable integrated candidate SHA. |
+| 4. Native production acceptance | On Windows, run actual brief/manifest → asset import → Blender .blend/frames → audio/FFmpeg → MP4; inspect visuals and metadata. | Reproducible acceptance project and evidence bundle. |
+| 5. Recovery & usability | Exercise cancel/restart/failure paths; verify login, clean startup, output access, UI workflow and operator instructions. | No critical blocker in the private single-operator/team workflow. |
+| 6. Final gate | Full regression, CI, dependency/security/licence scan, docs/roadmap reconciliation and owner review. | FINAL PASS only if every mandatory gate passes; otherwise BLOCKED with exact residuals. |
+
+### Final acceptance definition (production-first)
+A successful finalization must demonstrate:
+1. One shared username/password login works for owner and trusted team; no public signup or per-user administration exists.
+2. A representative production brief/Production JSON is validated and compiled into a deterministic shot/scene plan.
+3. Verified local assets are resolved and imported into a native Blender scene with traceable provenance.
+4. At least two shots demonstrate scene composition, camera variation and actual animation/motion.
+5. Blender produces a saved native .blend file and real rendered frames on Windows using the supported Blender Python API.
+6. FFmpeg composes the rendered sequence into a playable MP4; audio/narration/subtitles are included when present in the fixture.
+7. The browser/desktop workflow exposes progress, meaningful errors, preview/evidence and the final output.
+8. Queue restart/cancellation/failure handling preserves job integrity and produces recoverable state.
+9. Tests and CI pass for the exact final candidate SHA; real render evidence is reviewed independently.
+10. Setup and operation are repeatable on the target Windows machine. No deployment or public release is implied.
+
+**Do not call the product production-ready if the only evidence is unit tests, mock Blender adapters, generated JSON, a Docker image build, or CI smoke tests.** Real Windows Blender-to-MP4 evidence is mandatory.
+
+### Explicitly deferred / out of scope
+- Public SaaS and multi-tenant architecture.
+- OIDC, SSO, OAuth, per-user accounts, user invitations and token administration.
+- Project membership, role matrices and per-user job ownership.
+- Cloud deployment, horizontal worker scaling, managed queues/object storage, paid services.
+- Live hosted Nemotron inference until the owner supplies credentials and explicitly authorizes it.
+- New product features unrelated to end-to-end video production.
+
+### Existing P1 identity implementation disposition
+The P1 identity/project isolation implementation was completed and its then-current CI passed, but it is **not a product requirement for this private application**. Do not extend it. During implementation, reduce the operator-facing access model to one shared username/password while preserving basic private-app security. Existing project/job records must remain usable; avoid destructive migrations. The simple login implementation is accepted when the same configured credentials work for all trusted internal operators and credentials remain outside source control.
+
+
 ## AUTHORITATIVE ROADMAP REVISION — NEMOTRON MULTI-AGENT + ASSET-DRIVEN BLENDER
 Revision date: 2026-12-25
 Status: TARGET ARCHITECTURE WITH R1–R8 FOUNDATIONS IMPLEMENTED — see the dated R1–R8 implementation checkpoint and the latest release-readiness report for code evidence and outstanding acceptance gates.
