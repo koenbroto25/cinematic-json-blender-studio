@@ -48,3 +48,37 @@ jobs:
           path: build/blender-native-smoke/
           if-no-files-found: warn
           retention-days: 14
+
+  blender-windows-smoke:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install Blender
+        shell: pwsh
+        run: |
+          choco install blender --yes --no-progress
+          $blender = Get-ChildItem "C:\\Program Files\\Blender Foundation" -Filter blender.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $blender) { throw "Blender executable was not found after installation" }
+          "BLENDER_PATH=$($blender.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          & $blender.FullName --version
+      - name: Install project test dependencies
+        run: |
+          python -m pip install --disable-pip-version-check -r requirements-test.txt
+          python -m pip install --disable-pip-version-check -e .
+      - name: Run real Blender Windows asset import, render, save and reopen smoke
+        shell: pwsh
+        run: |
+          $env:BLENDER_SMOKE_ARTIFACT_DIR = "build/blender-native-smoke"
+          python tests/feasibility/blender_native_smoke.py
+      - name: Upload Windows Blender smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-windows-native-smoke-evidence
+          path: build/blender-native-smoke/
+          if-no-files-found: warn
+          retention-days: 14
