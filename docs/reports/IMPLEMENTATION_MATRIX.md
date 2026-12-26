@@ -189,3 +189,26 @@ This is an implementation update, not a release sign-off.
 - Wave 5: NOT COMPLETE — clean-machine, dependency/license decisions, packaging and owner sign-off remain open.
 
 No release, deployment, external account access or Kota Numeria pilot is authorized or implied.
+
+## Current R1–R8 engineering checkpoint — 2026-12-26
+
+**Authoritative repository:** `main` at `466e55089e29d8d7764c06f0c96675a140cbac9f`.  
+**Latest code-validation run:** [GitHub Actions #51889310485](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51889310485), tested code SHA `a02f4e446bbec814bb01dee87099dc7052cecafe`, **PASS 3/3**:
+- Linux production contract: 216 tests passed.
+- Windows contract: 216 tests passed.
+- SVG/FFmpeg smoke: 24-frame sequence passed.
+
+The later `main` commits after that tested SHA are documentation-only.
+
+| Phase | Implemented and regression-tested | Still open before acceptance |
+|---|---|---|
+| R1 — Nemotron | HTTPS NIM provider, protected env credential reference, endpoint guardrails, model/capability probe, CLI and Control Center probe, secret-free report | Actual NVIDIA account/model credential and live endpoint acceptance |
+| R2 — Agent Orchestrator | Bounded DAG dispatch, persistent mission/run state, versioned proposal validation, owner review, transitive stale propagation and cooperative cancellation | Abort the underlying HTTP request; crash-safe resume/recovery |
+| R3 — ToolGateway | Scoped repository access, registered test profiles, one-use host-issued patch grants, original-scope binding, apply/rollback, hashes and cross-process file locks | OS-level process sandbox and broader adversarial testing |
+| R4 — Asset Studio | Local metadata catalog, safe category filter, licence/checksum checks, ZIP/symlink/path protections, quarantine, one-use approval and transactional install | Bundled curated starter assets, richer 3D preview, additional format validation |
+| R5 — Blender Scene Composer | Native Blender Python scene compiler, local asset import, animation/camera/light setup, auto-run scripts disabled, escaped output-path injection | Real Blender asset render on target Windows workstation; rigged character animation |
+| R6 — Visual QA | Frame/output integrity checks, render metadata and technical QA regression tests | AI visual review, audio listening review and human creative acceptance |
+| R7 — Agent Control Center | Mission/task monitor, review/cancel/stale actions, local asset intake, asynchronous Nemotron probe, full scrollable patch review bound to proposal digest, one-use approval grants | Interactive 3D preview and broader UX acceptance |
+| R8 — Acceptance | Hash-bound evidence ledger, semantic live-NIM evidence validation, explicit owner gate, release authorization remains false | Real evidence for all required gates and final owner acceptance |
+
+**Release status remains BLOCKED / NOT RELEASE-ACCEPTED.** No live NIM call, real Blender render on the target workstation, bundled asset pack, visual/audio human review, offline reopen test, target-machine benchmark or final owner acceptance is claimed. No deployment or release was performed.
