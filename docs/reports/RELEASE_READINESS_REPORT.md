@@ -1,19 +1,21 @@
 # Release Readiness Report — Cinematic JSON Blender Studio
 
 **Repository:** koenbroto25/cinematic-json-blender-studio  
-**Branch:** main  
-**Report date:** 2026-12-26 (historical workstation evidence retained below)  
-**Machine:** Windows 11 Pro build 26300, i3-1215U (6c/8t), 12 GB RAM, Intel UHD Graphics 2 GB
+**Branch:** `main` only  
+**Report date:** 2026-12-26  
+**Latest validated implementation SHA:** `502801c3316d9ee163eaed2d21bca1b3bb6604dc`  
+**Latest validated G0:** [run #439 — PASS 3/3](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51895627620)  
+**Latest validated Blender Native:** [run #48 — PASS](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51895627574)
 
 ## Current R1–R8 engineering checkpoint — 2026-12-26
 
-**Checkpoint snapshot:** `466e55089e29d8d7764c06f0c96675a140cbac9f` is the earlier R1–R8 code/docs snapshot; documentation alignment commits followed. The latest verified implementation SHA remains `a02f4e446bbec814bb01dee87099dc7052cecafe`. Latest full validation: [CI #51889310485](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51889310485), tested code SHA `a02f4e446bbec814bb01dee87099dc7052cecafe`, **PASS 3/3**: 216 Linux tests, 216 Windows tests, and a 24-frame SVG/FFmpeg smoke test. Commits after the tested code SHA are documentation-only.
+The latest implementation SHA above passed the three G0 jobs (Linux production-contract, Windows contract and SVG/FFmpeg smoke) and the separate Blender Native workflow. Linux Blender 5.0.1 exercised asset import, rig generation, native BLEND import/action preservation, EEVEE rendering, packed project save/reopen, provenance and technical QA. Windows Blender 5.3.0 exercised rig generation and native project save/reopen. Hosted-runner evidence is not a substitute for the user's physical Windows GPU/driver and display environment.
 
-R1–R8 now have initial runtime implementations and regression coverage: Nemotron provider/probes and versioned proposal validation; bounded DAG orchestration with stale propagation; scoped ToolGateway with one-use owner grants, patch apply/rollback and file locks; local-only safe asset catalog with transactional install; Blender asset-scene compiler and script/path hardening; technical render QA; desktop Agent Control Center; and a hash-bound acceptance ledger with semantic NIM evidence validation.
+R1–R8 engineering foundations are implemented. The 2026-12-26 continuation supersedes earlier checkpoint statements where they conflict: R2 now has bounded startup recovery (three attempts); R4 bundles four original CC0 OBJ starter assets; R5 supports native scene persistence, rig generation and action-preserving BLEND import; R6 checks audio stream presence and A/V timing; R7 launches installed assets in external Blender with auto-run disabled. The earlier R1–R8 bullets below are retained as historical implementation notes.
 
-**The product is still NOT RELEASE-ACCEPTED.** Live NVIDIA NIM credentials/inference, a curated bundled asset starter library, real Blender asset rendering on the target Windows workstation, rigged character animation, interactive 3D preview, visual/audio human review, offline project reopen, target-machine benchmark and final owner acceptance remain open. The in-flight HTTP request itself is not interrupted when a dependency becomes stale; its result is discarded. No deployment or release was performed.
+**Product status: NOT RELEASE-ACCEPTED.** Remaining gates are live Nemotron inference using the owner's protected NVIDIA NIM configuration; OS-level process sandbox validation beyond ToolGateway scope controls; target-workstation EEVEE/GPU and driver verification; human visual and audio review; creative review of rigged animation; and explicit owner acceptance. No deployment or release was performed.
 
-> **Historical baseline note:** The tables and action items below preserve the 2026-12-25 snapshot. They are superseded by the current R1–R8 checkpoint above; in particular, the earlier 'local changes not pushed' statement is no longer current.
+> Historical material below is retained for audit context. Its older SHAs, CI counts, open/closed statuses and repository-state statements must not be read as current status where they conflict with this checkpoint.
 
 ## Release Readiness Summary
 
