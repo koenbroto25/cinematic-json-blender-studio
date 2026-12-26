@@ -942,3 +942,8 @@ Blender, Inkscape, FFmpeg and FFprobe launches now use `cinematic_studio/core/pr
 Registered ToolGateway test profiles now use the same bounded process supervisor as renderer tools, with an explicit repository working directory and the existing minimal environment allowlist. This closes the previous gap where registered test commands used a separate subprocess timeout path. It improves timeout cleanup and secret isolation, but does not add filesystem, network, CPU or memory isolation.
 
 This is timeout and process-tree cleanup, not an OS security sandbox. It does not provide restricted tokens, filesystem ACL isolation, network denial, CPU/memory quotas, or AppContainer/bwrap/seccomp enforcement. Those controls remain separate security work and must be tested on the target OS before claiming process isolation. The latest G0 and Blender Native CI results are recorded by their individual run IDs; hosted CI does not replace target-workstation acceptance.
+
+
+## CI verification update — 2026-12-26
+
+G0 run #479 passed all three jobs (Linux production-contract, Windows contract, SVG/FFmpeg smoke) on commit `d74c03c98e2c6c2b4fed807f8d7c3debf466dcd5`. The bounded process supervisor regression suite passed on Linux in that run. A follow-up workflow correction adds the same focused suite to Windows as well; that cross-platform confirmation is tracked by the next G0 run and must remain pending until all jobs finish. The workflow has one bounded-process test step per OS. No OS-level sandbox is implemented: filesystem/network isolation and CPU/memory quotas remain explicit open security work.
