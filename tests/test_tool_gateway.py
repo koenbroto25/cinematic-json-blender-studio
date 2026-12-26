@@ -159,7 +159,10 @@ class ToolGatewayTests(unittest.TestCase):
         self.assertNotIn("HOME", child_env)
         self.assertEqual("1", child_env["PYTHONNOUSERSITE"])
         self.assertEqual("1", child_env["PYTHONSAFEPATH"])
-        self.assertFalse(observed["shell"])
+        self.assertTrue(observed["capture_output"])
+        self.assertTrue(observed["text"])
+        self.assertEqual(self.root, observed["cwd"])
+        self.assertEqual(self.gateway.timeout_seconds, observed["timeout"])
 
     def test_registered_test_runner_uses_bounded_process_tree_timeout(self):
         with patch(
