@@ -1,0 +1,59 @@
+from __future__ import annotations
+
+import os
+import signal
+import subprocess
+import unittest
+from unittest.mock import Mock, patch
+
+from cinematic_studio.core.process import run_bounded
+
+
+class BoundedProcessTests(unittest.TestCase):
+    @patch("cinematic_studio.core.process.os.killpg")
+    @patch("cinematic_studio.core.process.subprocess.Popen")
+    def test_posix_timeout_kills_process_group_and_raises_timeout(self, popen, killpg):
+        process = Mock()
+        process.pid = 4321
+        process.returncode = -signal.SIGKILL
+        process.poll.return_value = None
+        process.communicate.side_effect = [
+            subprocess.TimeoutExpired(["renderer"], 2),
+            ("partial stdout", "partial stderr"),
+        ]
+        popen.return_value = process
+
+        with patch("cinematic_studio.core.process.os.name", "posix"):
+            with self.assertRaises(subprocess.TimeoutExpired) as caught:
+                run_bounded(["renderer"], timeout=2)
+
+        killpg.assert_called_once_with(4321, signal.SIGKILL)
+        process.communicate.assert_called_with()
+        self.assertEqual("partial stdout", caught.exception.output)
+        self.assertEqual("partial stderr", caught.exception.stderr)
+        self.assertFalse(popen.call_args.kwargs["shell"])
+        self.assertTrue(popen.call_args.kwargs["start_new_session"])
+
+    @patch("cinematic_studio.core.process.subprocess.Popen")
+    def test_success_returns_completed_process(self, popen):
+        process = Mock()
+        process.pid = 99
+        process.returncode = 0
+        process.communicate.return_value = ("ok", "")
+        popen.return_value = process
+
+        result = run_bounded(["renderer", "--version"], timeout=5)
+
+        self.assertIsInstance(result, subprocess.CompletedProcess)
+        self.assertEqual(0, result.returncode)
+        self.assertEqual("ok", result.stdout)
+
+    def test_non_positive_timeout_is_rejected_before_launch(self):
+        with patch("cinematic_studio.core.process.subprocess.Popen") as popen:
+            with self.assertRaisesRegex(ValueError, "positive"):
+                run_bounded(["renderer"], timeout=0)
+        popen.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()
