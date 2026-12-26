@@ -166,7 +166,9 @@ class BlenderWorker:
                 if len(png_files) != expected_frames or invalid_frames:
                     last_error = (
                         f"Frame verification failed: expected {expected_frames}, "
-                        f"found {len(png_files)}, invalid={len(invalid_frames)}"
+                        f"found {len(png_files)}, invalid={len(invalid_frames)}; "
+                        f"output_entries={[item.name for item in output_dir.iterdir()]}; "
+                        f"stdout={result.stdout[-4000:]}; stderr={result.stderr[-4000:]}"
                     )
                     self._last_progress["status"] = f"attempt_{attempt + 1}_frame_validation_failed"
                     for stale_frame in png_files:
