@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+from contextlib import contextmanager
 import json
 import os
 import re
@@ -19,6 +20,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Callable
 
 from cinematic_studio.ai.agent_contracts import AgentContractValidator
+from cinematic_studio.ai.run_state import WorkspaceFileLockManager, WorkspaceLockConflict
 
 
 class ToolGatewayError(RuntimeError):
@@ -56,6 +58,7 @@ class ToolGateway:
         self.timeout_seconds = max(1, min(int(timeout_seconds), 600))
         self.output_limit = max(4096, min(int(output_limit), 1_000_000))
         self.approval_verifier = approval_verifier
+        self.locks = WorkspaceFileLockManager(self.root)
         self.directory = self.root / ".agent-toolgateway"
         self.patch_dir = self.directory / "patch-proposals"
         for directory in (self.directory, self.patch_dir):
@@ -199,6 +202,14 @@ class ToolGateway:
             raise ToolGatewayError("Owner approval grant could not be verified by the host")
         return grant
 
+    @contextmanager
+    def _target_lock(self, relative_path: str, *, owner_id: str):
+        try:
+            with self.locks.hold(relative_path, owner_id=owner_id):
+                yield
+        except WorkspaceLockConflict as exc:
+            raise ToolGatewayError(f"Patch target is locked by another task: {relative_path}") from exc
+
     def _run_tests(self, profile: str) -> dict[str, Any]:
         paths = self.TEST_PROFILES.get(profile)
         if not paths:
@@ -288,34 +299,35 @@ class ToolGateway:
                 raise ToolGatewayError("Only a pending patch proposal can be applied")
             file_record = artifact["files"][0]
             target = self._authorized(file_record["path"], authorized)
-            if target.is_symlink() or not target.is_file() or target.stat().st_size > 1_000_000:
-                raise ToolGatewayError("Patch target is missing, unsafe, or exceeds the apply limit")
-            original = target.read_text(encoding="utf-8")
-            before_sha = hashlib.sha256(original.encode("utf-8")).hexdigest()
-            if before_sha != file_record["before_sha256"]:
-                raise ToolGatewayError("Patch target changed after proposal; create a fresh patch")
-            updated = self._apply_unified_diff(original, wrapper["patch_text"], file_record["path"])
-            after_sha = hashlib.sha256(updated.encode("utf-8")).hexdigest()
-            if after_sha != file_record["after_sha256"]:
-                raise ToolGatewayError("Patch result hash differs from the reviewed proposal")
-            backup_dir = self.directory / "patch-backups"
-            backup = backup_dir / f"{patch_id}.json"
-            if backup.exists():
-                raise ToolGatewayError("Patch backup already exists; refusing a second apply")
-            self._atomic_write(backup, json.dumps({
-                "patch_id": patch_id, "target_path": file_record["path"],
-                "before_sha256": before_sha, "after_sha256": after_sha,
-                "original_b64": base64.b64encode(original.encode("utf-8")).decode("ascii"),
-                "approval_grant_id": grant["grant_id"], "created_at": base["completed_at"],
-            }, ensure_ascii=False, indent=2).encode("utf-8"))
-            self._atomic_write(target, updated.encode("utf-8"))
-            artifact["status"] = "applied"
-            artifact["review_status"] = "approved"
-            artifact["reviewed_by"] = grant["approved_by"]
-            artifact["reviewed_at"] = grant["approved_at"]
-            self._save_patch(patch_path, wrapper)
-            return {**base, "status": "applied", "data": {"patch_id": patch_id,
-                    "path": file_record["path"], "after_sha256": after_sha, "rollback_available": True}}
+            with self._target_lock(file_record["path"], owner_id=patch_id):
+                if target.is_symlink() or not target.is_file() or target.stat().st_size > 1_000_000:
+                    raise ToolGatewayError("Patch target is missing, unsafe, or exceeds the apply limit")
+                original = target.read_text(encoding="utf-8")
+                before_sha = hashlib.sha256(original.encode("utf-8")).hexdigest()
+                if before_sha != file_record["before_sha256"]:
+                    raise ToolGatewayError("Patch target changed after proposal; create a fresh patch")
+                updated = self._apply_unified_diff(original, wrapper["patch_text"], file_record["path"])
+                after_sha = hashlib.sha256(updated.encode("utf-8")).hexdigest()
+                if after_sha != file_record["after_sha256"]:
+                    raise ToolGatewayError("Patch result hash differs from the reviewed proposal")
+                backup_dir = self.directory / "patch-backups"
+                backup = backup_dir / f"{patch_id}.json"
+                if backup.exists():
+                    raise ToolGatewayError("Patch backup already exists; refusing a second apply")
+                self._atomic_write(backup, json.dumps({
+                    "patch_id": patch_id, "target_path": file_record["path"],
+                    "before_sha256": before_sha, "after_sha256": after_sha,
+                    "original_b64": base64.b64encode(original.encode("utf-8")).decode("ascii"),
+                    "approval_grant_id": grant["grant_id"], "created_at": base["completed_at"],
+                }, ensure_ascii=False, indent=2).encode("utf-8"))
+                self._atomic_write(target, updated.encode("utf-8"))
+                artifact["status"] = "applied"
+                artifact["review_status"] = "approved"
+                artifact["reviewed_by"] = grant["approved_by"]
+                artifact["reviewed_at"] = grant["approved_at"]
+                self._save_patch(patch_path, wrapper)
+                return {**base, "status": "applied", "data": {"patch_id": patch_id,
+                        "path": file_record["path"], "after_sha256": after_sha, "rollback_available": True}}
 
         if operation == "patch.rollback":
             grant = self._require_owner_grant(request)
@@ -331,22 +343,23 @@ class ToolGateway:
                 raise ToolGatewayError("Verified patch backup is missing")
             backup = json.loads(backup_path.read_text(encoding="utf-8"))
             target = self._authorized(backup["target_path"], authorized)
-            if target.is_symlink() or not target.is_file():
-                raise ToolGatewayError("Rollback target is missing or unsafe")
-            current_sha = hashlib.sha256(target.read_bytes()).hexdigest()
-            if current_sha != backup["after_sha256"]:
-                raise ToolGatewayError("Target changed after patch application; refusing unsafe rollback")
-            original_bytes = base64.b64decode(backup["original_b64"], validate=True)
-            if hashlib.sha256(original_bytes).hexdigest() != backup["before_sha256"]:
-                raise ToolGatewayError("Patch backup integrity check failed")
-            self._atomic_write(target, original_bytes)
-            artifact["status"] = "reverted"
-            artifact["review_status"] = "approved"
-            artifact["reviewed_by"] = grant["approved_by"]
-            artifact["reviewed_at"] = grant["approved_at"]
-            self._save_patch(patch_path, wrapper)
-            return {**base, "status": "reverted", "data": {"patch_id": patch_id,
-                    "path": backup["target_path"], "restored_sha256": backup["before_sha256"]}}
+            with self._target_lock(backup["target_path"], owner_id=patch_id):
+                if target.is_symlink() or not target.is_file():
+                    raise ToolGatewayError("Rollback target is missing or unsafe")
+                current_sha = hashlib.sha256(target.read_bytes()).hexdigest()
+                if current_sha != backup["after_sha256"]:
+                    raise ToolGatewayError("Target changed after patch application; refusing unsafe rollback")
+                original_bytes = base64.b64decode(backup["original_b64"], validate=True)
+                if hashlib.sha256(original_bytes).hexdigest() != backup["before_sha256"]:
+                    raise ToolGatewayError("Patch backup integrity check failed")
+                self._atomic_write(target, original_bytes)
+                artifact["status"] = "reverted"
+                artifact["review_status"] = "approved"
+                artifact["reviewed_by"] = grant["approved_by"]
+                artifact["reviewed_at"] = grant["approved_at"]
+                self._save_patch(patch_path, wrapper)
+                return {**base, "status": "reverted", "data": {"patch_id": patch_id,
+                        "path": backup["target_path"], "restored_sha256": backup["before_sha256"]}}
 
         if operation == "tests.run":
             profile = args.get("profile")
