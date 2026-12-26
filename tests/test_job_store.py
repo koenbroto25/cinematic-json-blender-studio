@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from web_api.job_store import JobStore
@@ -44,6 +45,14 @@ class JobStoreTests(unittest.TestCase):
         row = JobStore(self.root).get("job-1")
         self.assertEqual("FAILED", row["status"])
         self.assertEqual("test failure", row["error"])
+
+    def test_concurrent_claims_never_claim_same_job_twice(self):
+        self.enqueue("job-a")
+        self.enqueue("job-b")
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            claims = list(pool.map(lambda _index: self.store.claim_next(), range(2)))
+        self.assertEqual({"job-a", "job-b"}, {item["job_id"] for item in claims})
+        self.assertEqual(2, len({item["job_id"] for item in claims}))
 
     def test_queue_limit_is_enforced(self):
         self.enqueue()

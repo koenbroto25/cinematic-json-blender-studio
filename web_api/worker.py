@@ -18,10 +18,6 @@ def stop(_signum, _frame):
     stopping = True
 
 
-signal.signal(signal.SIGTERM, stop)
-signal.signal(signal.SIGINT, stop)
-
-
 def execute_job(job_store: JobStore, job_workspace: Path, job: dict) -> None:
     job_id = job["job_id"]
     orchestrator = ProductionOrchestrator(job_workspace)
@@ -39,6 +35,8 @@ def execute_job(job_store: JobStore, job_workspace: Path, job: dict) -> None:
 
 
 def main() -> None:
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
     recovered = store.recover_running()
     print(f"worker ready; recovered={recovered}", flush=True)
     while not stopping:
