@@ -7,6 +7,10 @@ on:
       - "cinematic_studio/**"
       - "tests/**"
       - "requirements-test.txt"
+      - "MASTER_ROADMAP.md"
+      - "TECHNICAL_ARCHITECTURE.md"
+      - "BUILD_AND_QA_SPEC.md"
+      - "docs/**"
       - "pyproject.toml"
       - ".github/workflows/g0-feasibility.yml"
   workflow_dispatch:
