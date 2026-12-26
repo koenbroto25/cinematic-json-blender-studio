@@ -67,16 +67,41 @@ class FFmpegPipeline:
 
     def __init__(self):
         self._checked = False
+        self._ffmpeg_executable: str | None = None
+        self._ffprobe_executable: str | None = None
+
+    def _binary(self, name: str) -> str:
+        """Resolve once so detection and later invocations use the same executable."""
+        cached = self._ffmpeg_executable if name == "ffmpeg" else self._ffprobe_executable
+        if cached:
+            return cached
+        resolved = shutil.which(name)
+        return resolved or name
 
     def detect(self) -> dict[str, Any]:
-        for binary in ("ffmpeg", "ffprobe"):
-            if not shutil.which(binary):
-                raise FFmpegError(f"Required executable not found: {binary}")
-        ver = run_bounded(
-            ["ffmpeg", "-version"], capture_output=True, text=True, timeout=30
-        ).stdout.splitlines()[0]
+        ffmpeg_path = shutil.which("ffmpeg")
+        ffprobe_path = shutil.which("ffprobe")
+        if not ffmpeg_path:
+            raise FFmpegError("Required executable not found: ffmpeg")
+        if not ffprobe_path:
+            raise FFmpegError("Required executable not found: ffprobe")
+        try:
+            result = run_bounded(
+                [ffmpeg_path, "-version"], capture_output=True, text=True, timeout=30
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise FFmpegError("FFmpeg version probe exceeded the 30-second limit") from exc
+        if result.returncode != 0 or not result.stdout.strip():
+            raise FFmpegError(f"FFmpeg executable failed its version probe: {ffmpeg_path}")
+        self._ffmpeg_executable = ffmpeg_path
+        self._ffprobe_executable = ffprobe_path
         self._checked = True
-        return {"ffmpeg": ver, "ffprobe_available": True}
+        return {
+            "ffmpeg": result.stdout.splitlines()[0],
+            "ffmpeg_path": ffmpeg_path,
+            "ffprobe_path": ffprobe_path,
+            "ffprobe_available": True,
+        }
 
     def encode_sequence(
         self, input_pattern: str, output_path: Path, spec: ExportSpec, start_frame: int = 0,
@@ -87,7 +112,7 @@ class FFmpegPipeline:
         output_path = Path(output_path)
         output_path.parent.mkdir(parents=True, exist_ok=True)
         cmd = [
-            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+            self._binary("ffmpeg"), "-hide_banner", "-loglevel", "error", "-y",
             "-framerate", f"{spec.fps_num}/{spec.fps_den}",
             "-start_number", str(start_frame), "-i", input_pattern,
             "-vf", f"scale={spec.width}:{spec.height}:force_original_aspect_ratio=decrease,pad={spec.width}:{spec.height}:(ow-iw)/2:(oh-ih)/2",
@@ -125,7 +150,7 @@ class FFmpegPipeline:
         output_path = Path(output_path)
         output_path.parent.mkdir(parents=True, exist_ok=True)
         command = [
-            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+            self._binary("ffmpeg"), "-hide_banner", "-loglevel", "error", "-y",
             "-framerate", f"{spec.fps_num}/{spec.fps_den}", "-start_number", str(start_frame), "-i", base_pattern,
             "-framerate", f"{spec.fps_num}/{spec.fps_den}", "-start_number", str(start_frame), "-i", blender_pattern,
             "-framerate", f"{spec.fps_num}/{spec.fps_den}", "-start_number", str(start_frame), "-i", overlay_pattern,
@@ -161,7 +186,7 @@ class FFmpegPipeline:
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
         cmd = [
-            "ffmpeg", "-hide_banner", "-loglevel", "error",
+            self._binary("ffmpeg"), "-hide_banner", "-loglevel", "error",
             "-loop", "1", "-framerate", f"{spec.fps_num}/{spec.fps_den}",
             "-i", str(background),
             "-framerate", f"{spec.fps_num}/{spec.fps_den}",
@@ -205,7 +230,7 @@ class FFmpegPipeline:
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
         cmd = [
-            "ffmpeg", "-hide_banner", "-loglevel", "error",
+            self._binary("ffmpeg"), "-hide_banner", "-loglevel", "error",
             "-i", str(video_path),
             "-i", str(audio_path),
             "-c:v", "copy",
@@ -249,7 +274,7 @@ class FFmpegPipeline:
             raise FFmpegError(f"Audio input file(s) not found: {missing}")
         output_path = Path(output_path)
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        command = ["ffmpeg", "-hide_banner", "-loglevel", "error"]
+        command = [self._binary("ffmpeg"), "-hide_banner", "-loglevel", "error"]
         for path in all_inputs:
             command += ["-i", str(path)]
         filters: list[str] = []
@@ -307,7 +332,7 @@ class FFmpegPipeline:
         if not (1.0 <= loudness_range <= 20.0):
             raise FFmpegError("Loudness range must be between 1 and 20 LU")
         command = [
-            "ffmpeg", "-hide_banner", "-nostats", "-i", str(source),
+            self._binary("ffmpeg"), "-hide_banner", "-nostats", "-i", str(source),
             "-af", f"loudnorm=I={target_lufs}:TP={true_peak_limit_dbtp}:LRA={loudness_range}:print_format=json",
             "-f", "null", "-"
         ]
@@ -344,7 +369,7 @@ class FFmpegPipeline:
         """Run ffprobe and return stream/format info."""
         probe_result = run_bounded(
             [
-                "ffprobe", "-v", "error",
+                self._binary("ffprobe"), "-v", "error",
                 "-show_format", "-show_streams",
                 "-of", "json", str(path),
             ],
