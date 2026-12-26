@@ -313,7 +313,7 @@ class AssetSceneComposer:
         frame_paths = [Path(item) for item in result.get("frames", [])]
         frame_numbers = set()
         for frame_path in frame_paths:
-            match = __import__("re").fullmatch(r"frame_(\\d+)\\.png", frame_path.name)
+            match = __import__("re").fullmatch(r"frame_(\d+)\.png", frame_path.name)
             if not match or not frame_path.is_file() or not frame_path.read_bytes().startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
                 raise AssetSceneError("Blender asset scene contains a missing or invalid PNG frame")
             frame_numbers.add(int(match.group(1)))
