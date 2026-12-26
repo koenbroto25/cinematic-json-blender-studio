@@ -54,6 +54,31 @@ class ProductAcceptance:
             raise AcceptanceError("Acceptance evidence ledger has an invalid structure")
         return value
 
+    @staticmethod
+    def _validate_gate_evidence(gate: str, path: Path) -> None:
+        if gate != "live_nemotron":
+            return
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise AcceptanceError("Live Nemotron evidence must be a JSON capability-probe report") from exc
+        if not isinstance(payload, dict):
+            raise AcceptanceError("Live Nemotron evidence must be one JSON object")
+        model = payload.get("model")
+        capabilities = payload.get("capabilities")
+        if (payload.get("status") != "ready" or payload.get("project_context_uploaded") is not False
+                or not isinstance(model, dict) or model.get("available") is not True
+                or not isinstance(model.get("model_id"), str) or not model["model_id"].strip()
+                or not isinstance(capabilities, dict) or capabilities.get("provider_id") != "nvidia_nim"
+                or capabilities.get("available") is not True
+                or capabilities.get("structured_output") is not True
+                or capabilities.get("tool_calling") is not True
+                or capabilities.get("model_id") != model.get("model_id")):
+            raise AcceptanceError("Live Nemotron evidence does not prove the required model and capabilities")
+        serialized_keys = json.dumps(payload, ensure_ascii=False).casefold()
+        if any(secret_key in serialized_keys for secret_key in ('"api_key"', '"authorization"', '"access_token"')):
+            raise AcceptanceError("Live Nemotron evidence must not contain credentials")
+
     def record_evidence(self, gate: str, evidence_path: Path, *, status: str,
                         reviewer: str | None = None, note: str = "") -> dict[str, Any]:
         if gate not in REQUIRED_GATES:
@@ -69,6 +94,7 @@ class ProductAcceptance:
             raise AcceptanceError("Evidence file must be stored inside the project") from exc
         if not path.is_file() or path.stat().st_size > 25 * 1024 * 1024:
             raise AcceptanceError("Evidence must be a regular file no larger than 25 MB")
+        self._validate_gate_evidence(gate, path)
         record = {"status": status, "evidence_ref": relative, "sha256": self._sha256(path),
                   "recorded_at": datetime.now(timezone.utc).isoformat(),
                   "reviewer": reviewer, "note": note[:2000]}
@@ -102,6 +128,11 @@ class ProductAcceptance:
                 valid_file = False
             if not valid_file:
                 verified[gate] = {"status": "invalid_evidence", "reason": "Evidence file missing or hash mismatch"}
+                continue
+            try:
+                self._validate_gate_evidence(gate, path)
+            except AcceptanceError as exc:
+                verified[gate] = {"status": "invalid_evidence", "reason": str(exc)}
                 continue
             required_status = "approved" if gate == "owner_final_acceptance" else "passed"
             if record.get("status") != required_status:
