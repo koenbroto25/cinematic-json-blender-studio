@@ -83,6 +83,40 @@ class AgentContractValidator:
             raise AgentContractError(f"{name} invalid: " + "; ".join(result["errors"]))
         return result
 
+
+    def validate_agent_proposal(self, payload: Any) -> dict[str, Any]:
+        """Validate untrusted Nemotron output before it can enter owner review."""
+        errors: list[str] = []
+        required = {"summary", "proposed_actions", "risks", "acceptance_checks", "unresolved_questions"}
+        if not isinstance(payload, dict):
+            return {"valid": False, "errors": ["proposal: expected one JSON object"]}
+        if set(payload) != required:
+            errors.append("proposal: required keys must be present with no additional keys")
+        if not isinstance(payload.get("summary"), str) or not payload["summary"].strip() or len(payload["summary"]) > 4000:
+            errors.append("summary: expected non-empty text up to 4000 characters")
+        for field in ("proposed_actions", "risks", "acceptance_checks", "unresolved_questions"):
+            value = payload.get(field)
+            if not isinstance(value, list) or len(value) > 30:
+                errors.append(f"{field}: expected an array with at most 30 entries")
+                continue
+            for index, item in enumerate(value):
+                if field == "proposed_actions":
+                    if not isinstance(item, (str, dict)):
+                        errors.append(f"{field}[{index}]: expected text or a proposal object")
+                    elif isinstance(item, str) and len(item) > 2000:
+                        errors.append(f"{field}[{index}]: text exceeds 2000 characters")
+                    elif isinstance(item, dict) and len(json.dumps(item, ensure_ascii=False)) > 8000:
+                        errors.append(f"{field}[{index}]: proposal object exceeds 8000 characters")
+                elif not isinstance(item, str) or len(item) > 2000:
+                    errors.append(f"{field}[{index}]: expected text up to 2000 characters")
+        try:
+            errors.extend(_forbidden_fields(payload))
+        except RecursionError:
+            errors.append("proposal: nested structure exceeds validation depth")
+        if len(json.dumps(payload, ensure_ascii=False)) > 100_000:
+            errors.append("proposal: serialized output exceeds 100 KB")
+        return {"valid": not errors, "errors": errors}
+
     def load_agent_registry(self) -> dict[str, Any]:
         try:
             registry = json.loads(self.registry_path.read_text(encoding="utf-8"))
