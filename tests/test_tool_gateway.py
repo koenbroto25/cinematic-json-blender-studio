@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -188,6 +189,16 @@ class ToolGatewayTests(unittest.TestCase):
             "cinematic_studio.ai.tool_gateway.build_sandbox_command",
             side_effect=SandboxUnavailable("Bubblewrap unavailable"),
         ), patch("cinematic_studio.ai.tool_gateway.run_bounded") as run:
+            result = self.gateway._run_tests("contracts")
+        self.assertEqual("blocked", result["status"])
+        self.assertEqual("required-unavailable", result["sandbox"])
+        run.assert_not_called()
+
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows-only required-sandbox integration")
+    def test_windows_tool_gateway_blocks_execution_before_process_launch(self):
+        self.sandbox_builder_patch.stop()
+        with patch("cinematic_studio.ai.tool_gateway.run_bounded") as run:
             result = self.gateway._run_tests("contracts")
         self.assertEqual("blocked", result["status"])
         self.assertEqual("required-unavailable", result["sandbox"])
