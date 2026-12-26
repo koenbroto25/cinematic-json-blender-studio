@@ -1051,3 +1051,8 @@ Latest validated implementation SHA: `502801c3316d9ee163eaed2d21bca1b3bb6604dc`.
 - A later CI-only correction removed duplicate Windows R3–R8 test invocations. Its validation is tracked by the active G0 run [#51896249931](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51896249931); do not mark that workflow correction PASS until all three jobs complete.
 
 These hosted checks do not replace live Nemotron inference, OS-level process sandbox review, target Windows workstation GPU/EEVEE verification, human visual/audio/animation review or explicit owner acceptance. Release/deployment remains prohibited until all mandatory gates pass.
+
+
+## Renderer subprocess regression gate — 2026-12-26
+
+All renderer process launches must pass through `run_bounded`, use `shell=False`, set an explicit positive timeout, and retain stdout/stderr needed for diagnostics. Tests cover POSIX process-group termination, Windows `taskkill /T` tree termination, successful completion, invalid timeout rejection, and the Blender/FFmpeg timeout call sites. The G0 production, Windows and SVG/FFmpeg jobs must all pass after any change to this helper. This gate verifies bounded process lifecycle behavior only; it is not evidence of an OS-level sandbox or network/filesystem isolation.
