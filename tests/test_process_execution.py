@@ -82,5 +82,21 @@ class BoundedProcessTests(unittest.TestCase):
         popen.assert_not_called()
 
 
+    def test_non_finite_timeouts_are_rejected_before_launch(self):
+        with patch("cinematic_studio.core.process.subprocess.Popen") as popen:
+            for timeout in (float("nan"), float("inf"), float("-inf")):
+                with self.subTest(timeout=timeout):
+                    with self.assertRaisesRegex(ValueError, "finite and positive"):
+                        run_bounded(["renderer"], timeout=timeout)
+        popen.assert_not_called()
+
+    def test_empty_or_invalid_command_is_rejected_before_launch(self):
+        with patch("cinematic_studio.core.process.subprocess.Popen") as popen:
+            for command in ([], ["renderer", ""], ["renderer", None]):
+                with self.subTest(command=command):
+                    with self.assertRaisesRegex(ValueError, "non-empty string"):
+                        run_bounded(command, timeout=1)
+        popen.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()
