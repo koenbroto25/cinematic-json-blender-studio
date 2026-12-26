@@ -236,7 +236,7 @@ def render_approved_production(
     if production.get("audio") is not None:
         if production.get("approval", {}).get("audio_approved") is not True:
             raise ProductionRenderError("Audio mux blocked: audio_approved must be true")
-        audio_result = pipeline.mux_audio(intermediate_video, Path(audio_path), output_video)
+        audio_result = pipeline.mux_audio(intermediate_video, Path(audio_path), output_video, **({"cancel_event": cancel_event} if cancel_event is not None else {}))
     else:
         intermediate_video.replace(output_video)
         compose_result["output"] = str(output_video)
