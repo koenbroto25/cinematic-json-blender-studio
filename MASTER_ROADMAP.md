@@ -1278,3 +1278,7 @@ Release remains **NOT ACCEPTED** until the latest Blender smoke workflows pass, 
 - The generated `.blend`, rendered frames, contact sheet and JSON report are retained in the run artifacts linked from `docs/reports/FINAL_ACCEPTANCE_REPORT.md`.
 
 The next workstation session is an acceptance run, not a coding prerequisite: confirm the installed Blender executable and GPU driver, run the local EEVEE smoke, inspect output visually and audibly, then run the live Nemotron probe with the owner's NVIDIA NIM configuration. Release remains blocked until these gates and owner sign-off are complete.
+
+### Asset preview continuation
+
+Installed and checksum-verified assets can now be opened in the local Blender GUI from Asset Studio. The launcher disables automatic script execution and supports OBJ, GLB/GLTF, FBX and native BLEND previews. This is an external Blender preview, not an embedded in-app viewport; an embedded viewport remains a future UX enhancement.
