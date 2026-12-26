@@ -12,7 +12,7 @@
 
 ## Current R1–R8 engineering checkpoint — 2026-12-26
 
-Current GitHub `main` HEAD: `466e55089e29d8d7764c06f0c96675a140cbac9f`. Latest full validation: [CI #51889310485](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51889310485), tested code SHA `a02f4e446bbec814bb01dee87099dc7052cecafe`, **PASS 3/3**: 216 Linux tests, 216 Windows tests, and a 24-frame SVG/FFmpeg smoke test. Commits after the tested code SHA are documentation-only.
+**Checkpoint snapshot HEAD:** `466e55089e29d8d7764c06f0c96675a140cbac9f` (subsequent commits update documentation only). Latest full validation: [CI #51889310485](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51889310485), tested code SHA `a02f4e446bbec814bb01dee87099dc7052cecafe`, **PASS 3/3**: 216 Linux tests, 216 Windows tests, and a 24-frame SVG/FFmpeg smoke test. Commits after the tested code SHA are documentation-only.
 
 R1–R8 now have initial runtime implementations and regression coverage: Nemotron provider/probes and versioned proposal validation; bounded DAG orchestration with stale propagation; scoped ToolGateway with one-use owner grants, patch apply/rollback and file locks; local-only safe asset catalog with transactional install; Blender asset-scene compiler and script/path hardening; technical render QA; desktop Agent Control Center; and a hash-bound acceptance ledger with semantic NIM evidence validation.
 
