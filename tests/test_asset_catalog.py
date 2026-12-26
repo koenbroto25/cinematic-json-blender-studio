@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 import tempfile
 import unittest
 import zipfile
@@ -78,6 +79,23 @@ class AssetCatalogTests(unittest.TestCase):
                 self.assertTrue((project / result["relative_path"] / item["filename"]).is_file())
         self.assertEqual({"starter-tree", "starter-crate", "starter-rock", "starter-house"},
                          set(installed_ids))
+
+    def test_installed_asset_preview_rejects_symlinked_parent(self):
+        self.catalog.stage_install("tree-01", "1.0.0", self.source,
+                                   owner_approved=True, approval_id="preview-stage")
+        self.catalog.install_staged("tree-01", "1.0.0",
+                                    owner_approved=True, approval_id="preview-install")
+        installed_parent = self.root / "project" / "assets" / "library" / "tree-01"
+        shutil.rmtree(installed_parent)
+        outside = self.root / "outside-preview"
+        (outside / "1.0.0").mkdir(parents=True)
+        (outside / "1.0.0" / "tree.glb").write_bytes(b"outside")
+        try:
+            installed_parent.symlink_to(outside, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Directory symlinks are not available on this runner")
+        with self.assertRaises(AssetCatalogError):
+            self.catalog.preview("tree-01", "1.0.0")
 
     def test_catalog_storage_symlink_outside_project_is_rejected(self):
         project = self.root / "symlink-project"
