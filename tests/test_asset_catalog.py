@@ -49,6 +49,19 @@ class AssetCatalogTests(unittest.TestCase):
         self.assertTrue((self.root / "project" / installed["relative_path"] / "tree.glb").is_file())
 
 
+
+    def test_catalog_storage_symlink_outside_project_is_rejected(self):
+        project = self.root / "symlink-project"
+        project.mkdir()
+        outside = self.root / "outside-assets"
+        outside.mkdir()
+        try:
+            (project / "assets").symlink_to(outside, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Directory symlinks are not available on this runner")
+        with self.assertRaises(AssetCatalogError):
+            AssetCatalog(project, "project-symlink")
+
     def test_catalog_rejects_unapproved_asset_categories(self):
         bad = dict(self.metadata)
         bad["asset_id"] = "unapproved-category"
