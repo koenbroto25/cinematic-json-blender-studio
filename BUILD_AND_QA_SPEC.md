@@ -1068,3 +1068,8 @@ G0 #479: PASS 3/3 on `d74c03c98e2c6c2b4fed807f8d7c3debf466dcd5`; Linux productio
 G0 #482 passed 3/3 on commit 114df73f3c21fb04b27585b670ec6ad8a6b0f98d. Linux and Windows both passed the bounded process supervisor suite, including fallback coverage when POSIX killpg or Windows taskkill fails. The helper then attempts direct-child termination. This remains best-effort cleanup, not a security sandbox or a guarantee against detached/escaped descendants.
 
 The next implementation commit normalizes Inkscape timeout exceptions: 30 seconds for capability detection and 120 seconds per rendered frame. Tests now cover both timeout paths. G0 #483 and Blender Native #57 are the required CI gates for that code change; their results must be checked before marking this follow-up PASS. OS-level filesystem/network isolation and CPU/memory quotas remain NOT IMPLEMENTED.
+
+
+### Inkscape timeout CI result — 2026-12-26
+
+G0 #483 is PASS 3/3 on implementation commit 1df407dc5327f035ff66add04dce024ab248a832. Linux and Windows contract suites and SVG/FFmpeg smoke all passed, including the new timeout normalization tests for Inkscape detection and frame rendering. Blender Native #57 is still running separately; this G0 result does not claim Blender validation.
