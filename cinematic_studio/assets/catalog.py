@@ -267,18 +267,40 @@ class AssetCatalog:
         validation = self.contracts.validate("project_asset_manifest", manifest)
         if not validation["valid"]:
             raise AssetCatalogError("Project asset manifest validation failed: " + "; ".join(validation["errors"]))
-        os.replace(source, target)
+        previous_manifest = self.manifest_path.read_bytes() if self.manifest_path.is_file() else None
         self.manifest_path.parent.mkdir(parents=True, exist_ok=True)
-        fd, temporary = tempfile.mkstemp(prefix=".asset-manifest-", suffix=".tmp", dir=self.manifest_path.parent)
+        temporary = None
+        moved = False
         try:
+            os.replace(source, target)
+            moved = True
+            fd, temporary = tempfile.mkstemp(prefix=".asset-manifest-", suffix=".tmp", dir=self.manifest_path.parent)
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
                 json.dump(manifest, handle, ensure_ascii=False, indent=2)
                 handle.flush()
                 os.fsync(handle.fileno())
             os.replace(temporary, self.manifest_path)
-        finally:
-            if os.path.exists(temporary):
+            temporary = None
+            self._update_status(asset_id, version, "installed")
+        except Exception:
+            if temporary and os.path.exists(temporary):
                 os.unlink(temporary)
-        self._update_status(asset_id, version, "installed")
+            if previous_manifest is None:
+                self.manifest_path.unlink(missing_ok=True)
+            else:
+                fd, restore = tempfile.mkstemp(prefix=".asset-manifest-restore-", suffix=".tmp",
+                                               dir=self.manifest_path.parent)
+                try:
+                    with os.fdopen(fd, "wb") as handle:
+                        handle.write(previous_manifest)
+                        handle.flush()
+                        os.fsync(handle.fileno())
+                    os.replace(restore, self.manifest_path)
+                finally:
+                    if os.path.exists(restore):
+                        os.unlink(restore)
+            if moved and target.exists() and not source.exists():
+                os.replace(target, source)
+            raise
         return {"asset_id": asset_id, "version": version, "status": "installed",
                 "relative_path": entry["relative_path"], "approval_id": approval_id}
