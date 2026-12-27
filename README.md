@@ -46,6 +46,10 @@ The repository retains local CLI and desktop utilities for engineering, diagnost
 
 External tools are expected to be installed by the operator and are not bundled. The currently documented FFmpeg build includes GPL-enabled components and is not approved for bundling. Review `docs/evidence/dependency-license-audit.md` before distribution.
 
+## Windows Local Production Mode
+
+For the immediate laptop trial, use the native Windows API + worker launcher and shared local workspace. Follow [Local Windows Production Mode](docs/guides/local-windows-production-mode.md). The launcher binds the browser API to localhost and uses the installed Blender/Inkscape/FFmpeg executables. This path is newly added and still requires execution on the owner's laptop; it is not yet claimed as workstation-verified.
+
 ## Setup
 
 ```powershell
