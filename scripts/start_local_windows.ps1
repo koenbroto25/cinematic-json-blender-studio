@@ -79,8 +79,15 @@ try {
     if (-not $ready) { throw "API did not become healthy within 30 seconds. Inspect $ApiErr" }
     $Worker = Start-Process -FilePath $Python -ArgumentList @("-m","web_api.worker") -WorkingDirectory $RepoRoot -RedirectStandardOutput $WorkerLog -RedirectStandardError $WorkerErr -PassThru
     $Worker.Id | Set-Content -Encoding ascii $WorkerPid
-    Start-Sleep -Seconds 2
-    if ($Worker.HasExited) { throw "Worker exited during startup. Inspect $WorkerErr" }
+    $workerReady = $false
+    for ($i = 0; $i -lt 15; $i++) {
+        Start-Sleep -Seconds 1
+        if ($Worker.HasExited) { throw "Worker exited during startup. Inspect $WorkerErr" }
+        if (Test-Path $WorkerLog) {
+            if (Select-String -Path $WorkerLog -Pattern "worker ready" -Quiet) { $workerReady = $true; break }
+        }
+    }
+    if (-not $workerReady) { throw "Worker did not report readiness within 15 seconds. Inspect $WorkerErr and $WorkerLog" }
 } catch {
     if ($Api -and -not $Api.HasExited) { Stop-Process -Id $Api.Id -Force }
     Remove-Item $ApiPid -ErrorAction SilentlyContinue
