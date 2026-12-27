@@ -91,6 +91,37 @@ No paid cloud provisioning, deployment or production data changes were performed
 
 ---
 
+## Marathon 1 — Cloud Contract Sprint — 2026-12-27
+
+**Status: CONTRACT BASELINE IMPLEMENTED.** This sprint freezes the provider-neutral interfaces for W1 control plane, W2 durable queue/worker and W3 object storage. It does not implement cloud adapters or provision infrastructure.
+
+### Contract v1 deliverables
+
+- Python contracts: `cinematic_studio/cloud/contracts.py`.
+- JSON Schema: `schemas/cloud-job-envelope.schema.json` (Draft 2020-12).
+- Regression tests: `tests/test_cloud_contracts.py`.
+- JobEnvelope v1 with canonical UUID, owner/project references, idempotency key, immutable Production JSON reference/hash, RenderPlan hash, pinned assets, worker profile and bounded retry policy.
+- ObjectRef and AssetPin with SHA-256, byte size, content type, licence state and path/credential-safe object URI validation.
+- ObjectStorage and DurableJobQueue ports; no vendor SDK or adapter is selected.
+- Worker capability contract, explicit CPU/GPU profiles, headless requirement and accelerator declaration for GPU workers.
+- Job state machine with lease/retry/cancel/dead-letter transitions and terminal-state enforcement.
+- Unknown fields and unsupported contract versions fail closed.
+
+### Sprint validation
+
+- Local isolated Python 3.13.5 run: 25/25 cloud-contract tests PASS.
+- JSON Schema Draft 2020-12 schema validation and canonical envelope validation PASS.
+- Linux and Windows G0 workflow now execute the cloud-contract test suite; final workflow status must be checked on the implementation commit.
+- Existing FastAPI/SQLite/worker runtime remains unchanged and is not claimed to satisfy the distributed interfaces.
+
+### Remaining owner gates
+
+C0 remains PARTIAL until cloud provider/region, spend ceiling, staging authorization, identity approach and retention/backup expectations are approved. Provider adapters and actual cloud staging belong to C1/C2 and must not be provisioned implicitly.
+
+See [Cloud Contracts v1](docs/cloud/CLOUD_CONTRACTS_V1.md) for the normative payload, transition rules, port semantics and security boundaries.
+
+---
+
 ## 5. Roadmap phases and exit gates
 
 ### C0 — Cloud baseline, architecture and inventory
@@ -189,7 +220,7 @@ Parallelize discovery and independent implementation, but serialize shared-contr
 ## 7. Marathon execution sequence
 
 1. **Baseline freeze:** record main SHA, workflow status, current modules, existing cloud capabilities, tests and exact open blockers. No rebuild of already working components.
-2. **Contract sprint:** finalize cloud architecture, job envelope/state machine, object-storage interface, worker image contract, Production JSON/RenderPlan boundary and security model.
+2. **Contract sprint:** freeze and test Cloud Contract v1 (JobEnvelope, state machine, object/asset references, queue/storage ports, worker profile and security boundaries); provider adapters follow only after owner decisions.
 3. **Parallel build sprint:** execute W1–W8 in isolated scopes with focused tests and continuous QA; prioritize the thinnest real online vertical slice.
 4. **First online vertical slice:** browser login → create project → upload approved fixture → enqueue job → cloud worker Blender render → FFmpeg MP4 → object storage → browser playback/download.
 5. **Feature convergence:** integrate Asset Studio, multi-shot scene composition, audio/subtitles, agents, progress/logs and failure recovery.
