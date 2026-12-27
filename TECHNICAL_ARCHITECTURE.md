@@ -41,6 +41,19 @@ No managed database, object-storage adapter, distributed queue adapter, cloud in
 
 The repository audit is complete and recorded in [Marathon 0 Baseline Audit](docs/reports/MARATHON_0_BASELINE_AUDIT.md). C0 remains PARTIAL until the owner approves provider/region, spend ceiling, staging authorization, identity approach and retention/backup expectations. Do not provision cloud resources or deploy production before those decisions.
 
+## Marathon 1 — Frozen cloud contracts
+
+Cloud Contract v1 is the normative boundary between the current local pilot and future cloud adapters. The implementation is provider-neutral and lives in `cinematic_studio/cloud/contracts.py`; the canonical schema is `schemas/cloud-job-envelope.schema.json`; the contract decision record is `docs/cloud/CLOUD_CONTRACTS_V1.md`.
+
+- JobEnvelope binds an authenticated owner/project to an immutable Production JSON object, canonical RenderPlan hash, pinned asset versions, worker profile and bounded retry policy.
+- ObjectRef uses logical `object://bucket/key` identifiers with SHA-256, byte size and media type; local paths, credentials, signed URLs, query strings, traversal and unsafe keys are not valid persisted references.
+- AssetPin requires exact version/hash/licence provenance; only APPROVED assets may pass dispatch validation.
+- ObjectStorage and DurableJobQueue are explicit ports. Provider-specific SDKs and adapters remain separate implementation choices.
+- Queue state transitions are explicit; lease fencing, idempotency uniqueness, durable cancellation and retry/dead-letter semantics are adapter obligations.
+- CPU profiles are the first cloud target. GPU is a distinct profile and requires an advertised accelerator capability; CPU CI does not prove GPU availability.
+
+This contract is not an implementation claim for the current SQLite JobStore. It does not make the single-node pilot distributed, and it does not select a provider, region, identity product or paid service.
+
 ---
 
 # TECHNICAL_ARCHITECTURE.md
