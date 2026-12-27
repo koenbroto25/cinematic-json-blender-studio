@@ -1,23 +1,31 @@
 # Cinematic JSON Blender Studio
 
-Local-first cinematic video production studio built around declarative Production JSON, Blender for 3D, deterministic SVG/Inkscape for 2D, a shared frame timeline, and FFmpeg for composition/export.
+**Cloud-hosted, browser-only cinematic production studio.** Users create projects, map approved assets, orchestrate production and request renders from a browser. Python automation, native Blender rendering, SVG/Inkscape processing, FFmpeg composition, AI-agent orchestration and durable project/output storage are intended to run in cloud services.
 
-## Product boundary
+## Product direction
 
-This repository is a local-first visual-production and rendering studio. It consumes prepared concepts, scripts, facts, storyboards, source media and references; it is not a curriculum authoring or academic-content authority. No cloud account, database, login or cloud GPU is required for local production.
+- **Cloud-First / Browser-Only UX / Server-Side Rendering.** The user's laptop is a browser client, not a render node or required acceptance environment.
+- The canonical input remains declarative Production JSON with schema/semantic validation, approvals and provenance.
+- Blender Native + Python automation is the 3D path; SVG/Inkscape is the deterministic 2D path; FFmpeg is the composition/export path.
+- Nemotron/NVIDIA NIM is the primary hosted AI integration target, with bounded specialist agents and human approval gates. Live inference remains an explicit acceptance gate.
+- No model-generated code or arbitrary shell commands are executed.
 
-Nemotron/NVIDIA NIM is the primary hosted AI integration target, with a governed multi-agent runtime and manual Kilo Code fallback. Hosted inference is opt-in and scoped; credentials remain in the operating-system environment or protected credential store. Model output is an untrusted proposal and is never executed as arbitrary code.
+## Current engineering baseline — 2026-12-27
 
-## Current status
+- Baseline commit: `5498f509358ddf7b5ec9ce7973fb2346f717e0ab`.
+- [G0 #651](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/52029242846): **PASS 4/4 jobs**.
+- [Blender Native #111](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/52029242731): **PASS 2/2 jobs**.
+- Existing reusable foundations include Production JSON/schema/compiler, Blender adapter/scene composer, SVG and FFmpeg pipeline, Nemotron provider/agent contracts, and a protected single-node FastAPI/SQLite browser pilot.
+- **Cloud production is not ready:** managed database/object storage/distributed queue, per-user identity/ownership, isolated scalable workers, reproducible pinned runtime, cloud infrastructure, GPU scheduling, operational telemetry/cost controls and online end-to-end staging acceptance remain open.
+- See [Marathon 0 Baseline Audit](docs/reports/MARATHON_0_BASELINE_AUDIT.md), [Master Roadmap](MASTER_ROADMAP.md), [Technical Architecture](TECHNICAL_ARCHITECTURE.md), and [Build & QA Spec](BUILD_AND_QA_SPEC.md).
 
-**R1–R8 engineering foundations are implemented; owner acceptance remains open.** Latest validated implementation SHA: `502801c3316d9ee163eaed2d21bca1b3bb6604dc`.
+The CI results above are not a deployed cloud service or release approval. No cloud infrastructure was provisioned and no production deployment is authorized by this checkpoint.
 
-- [G0 CI #439](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51895627620): PASS 3/3 (Linux production-contract, Windows contract, SVG/FFmpeg smoke).
-- [Blender Native #48](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51895627574): PASS (Linux real Blender asset/rig/EEVEE/save/reopen QA; Windows Blender rig/native save/reopen).
-- Four original CC0 starter meshes, rigged-character generation, bounded agent restart recovery, native `.blend` provenance and A/V timing checks are implemented.
+## Legacy local development and diagnostics
 
-Remaining acceptance gates: live NVIDIA NIM inference, OS-level process sandbox validation, target Windows workstation GPU/EEVEE verification, human visual/audio/animation review, and owner sign-off. Hosted CI does not validate the physical workstation or creative quality. No deployment or release is authorized. See [Release Readiness Report](docs/reports/RELEASE_READINESS_REPORT.md) and [Final Acceptance Report](docs/reports/FINAL_ACCEPTANCE_REPORT.md).
-## Requirements
+The repository retains local CLI and desktop utilities for engineering, diagnostics and compatibility work. These are not the target user runtime and local rendering is not a mandatory product acceptance criterion. Cloud staging must prove the actual browser-to-cloud rendering lifecycle.
+
+## Local development requirements (not end-user requirements)
 
 - Python 3.13+
 - Blender 5.2.5 LTS for 3D rendering
@@ -176,9 +184,9 @@ Specialized commands remain available: render-production-svg for SVG-only and re
 See [Installation Guide](docs/guides/installation.md), [NOTICE](NOTICE.md), and [Master Roadmap](MASTER_ROADMAP.md). Blender, Inkscape and FFmpeg are operator-installed tools; no third-party binaries are bundled.
 
 
-## Browser production pilot
+## Single-node browser pilot (development/staging precursor)
 
-A protected single-node browser pilot is available through Docker Compose. It reuses the canonical Production JSON validator and durable render orchestrator; see [Browser Production Pilot](docs/guides/browser-production-pilot.md). It is not yet a multi-user hosted production service: use one replica, persistent storage, HTTPS and a server-side bearer secret. Distributed queueing, account identity, object storage and live Nemotron agent controls remain future production gates.
+A protected single-node browser pilot is available through Docker Compose. It reuses the canonical Production JSON validator and durable render orchestrator; see [Browser Production Pilot](docs/guides/browser-production-pilot.md). It is a development/staging precursor only, not the target cloud production service. It uses one API node, one render worker, SQLite and a shared persistent filesystem volume. Distributed queueing, account identity, object storage and live Nemotron agent controls remain production blockers.
 
 ```bash
 export CINEMATIC_API_TOKEN="replace-with-a-random-secret-at-least-32-characters"
@@ -187,7 +195,7 @@ docker compose up --build
 
 Open `http://localhost:8080` after the container is healthy.
 
-## Desktop workspace
+## Legacy local desktop utility (not the product runtime)
 
 A project-oriented local Tkinter desktop workspace is available after editable installation with `cinematic-studio-gui`. It supports project create/open, source import with SHA-256 provenance, Production JSON editing and validation, and launching the durable production orchestrator. The render workspace records job state, attempt directories and output provenance; a failed or interrupted job can be retried with the same job UUID in a fresh isolated attempt. Process cancellation is available. Human approvals remain explicit and read-only in the UI.
 

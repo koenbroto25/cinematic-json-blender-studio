@@ -1,3 +1,48 @@
+# AUTHORITATIVE CLOUD-FIRST ARCHITECTURE DECISION — 2026-12-27
+
+**Status: CONTROLLING.** This section supersedes all local-first, workstation-first, local-storage-default and laptop-render acceptance statements in the historical architecture sections below.
+
+## Product and runtime boundary
+
+Cinematic JSON Blender Studio is a private cloud-hosted production application with a browser-only user experience. The browser is a client only. Project APIs, identity and authorization, agent orchestration, Python automation, Blender scene construction/rendering, SVG/Inkscape processing, FFmpeg composition, job execution, asset resolution and durable storage run in cloud services.
+
+No user's laptop filesystem, installed Blender, local Python, local FFmpeg, local GPU or desktop GUI may be required to create a production render or satisfy product acceptance.
+
+## Target control plane / render data plane
+
+- **Browser:** project workspace, source upload, Asset Studio, storyboard/shot review, approvals, agent monitor, render queue/progress/logs, preview and delivery.
+- **Control plane:** stateless API, identity/session, project and approval services, Production JSON validation, job submission, audit records and policy enforcement.
+- **Durable state:** managed database for projects, ownership, job metadata, agent runs and state transitions; durable queue/lease semantics for dispatch and recovery.
+- **Object storage:** immutable source snapshots, licensed assets, thumbnails, .blend files, frames, previews, MP4, logs and evidence bundles. Workers use short-lived scoped access.
+- **AI plane:** NemotronProvider and specialist DAG agents with secret-manager credentials, model capability checks, usage ceilings, traceable tool calls and human approval boundaries.
+- **Render data plane:** version-pinned non-root worker containers/VMs with Python, Blender, FFmpeg/ffprobe and required fonts/codecs; isolated per-job workspaces, resource/time limits, controlled egress and output verification.
+- **Operations:** structured logs, metrics, traces, alerts, queue/render/resource/cost dashboards, backup/restore, retention and incident runbooks.
+
+## Audited implementation baseline
+
+The current repository contains a protected single-node browser pilot: FastAPI API, shared Basic Auth credentials, SQLite WAL queue, one render-worker service, shared persistent Docker volume and local filesystem paths. The root Dockerfile installs Blender/Inkscape/FFmpeg from OS packages without explicit tool-version pins. This is a useful vertical-slice foundation, not a multi-user or horizontally scalable cloud service.
+
+Reusable foundations: Production JSON/schema/compiler, RenderPlan, Blender adapter/scene composer, SVG/FFmpeg pipeline, Nemotron provider contracts, agent DAG and ToolGateway. Adaptation/replacement is required for identity/ownership, job queue, workspace persistence, asset storage, worker isolation/scaling, observability and deployment.
+
+No managed database, object-storage adapter, distributed queue adapter, cloud infrastructure definition, GPU scheduler or complete observability/cost-control integration was identified in the 2026-12-27 repository audit. No cloud provider, region or budget is presumed.
+
+## Architecture invariants
+
+1. API instances are stateless; durable state is external.
+2. Large media/assets live in object storage, not API/worker shared volumes.
+3. Every job uses immutable inputs, pinned asset/runtime versions, isolated scratch space and a unique output namespace.
+4. Job execution is idempotent and governed by leases, heartbeats, retries, cancellation, timeout, recovery and dead-letter policy.
+5. Worker credentials are short-lived and scoped; no model output becomes arbitrary code or shell execution.
+6. CPU rendering is the first supported cloud profile; GPU rendering is optional and only accepted on an actual compatible GPU worker.
+7. Staging is isolated from production. Paid provisioning, external credentials and deployment require explicit owner authorization and a cost ceiling.
+8. Online staging end-to-end rendering is mandatory acceptance. Physical laptop rendering is not.
+
+## Marathon 0 architecture conclusion
+
+The repository audit is complete and recorded in [Marathon 0 Baseline Audit](docs/reports/MARATHON_0_BASELINE_AUDIT.md). C0 remains PARTIAL until the owner approves provider/region, spend ceiling, staging authorization, identity approach and retention/backup expectations. Do not provision cloud resources or deploy production before those decisions.
+
+---
+
 # TECHNICAL_ARCHITECTURE.md
 # Cinematic JSON Blender Studio — Technical Architecture
 Updated: 2026-12-26

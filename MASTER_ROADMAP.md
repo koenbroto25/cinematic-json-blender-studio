@@ -66,6 +66,31 @@ Hosting products must be selected by workload capability, not brand familiarity.
 - **Portability:** infrastructure and worker images are reproducible and provider-adaptable; avoid coupling core production contracts to one hosting vendor.
 - **Data protection:** encryption in transit/at rest, backups, retention policy, access control, deletion semantics and recovery drills are release requirements.
 
+## Current Cloud-First Baseline Audit — 2026-12-27
+
+**Marathon 0 status: COMPLETE (repository baseline audit). C0 phase status: PARTIAL / owner decisions open.**
+
+Baseline SHA: `5498f509358ddf7b5ec9ce7973fb2346f717e0ab`; branch inventory: `main` only. CI on that SHA: G0 #651 PASS 4/4 and Blender Native #111 PASS 2/2 (6/6 jobs total). The runs verify repository contracts, container build and hosted Blender smoke; they do not establish a deployed cloud staging environment.
+
+### Audited implementation state
+
+- **Reusable:** Production JSON/schema/compiler, RenderPlan, Blender adapter/scene composer, SVG/FFmpeg pipeline, Nemotron provider/agent contracts and ToolGateway.
+- **Adapt:** FastAPI browser API, static browser pilot, worker lifecycle, Asset Catalog, agent execution and container runtime.
+- **Replace for cloud scale:** shared Basic Auth, SQLite single-node queue, shared local filesystem volume and local asset/output paths.
+- **Missing from the audited tree:** managed database adapter, object-storage adapter, distributed queue integration, cloud IaC/deployment, scalable isolated worker pool, GPU scheduling, centralized observability and cost controls.
+
+The existing browser pilot is a single-node precursor: one API node, one render worker, SQLite WAL and a shared persistent workspace volume. It is not a multi-user cloud production service. Detailed evidence and P0/P1 blockers are in [Marathon 0 Baseline Audit](docs/reports/MARATHON_0_BASELINE_AUDIT.md).
+
+### Current blocker state
+
+P0 blockers: provider/region/cost approval; cloud database/object storage; distributed queue; identity and ownership enforcement; isolated version-pinned worker runtime; staging deployment path; browser-to-object-store lifecycle.
+
+P1 blockers: cloud Asset Studio, live Nemotron, complete browser UX, observability/cost controls, cloud recovery/security acceptance, CPU/GPU capacity profiles.
+
+No paid cloud provisioning, deployment or production data changes were performed. Product remains **NOT CLOUD-ACCEPTED / NOT RELEASE-READY**.
+
+---
+
 ## 5. Roadmap phases and exit gates
 
 ### C0 — Cloud baseline, architecture and inventory

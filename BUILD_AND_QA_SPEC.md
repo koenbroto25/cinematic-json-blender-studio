@@ -1,3 +1,47 @@
+# AUTHORITATIVE CLOUD-FIRST BUILD & QA POLICY — 2026-12-27
+
+**Status: CONTROLLING.** This section supersedes historical local-first, desktop-only, local-render and target-laptop acceptance instructions below.
+
+## Product acceptance target
+
+The accepted product must run through a browser while all consequential execution occurs in cloud services. No local Blender, Python, Inkscape, FFmpeg, local filesystem or local GPU is required for normal use or acceptance.
+
+## Evidence classes
+
+- **CI:** unit, contract, schema, security regression, container build and deterministic hosted smoke. CI is necessary but is not cloud production acceptance.
+- **Cloud staging:** authenticated browser flow, project persistence, object-store upload/download, durable job queue, actual cloud Blender render, native .blend save/reopen on a cloud worker, FFmpeg MP4 generation, ffprobe validation, browser playback/download, and failure recovery.
+- **Live provider:** exact Nemotron/NVIDIA NIM endpoint/model capability probe and approved bounded task using protected credentials. Mock provider tests never count as live inference.
+- **Human review:** visual/animation/audio/creative acceptance of actual staging artifacts and explicit owner approval.
+
+## Mandatory cloud acceptance gates
+
+1. Browser authentication and per-user/project/job/artifact authorization.
+2. Project/source/asset persistence through managed database and object storage.
+3. Durable queue with idempotency, leases, heartbeats, progress, timeout, cancellation, retry, recovery and dead-letter handling.
+4. Version-pinned, isolated cloud worker executing native Python + Blender and producing real frames and a reopenable .blend.
+5. Cloud FFmpeg/ffprobe producing and validating the final MP4 and any approved audio/subtitle streams.
+6. Immutable output upload, checksum verification and browser playback/download.
+7. Real asset resolution by stable ID/version/checksum, with licence and quarantine controls.
+8. Live Nemotron evidence when authorized; bounded tools, human approval, budgets and traceability.
+9. Worker termination/restart, duplicate submission, queue saturation, storage/database outage, backup/restore and load/cost tests.
+10. Independent security review, operational observability, runbooks and owner release approval.
+
+A passing Docker build, mocked provider, local render, CI Blender smoke, generated manifest or existing MP4 is not a substitute for the cloud staging evidence above.
+
+## Cloud safety and deployment boundaries
+
+- Use isolated non-production staging with a documented cost ceiling and automatic spend/job limits.
+- Do not place Blender rendering in a short-lived serverless request function; use persistent/container-capable workers.
+- Keep secrets in a cloud secret manager or workload identity; never commit or log credentials.
+- No production deployment, production database change, public publishing, domain cutover or paid cloud provisioning without explicit owner approval.
+- No laptop acceptance requirement. Local developer checks may supplement CI but cannot satisfy online acceptance.
+
+## Current baseline
+
+The 2026-12-27 Marathon 0 audit records a single-node FastAPI + SQLite + shared-volume pilot, not a hosted multi-user service. Current CI passed 6/6 jobs on baseline SHA `5498f509358ddf7b5ec9ce7973fb2346f717e0ab`; this does not prove cloud staging exists. See [Marathon 0 Baseline Audit](docs/reports/MARATHON_0_BASELINE_AUDIT.md).
+
+---
+
 # BUILD_AND_QA_SPEC.md
 # Cinematic JSON Blender Studio — Build and QA Specification
 Updated: 2026-12-26
