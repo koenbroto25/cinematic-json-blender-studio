@@ -1,3 +1,14 @@
+# CONTROLLING QA ADDENDUM — LAPTOP VISUAL ACCEPTANCE BEFORE VM
+Updated: 2026-12-27
+
+The next acceptance target is the owner's Windows laptop, not cloud staging. QA must prove the complete local workflow and a representative full-duration production render using the installed Blender/Python/FFmpeg toolchain and curated, licence-attributed assets. A green CI run, mocked provider test, short frame smoke test, successful process exit or syntactically valid MP4 does not satisfy visual acceptance.
+
+Required evidence: exact commit and tool versions; preflight output; API/worker startup; browser submission and job lifecycle; reopenable .blend; render manifest and checksums; ffprobe metadata; final MP4; logs; and owner review of composition, asset quality, lighting, animation, camera, transitions, typography and audio. Defects must be recorded and corrected before the owner is asked to approve migration to VM/cloud. No VM provisioning, deployment or paid resource is authorized by this QA addendum.
+
+See [Local Production Trial Audit](docs/reports/LOCAL_PRODUCTION_TRIAL_AUDIT.md).
+
+---
+
 # AUTHORITATIVE CLOUD-FIRST BUILD & QA POLICY — 2026-12-27
 
 **Status: CONTROLLING.** This section supersedes historical local-first, desktop-only, local-render and target-laptop acceptance instructions below.
