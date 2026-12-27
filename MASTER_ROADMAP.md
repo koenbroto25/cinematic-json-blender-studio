@@ -1,3 +1,14 @@
+# CONTROLLING NEAR-TERM EXECUTION ADDENDUM — WINDOWS LAPTOP VISUAL TRIAL
+Updated: 2026-12-27
+
+The owner's latest decision changes the immediate execution order: **move the production trial to the Windows laptop; do not adopt or provision a VM until the owner has reviewed and accepted the rendered visual quality.** This addendum governs near-term work and overrides any roadmap language that makes cloud staging, VM deployment, or browser-only cloud rendering the next required milestone. It does not permanently cancel the longer-term cloud architecture.
+
+Near-term priority is: (1) reconcile local runtime documentation, (2) close Windows Local Production Mode blockers, (3) audit/curate production assets, (4) verify local API + worker + shared workspace, (5) complete a representative full render, and (6) iterate against human visual/audio review. Cloud adapters, VM selection, provisioning and deployment are deferred until explicit owner acceptance and approval.
+
+Evidence and blockers are tracked in [Local Production Trial Audit](docs/reports/LOCAL_PRODUCTION_TRIAL_AUDIT.md). No claim of laptop execution or visual acceptance is valid until supported by actual workstation evidence.
+
+---
+
 # MASTER_ROADMAP.md
 # Cinematic JSON Blender Studio — Master Product Roadmap
 Updated: 2026-12-27
