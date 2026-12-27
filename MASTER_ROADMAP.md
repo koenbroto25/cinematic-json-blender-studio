@@ -3,6 +3,219 @@
 Updated: 2026-12-25
 Repository: https://github.com/koenbroto25/cinematic-json-blender-studio
 
+# AUTHORITATIVE PRODUCT DIRECTION — CLOUD-FIRST / BROWSER-ONLY / SERVER-SIDE RENDERING
+Revision: 2026-12-27
+Status: CONTROLLING PRODUCT DECISION — supersedes conflicting local-first, laptop-dependent, and workstation-acceptance decisions below.
+
+## 1. Product decision and authority
+
+Cinematic JSON Blender Studio is a **cloud-hosted production application**. Users operate it through a browser. All application services, AI orchestration, Python automation, Blender scene generation/rendering, FFmpeg post-production, job execution, and project/output storage run in cloud infrastructure.
+
+This revision is the highest-priority authority in this roadmap. It supersedes any earlier statement that:
+- the product is local-first or workstation-first;
+- the user's Windows laptop is the target runtime or a mandatory acceptance environment;
+- Blender, Python, Inkscape, or FFmpeg must be installed on the user's laptop;
+- final acceptance requires a physical laptop render or local Windows GUI session;
+- cloud deployment, cloud workers, managed queue/storage, or online acceptance are out of scope.
+
+Earlier local-first and Windows acceptance sections remain historical implementation records only. Their evidence may be reused for component-level regression, but it does not satisfy the new online end-to-end acceptance gate.
+
+## 2. Product outcome
+
+A user must be able to:
+1. Open the studio URL in a modern browser and authenticate.
+2. Create/open a production project and import approved source material or Production JSON.
+3. Use the Asset Studio to browse approved cloud-managed assets and map them to shots.
+4. Invoke bounded Nemotron-powered agents for planning, scene composition, engineering support, and QA when provider credentials/capabilities are configured.
+5. Validate and approve a canonical Production JSON / RenderPlan.
+6. Submit a render job from the browser and observe queue state, progress, logs, preview, cancellation, retry, and recovery.
+7. Have cloud workers run Python and native Blender headlessly, create editable .blend files and rendered frames, then run FFmpeg for final MP4/audio/subtitle composition.
+8. Review and play the resulting video in the browser and download authorized outputs.
+9. Reopen a project and its artifacts from cloud storage without access to the original laptop or its filesystem.
+
+The laptop is only a browser client. It is not a rendering node, file server, job coordinator, or required development acceptance target.
+
+## 3. Target cloud topology
+
+Separate the **control plane** from the **render data plane**:
+
+- **Browser client:** production workspace, Asset Studio, agent monitor, timeline/shot review, render controls, output review.
+- **Web/API control plane:** authentication, project APIs, Production JSON validation, approvals, agent/task orchestration, render-job API, authorization and audit trail.
+- **Durable job infrastructure:** managed queue or durable database-backed queue, job leases/heartbeats, idempotency, retries, cancellation, status events and recovery.
+- **AI services:** NemotronProvider / NVIDIA NIM (or explicitly configured compatible provider), specialist agent runtime, model capability registry, budget/rate limits and traceable tool calls.
+- **Cloud render workers:** version-pinned container/VM images with Python, Blender, FFmpeg/ffprobe and any required font/codec/runtime dependencies. Workers run headlessly and have no dependency on a user's desktop session.
+- **Optional GPU worker pool:** GPU-backed nodes for workloads that require or materially benefit from GPU rendering. CPU workers remain a valid supported profile where the selected renderer/settings permit it. Never claim GPU acceptance from a CPU-only runner.
+- **Asset and artifact storage:** object storage for source snapshots, licensed assets, thumbnails, scene files, frame sequences, previews, MP4s, logs and evidence bundles; metadata and job state in the application database.
+- **Observability and operations:** centralized structured logs, metrics, traces, worker health, queue depth, render duration, resource usage, failure alerts and cost/usage accounting.
+
+Hosting products must be selected by workload capability, not brand familiarity. A frontend/serverless platform may host the browser app and lightweight APIs, but native Blender rendering must run on a persistent/container-capable worker with suitable CPU/RAM/storage and optional GPU. Do not assume a serverless web function is an appropriate Blender render host.
+
+## 4. Cloud architecture principles
+
+- **Browser-only UX:** no local executable, local Python environment, local Blender install, local FFmpeg install, or local environment variables are required for normal product use.
+- **Server-side execution:** all consequential production operations execute in authenticated cloud services or isolated workers.
+- **Stateless web tier:** project/job state is durable outside individual web instances.
+- **Durable worker lifecycle:** lease, heartbeat, idempotency, retry policy, cancellation, timeout, restart recovery, dead-letter handling and output verification are explicit.
+- **Isolated jobs:** each render job receives a scoped workspace, immutable input snapshot, resource limits, output namespace and cleanup policy.
+- **Version-pinned runtime:** Blender, Python, FFmpeg, fonts, codecs and worker image versions are recorded with every job.
+- **Storage separation:** database stores metadata and state; object storage holds large assets and media. Never rely on ephemeral worker disks for durable outputs.
+- **Secure asset ingestion:** quarantine, archive/path traversal defenses, file type/size limits, malware scanning where available, checksum, licence/attribution metadata and owner approval.
+- **Least privilege:** short-lived worker credentials, scoped object access, secrets manager, network egress policy, non-root containers and no arbitrary shell/code from agent output.
+- **Auditable AI:** model/provider/version, prompt/task identifiers, structured outputs, tool calls, budget, approval and result provenance are recorded without logging secrets.
+- **Cost control:** queue concurrency, per-job resource/time ceilings, GPU scheduling, storage lifecycle, model usage budgets and operator-visible cost estimates.
+- **Portability:** infrastructure and worker images are reproducible and provider-adaptable; avoid coupling core production contracts to one hosting vendor.
+- **Data protection:** encryption in transit/at rest, backups, retention policy, access control, deletion semantics and recovery drills are release requirements.
+
+## 5. Roadmap phases and exit gates
+
+### C0 — Cloud baseline, architecture and inventory
+- Audit current repository modules, API, auth, database adapters, job queue, worker, Blender adapter, Asset Studio, agent runtime, storage paths and CI workflows.
+- Classify every component as reusable, needs adaptation, missing, or incompatible with cloud operation.
+- Define cloud control-plane/data-plane boundaries, supported worker profiles, runtime versions, data flow, threat model, SLO targets and cost envelope.
+- Select candidate hosting services only after capability/cost comparison; document any required owner decisions.
+- Produce a dependency graph, migration plan from local filesystem semantics to object storage, and risk register.
+- **Exit:** architecture decision record, component inventory, cloud data-flow/security model, provider capability matrix and prioritized P0/P1 backlog approved.
+
+### C1 — Cloud application foundation
+- Containerize/version the API and background services; externalize configuration and secrets.
+- Implement browser-to-API authentication/session handling for the private owner/trusted-team operating model without introducing unnecessary public SaaS tenancy.
+- Move project metadata and durable state to the configured database; remove assumptions that API and worker share a local disk.
+- Add cloud object-storage adapter for project inputs, asset packages and outputs.
+- Implement health/readiness checks, structured logs, migrations and backup/restore procedure.
+- **Exit:** isolated staging control plane starts reproducibly; browser can authenticate, create/open a project and persist/retrieve project files through object storage.
+
+### C2 — Durable cloud queue and worker runtime
+- Implement durable job submission, idempotency keys, leases, heartbeats, progress events, cancellation, retry boundaries and dead-letter handling.
+- Build a version-pinned worker image containing supported Python, Blender, FFmpeg/ffprobe and required system dependencies.
+- Workers download immutable job inputs, validate checksums, execute in isolated per-job workspaces, upload outputs/manifests, and clean temporary data.
+- Add CPU worker profile first; add GPU profile only after actual provider availability and compatibility are verified.
+- Implement concurrency/resource/time limits, worker autoscaling policy and graceful shutdown/requeue.
+- **Exit:** staging can execute real Blender + FFmpeg jobs from durable queue; kill/restart fault-injection proves recoverability and no duplicate/corrupt terminal outputs.
+
+### C3 — Cloud asset library and Asset Studio
+- Move curated starter assets and approved imports to object storage with catalog metadata, versioning, checksums and licence/source/attribution records.
+- Implement browser catalog/search/thumbnail/preview and safe install/reference semantics.
+- Ensure worker resolves immutable asset versions from the job manifest; no arbitrary workstation paths.
+- Validate asset quarantine, archive expansion limits, file signatures, symlink/path traversal defenses and licence gates.
+- **Exit:** browser selects an approved cloud asset, maps it to a shot, and a remote Blender worker imports the exact pinned asset with provenance.
+
+### C4 — Native cloud Blender scene composition
+- Port/verify Blender Scene Composer, rig/action import, environment/prop composition, materials, lighting, cameras, animation, exact text and 2D overlays on the worker runtime.
+- Maintain deterministic Production JSON → typed RenderPlan → Blender scene build.
+- Save editable .blend and render frames to object storage; record Blender version, settings, asset IDs/hashes and scene provenance.
+- Support preview and final render profiles with bounded CPU/GPU resource selection.
+- **Exit:** representative multi-shot, asset-driven scene produces a reopenable .blend and real rendered frames entirely on cloud workers.
+
+### C5 — Cloud post-production and media delivery
+- Run FFmpeg/ffprobe in the cloud worker pipeline for frame-sequence composition, narration/audio, subtitles, transitions and final encoding.
+- Validate dimensions, frame rate, duration, codec, audio/subtitle streams and media integrity.
+- Publish preview and final MP4 to authorized object storage; expose browser playback and downloads.
+- **Exit:** one approved production fixture completes JSON → Blender → frames → FFmpeg → valid MP4 in cloud, and the browser can review/download it.
+
+### C6 — Nemotron multi-agent cloud orchestration
+- Implement/verify hosted NemotronProvider, capability probing, secure credentials, model routing, budgets, timeouts and rate-limit handling.
+- Run specialist agents for architect/planner, Python engineering, Blender engineering, asset/technical art, storyboard/animation, editorial/audio and QA.
+- Enforce typed ToolGateway contracts, least-privilege tools, scoped task workspaces, approval boundaries and traceable runs.
+- Keep live provider acceptance separate from mocked contract tests; live tests require configured credentials and explicit owner authorization.
+- **Exit:** bounded agent tasks produce schema-valid, reviewable artifacts and can safely initiate approved cloud validation/render jobs without bypassing human approval.
+
+### C7 — Browser-only product workflow and operations
+- Complete production workspace: project, source import, brief/JSON, storyboard/shot review, asset mapping, validation/approval, agent activity, render queue/progress, logs, preview and delivery.
+- Add user-visible job states, actionable errors, cancellation/retry/resume and output history.
+- Add admin/operator observability: worker health, queue depth, resource use, render performance, failed jobs and cost/usage.
+- Verify responsive browser UX and accessibility; no local desktop GUI is required.
+- **Exit:** a user completes the entire production lifecycle using only a browser, with no local tools or manual filesystem steps.
+
+### C8 — Online end-to-end acceptance, resilience and release readiness
+- Run the complete acceptance suite against an isolated online staging environment and the exact candidate commit.
+- Execute real cloud Blender and FFmpeg rendering; validate .blend reopen on a cloud worker and inspect actual rendered visual evidence.
+- Exercise concurrent jobs, queue saturation, worker loss, timeout, cancellation, retry, object-storage failure, database outage and recovery.
+- Run security review: authentication, authorization, secrets, tenant/private-workspace boundaries, upload/asset ingestion, SSRF/egress, command execution, container isolation and artifact access.
+- Run load/performance/cost benchmarks for CPU and GPU profiles where available.
+- Verify backup/restore, retention, monitoring/alerts, incident runbook and operational handoff.
+- **Exit:** all mandatory online gates pass on one exact candidate SHA; residuals are documented; owner explicitly approves production release.
+
+## 6. Parallel marathon workstreams
+
+Parallelize discovery and independent implementation, but serialize shared-contract changes and release integration. No concurrent edits to the same files or schemas.
+
+| Workstream | Specialization | Scope | Required evidence |
+|---|---|---|---|
+| W0 — Architecture & integration | Principal architect / integration lead | C0 baseline, dependency map, contracts, provider decisions, file ownership, integration checkpoints | Approved architecture decision record, blocker map, interface contracts |
+| W1 — Cloud control plane | Backend/platform engineer | API containerization, auth/session, project APIs, DB state, configuration/secrets, health | Staging API contract and browser project persistence |
+| W2 — Queue & worker platform | Distributed-systems engineer | Durable queue, leases, worker image, job isolation, retries, cancellation, scaling | Real worker jobs and fault-injection recovery report |
+| W3 — Object storage & assets | Storage/asset engineer | Object storage adapter, catalog, asset ingestion, checksums/licences, signed access | Browser asset selection and remote worker asset resolution |
+| W4 — Blender native engine | Blender/Python engineer | Headless Blender runtime, scene composer, rigs/actions, cameras/lights, .blend persistence | Real cloud asset-driven scene, frames, reopen and provenance |
+| W5 — FFmpeg/media pipeline | Media pipeline engineer | Encoding, audio/subtitle, ffprobe validation, preview/delivery | Valid cloud-generated MP4 and media report |
+| W6 — Nemotron & agents | AI/agent engineer | NIM provider, agent DAG, ToolGateway, budgets, approvals, traces | Live authorized provider probe plus deterministic agent contract tests |
+| W7 — Browser product UX | Frontend/product engineer | Browser-only project, assets, agent, render, preview and delivery workflow | Browser E2E with no local executable dependency |
+| W8 — Security/reliability/QA | Independent QA/SRE/security | threat model, isolation, adversarial tests, load/fault injection, observability, recovery | Independent gate report with PASS/BLOCKED per requirement |
+| W9 — Release/documentation | Release engineer / technical writer | reproducible environments, operator docs, runbooks, cost/limits, evidence bundle | Versioned deployment/runbook and acceptance dossier |
+
+### Parallel dependency rules
+- W0 establishes and freezes API, job, asset, storage and render contracts before dependent parallel work begins.
+- W1, W2 and W3 can proceed in parallel after contracts are agreed.
+- W4 and W5 can build/test against versioned worker interfaces while W2 builds the runtime image; integrate when the worker contract is stable.
+- W6 can develop provider/agent contracts and deterministic tests in parallel; live inference is gated by credentials, cost limits and owner authorization.
+- W7 can build browser flows against a versioned API contract and test fixtures while backend lanes proceed; mock API tests do not count as online acceptance.
+- W8 continuously reviews every lane and blocks unsafe integration; W9 updates docs/evidence after each checkpoint.
+- Integration lead merges each reviewed slice serially into the single main branch. No parallel writes to shared files, no feature branches, no force-push.
+
+## 7. Marathon execution sequence
+
+1. **Baseline freeze:** record main SHA, workflow status, current modules, existing cloud capabilities, tests and exact open blockers. No rebuild of already working components.
+2. **Contract sprint:** finalize cloud architecture, job envelope/state machine, object-storage interface, worker image contract, Production JSON/RenderPlan boundary and security model.
+3. **Parallel build sprint:** execute W1–W8 in isolated scopes with focused tests and continuous QA; prioritize the thinnest real online vertical slice.
+4. **First online vertical slice:** browser login → create project → upload approved fixture → enqueue job → cloud worker Blender render → FFmpeg MP4 → object storage → browser playback/download.
+5. **Feature convergence:** integrate Asset Studio, multi-shot scene composition, audio/subtitles, agents, progress/logs and failure recovery.
+6. **Reliability/security marathon:** concurrent jobs, worker termination/recovery, timeout/cancel/retry, malicious asset fixtures, access control, backup/restore and load/cost benchmarks.
+7. **Final online acceptance:** run all mandatory tests on isolated staging, collect immutable artifacts and hashes, independent review, reconcile roadmap/architecture/QA/report, then request owner release approval.
+
+## 8. Online acceptance matrix
+
+| Gate | PASS evidence | Explicit failure / non-evidence |
+|---|---|---|
+| Browser-only operation | Full user flow from supported browser with no local tools | Laptop Blender/Python/FFmpeg used to complete a production job |
+| API and persistence | Authenticated project CRUD and durable state in staging | Local filesystem-only persistence |
+| Asset pipeline | Approved pinned asset fetched by worker and hash-verified | Asset path exists only on developer workstation |
+| Blender rendering | Cloud worker executes native Blender and produces real frames | Mock adapter, generated JSON, Docker build, or CI unit tests only |
+| Native project | .blend uploaded, reopened by a cloud Blender worker, provenance verified | File merely exists or is not reopen-tested |
+| FFmpeg delivery | Cloud FFmpeg creates MP4; ffprobe validates streams and timing | Pre-existing/local MP4 or extension-only validation |
+| Job reliability | Lease/heartbeat/retry/cancel/restart tests with durable outputs | Happy-path-only job or duplicate/corrupt output |
+| Nemotron agents | Exact live model/provider probe and bounded approved task when authorized | Mock response described as live inference |
+| Security | Independent cloud threat/security test with no unresolved critical/high blocker | CI green alone or unreviewed public endpoints |
+| Observability and cost | Logs, metrics, alerts, resource/cost profile and runbook | No visibility into worker failure or runaway usage |
+| Final acceptance | Exact candidate SHA, complete evidence dossier, owner sign-off | Prior SHA evidence, local-only tests, or unapproved deployment |
+
+## 9. Environment and deployment policy
+
+- **Development:** local code editing and CI are allowed, but local execution is not a user-facing production dependency and does not satisfy online acceptance.
+- **CI:** lint, unit, contract, security, container build and deterministic tests run in GitHub Actions. Hosted Blender smoke may supplement, not replace, staging acceptance.
+- **Cloud staging:** isolated non-production environment for actual online integration and rendering. Provisioning, paid services, secrets, external provider activation and deployment require explicit owner authorization and a confirmed cost envelope.
+- **Production:** no production deployment, public publishing, domain cutover, destructive migration or production data change without separate explicit owner approval after staging acceptance.
+- **Secrets:** never commit credentials, API keys, storage keys or passwords. Use a cloud secrets manager and short-lived workload identity.
+- **Database:** preserve the existing production database and data; staging must be isolated. No production database mutation is implied by this roadmap revision.
+- **Branching:** one GitHub branch, `main`, remains the single source of truth. Use scoped commits and sequential integration; do not create branches.
+- **No false completion:** every gate is PASS only when its stated evidence exists on the exact candidate SHA. Otherwise mark OPEN or BLOCKED with reason, owner/dependency and next action.
+
+## 10. Decisions still requiring evidence or owner input
+
+The roadmap does not assume a cloud vendor, GPU quota, budget, region, or live Nemotron credential. C0 must compare suitable options against:
+- persistent/container worker support and headless Blender compatibility;
+- CPU/RAM/disk and optional GPU availability, quotas and pricing;
+- object storage, egress, queue, database, secrets and observability support;
+- deployment automation, isolation controls, backup/restore and operational burden;
+- total cost per preview and per finished minute of video.
+
+The exact provider, region, GPU profile, budget ceiling, retention period and staging authorization must be recorded before paid infrastructure is provisioned. These are decision gates, not reasons to design around a laptop.
+
+## 11. Final product acceptance definition
+
+The product is accepted only when a trusted user can use a browser to submit an approved production, see its cloud job progress, and receive a visually reviewed, technically valid MP4 plus a reopenable native .blend and provenance bundle generated entirely by cloud services. The system must survive defined worker/job failures, protect project assets and credentials, expose operational telemetry and pass security/performance checks on the exact candidate SHA.
+
+**No physical laptop render, local Blender installation, local Python runtime, or local FFmpeg installation is a mandatory acceptance criterion. Cloud staging end-to-end rendering is mandatory.**
+
+
 
 # EXECUTIVE PRODUCT DECISION — PRIVATE STUDIO / PRODUCTION-FIRST (2026-12-26)
 
