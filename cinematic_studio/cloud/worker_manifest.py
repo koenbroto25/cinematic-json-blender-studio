@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any, Mapping
 
 from cinematic_studio.cloud.contracts import CloudContractError, WorkerCapabilities, WorkerProfile
@@ -59,7 +60,7 @@ class WorkerRuntimeManifest:
             if not isinstance(value[field], str) or not _VERSION.fullmatch(value[field]):
                 raise CloudContractError(f"{field} must be a pinned version label")
         platform = value["platform"]
-        if platform not in {"linux/amd64", "linux/arm64"}:
+        if not isinstance(platform, str) or platform not in {"linux/amd64", "linux/arm64"}:
             raise CloudContractError("platform must be a supported Linux OCI platform")
         profiles_raw = value["profiles"]
         if not isinstance(profiles_raw, list) or not profiles_raw:
@@ -73,7 +74,7 @@ class WorkerRuntimeManifest:
         for flag in ("headless", "non_root"):
             if value[flag] is not True:
                 raise CloudContractError(f"{flag} must be true for cloud workers")
-        if value["network_policy"] not in {"deny-by-default", "allowlisted-egress"}:
+        if not isinstance(value["network_policy"], str) or value["network_policy"] not in {"deny-by-default", "allowlisted-egress"}:
             raise CloudContractError("network_policy must be restrictive")
         limits = value["resource_limits"]
         required_limits = {"cpu_millis", "memory_mib", "disk_mib", "timeout_seconds"}
@@ -90,7 +91,7 @@ class WorkerRuntimeManifest:
             platform=platform, python_version=value["python_version"],
             blender_version=value["blender_version"], ffmpeg_version=value["ffmpeg_version"],
             profiles=profiles, headless=True, non_root=True, network_policy=value["network_policy"],
-            resource_limits=dict(limits), sbom_sha256=value["sbom_sha256"],
+            resource_limits=MappingProxyType(dict(limits)), sbom_sha256=value["sbom_sha256"],
         )
 
     def capabilities(self, worker_id: str, *, accelerator: str | None = None) -> WorkerCapabilities:
