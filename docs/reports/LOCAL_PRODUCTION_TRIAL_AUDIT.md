@@ -65,3 +65,17 @@ The repository already has a Windows source-checkout guide, a CLI production ren
 ## Explicit non-claims
 
 This audit does not claim that the user's laptop was accessed, that any local Windows command was run, that a full production render succeeded, that the current asset library is visually complete, or that the product is release-ready. CI evidence is limited to the named GitHub run and its jobs. No VM/cloud resources were provisioned.
+
+
+## Implementation update — 2026-12-27
+
+The following laptop-trial scaffolding has since been committed to main:
+
+- `scripts/start_local_windows.ps1`: starts one native Windows FastAPI process bound to 127.0.0.1 and one native render worker; checks Python 3.13+, core Python imports, renderer executable discovery, port availability, duplicate recorded processes, API health and worker readiness. Both processes inherit the same workspace and Blender/Inkscape/FFmpeg paths.
+- `scripts/stop_local_windows.ps1`: checks the SQLite queue and refuses shutdown while a render is RUNNING; verifies process command lines before stopping the recorded API/worker processes.
+- `docs/guides/local-windows-production-mode.md`: operator setup, start/stop, security boundary and trial sequence.
+- G0 workflow now includes a Windows PowerShell parser check for both scripts and watches `scripts/**`.
+
+These additions are committed but **not yet workstation-verified**. The GitHub connector has not returned a workflow run for the final launcher/workflow commits, so no CI pass is claimed for the new PowerShell scripts. Earlier G0 run `52035670900` remains PASS 4/4 for its own tested commit, not for these subsequent changes. The currently observed G0/Blender runs `52053913164` and `52053913356` were still in progress when checked; their Windows contract job did not yet include the newly added launcher-parser step.
+
+The final local launcher code still requires a Windows PowerShell syntax/runtime check, followed by API/worker startup, browser job submission and a real full render on the owner's laptop.
