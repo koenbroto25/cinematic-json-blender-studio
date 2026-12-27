@@ -1,3 +1,5 @@
+> **CURRENT EXECUTION DECISION — LOCAL LAPTOP TRIAL (2026-12-27):** The immediate next acceptance environment is the owner's Windows laptop. Run the application and production pipeline locally, prove visual quality with a representative full render, and only then revisit VM/cloud hosting. Cloud-first deployment work is deferred; no VM, paid resource, deployment or production change is authorized. See [Local Production Trial Audit](docs/reports/LOCAL_PRODUCTION_TRIAL_AUDIT.md). The existing cloud-first sections below describe the longer-term architecture, not the current trial sequence.
+
 # Cinematic JSON Blender Studio
 
 **Cloud-hosted, browser-only cinematic production studio.** Users create projects, map approved assets, orchestrate production and request renders from a browser. Python automation, native Blender rendering, SVG/Inkscape processing, FFmpeg composition, AI-agent orchestration and durable project/output storage are intended to run in cloud services.
