@@ -1,3 +1,5 @@
+> **Trial priority (2026-12-27):** This Windows source-checkout path is the immediate production-trial target. Use the owner's installed native Blender/Inkscape/FFmpeg toolchain for visual acceptance. The Docker Compose browser pilot is an alternative development packaging path, not yet proven to use the exact same tool versions or workspace as native Windows rendering. See [Local Production Trial Audit](../reports/LOCAL_PRODUCTION_TRIAL_AUDIT.md). VM/cloud adoption is deferred until visual acceptance.
+
 # Installation Guide — Source Checkout
 
 Product: Cinematic JSON Blender Studio  
