@@ -40,6 +40,23 @@ A passing Docker build, mocked provider, local render, CI Blender smoke, generat
 
 The 2026-12-27 Marathon 0 audit records a single-node FastAPI + SQLite + shared-volume pilot, not a hosted multi-user service. Current CI passed 6/6 jobs on baseline SHA `5498f509358ddf7b5ec9ce7973fb2346f717e0ab`; this does not prove cloud staging exists. See [Marathon 0 Baseline Audit](docs/reports/MARATHON_0_BASELINE_AUDIT.md).
 
+## Marathon 1 — Cloud contract QA gate
+
+The Cloud Contract v1 implementation is covered by `tests/test_cloud_contracts.py` and the Draft 2020-12 schema at `schemas/cloud-job-envelope.schema.json`. G0 Linux and Windows contract jobs execute this suite.
+
+Required contract cases include:
+
+- canonical envelope serialization/deserialization and exact version handling;
+- rejection of unknown fields, malformed identifiers, non-canonical UUIDs and timezone-naive timestamps;
+- object URI scheme, bucket/key normalization, traversal/encoded traversal, credential/query/fragment/port rejection;
+- SHA-256, content type and non-negative size validation;
+- asset licence gate and duplicate asset pin rejection;
+- bounded retry attempts/backoff and worker profile/capability validation;
+- happy-path, retry, cancellation, invalid-transition and terminal-state protections;
+- JSON Schema self-validation and valid/invalid fixture checks.
+
+Passing this suite proves only the shared data contract. It does not prove queue durability, storage adapter correctness, authentication, worker isolation, provider connectivity, cloud deployment or online render acceptance. Those require adapter-specific integration and staging evidence.
+
 ---
 
 # BUILD_AND_QA_SPEC.md
