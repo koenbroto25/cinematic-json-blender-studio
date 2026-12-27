@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "cinematic-json-blender-studio"
 version = "0.1.0"
-description = "Local-first declarative cinematic video production and rendering studio"
+description = "Cloud-first browser-operated cinematic production studio with server-side rendering"
 requires-python = ">=3.13"
 dependencies = ["jsonschema==4.26.0", "Pillow==12.3.0", "fastapi==0.115.12", "uvicorn[standard]==0.34.2"]
 
