@@ -30,6 +30,8 @@ if ($env:CINEMATIC_PASSWORD.Length -lt 16) { throw "CINEMATIC_PASSWORD must be a
 $Python = (Get-Command $PythonExe -ErrorAction Stop).Source
 $PythonVersion = & $Python -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"
 if ($LASTEXITCODE -ne 0 -or [version]$PythonVersion -lt [version]"3.13") { throw "Python 3.13+ is required; found $PythonVersion" }
+& $Python -c "import fastapi, uvicorn, jsonschema, PIL"
+if ($LASTEXITCODE -ne 0) { throw "Python dependencies are missing. Run: python -m pip install -e .; python -m pip install -r requirements-test.txt" }
 $env:BLENDER_PATH = Resolve-Tool $BlenderExe "blender" @(
     "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe",
     "C:\Program Files\Blender Foundation\Blender\blender.exe"
@@ -50,6 +52,16 @@ $WorkerLog = Join-Path $RuntimeDir "worker.stdout.log"
 $WorkerErr = Join-Path $RuntimeDir "worker.stderr.log"
 $ApiPid = Join-Path $RuntimeDir "api.pid"
 $WorkerPid = Join-Path $RuntimeDir "worker.pid"
+foreach ($pidFile in @($ApiPid, $WorkerPid)) {
+    if (Test-Path $pidFile) {
+        $existingId = [int](Get-Content $pidFile -Raw).Trim()
+        $existing = Get-CimInstance Win32_Process -Filter "ProcessId = $existingId" -ErrorAction SilentlyContinue
+        if ($existing -and (($existing.CommandLine -like "*web_api.worker*") -or ($existing.CommandLine -like "*uvicorn*web_api.app:app*"))) {
+            throw "A local studio process is already recorded (PID $existingId). Stop it with scripts\stop_local_windows.ps1 before starting again."
+        }
+        Remove-Item $pidFile -ErrorAction SilentlyContinue
+    }
+}
 $listener = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
 if ($listener) { throw "Port $Port is already in use. Stop the existing service or choose another -Port." }
 $Api = Start-Process -FilePath $Python -ArgumentList @("-m","uvicorn","web_api.app:app","--host","127.0.0.1","--port","$Port","--workers","1") -WorkingDirectory $RepoRoot -RedirectStandardOutput $ApiLog -RedirectStandardError $ApiErr -PassThru
