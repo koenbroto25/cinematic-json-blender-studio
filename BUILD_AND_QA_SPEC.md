@@ -1225,3 +1225,11 @@ Operational acceptance constraints:
 - Linux Blender smoke: actual EEVEE asset import, rigged character import, native .blend save/reopen and two rendered frames; technical QA remains review_required.
 - Windows Blender smoke: native save/reopen and rigged character verification passed, but rendering was explicitly skipped because the hosted runner has no supported render device.
 - Final release remains blocked until the target Windows workstation produces and reopens a real scene, renders actual frames, creates a playable MP4, and passes human visual/audio review. Live Nemotron/Gemini provider acceptance is optional only if those services are enabled; no live inference is claimed by CI.
+
+
+## Marathon 2 worker runtime manifest QA
+
+- G0 Linux and Windows contract lanes execute `tests/test_worker_runtime_manifest.py` together with Cloud Contract v1 tests.
+- Required negative cases: mutable/unpinned image digest, root worker, invalid resource bounds, unrestricted network policy, unknown fields, and GPU without explicit accelerator label.
+- Manifest validation is metadata validation only. It does not prove an image was built, signed, scanned, or executed.
+- Cloud runtime acceptance remains blocked on provider/region/cost approval, managed queue and object storage adapters, identity/authorization, isolated worker scheduling, image attestation, and an explicitly approved staging E2E run.
