@@ -2062,3 +2062,16 @@ Follow-up work strengthened the browser-to-Blender asset scene path beyond the i
 - Windows hosted smoke #107 completed native project save/reopen and uploaded [artifact 17929194002](https://github.com/koenbroto25/cinematic-json-blender-studio/actions/runs/51994907249/artifacts/17929194002). Its log explicitly reports rendering was not run because the headless Windows runner has no supported render device; local EEVEE acceptance is still required.
 
 **Gate disposition:** hosted asset-driven render and saved-`.blend` reopen/provenance gates PASS. The physical Windows browser-workspace → authenticated API → durable worker → Blender → verified MP4 path is NOT YET VERIFIED. Run `docs/acceptance/LOCAL_ASSET_SCENE_ACCEPTANCE_WINDOWS.md` on the target workstation, then record MP4/ffprobe evidence, reopened `.blend` provenance, workstation Blender version/GPU details, and human visual review. No deployment, release, or hosted Nemotron inference was performed or authorized.
+
+
+## Marathon 2 — Worker Runtime Foundation — 2026-12-27
+
+**Status: IMPLEMENTATION BASELINE ADDED; cloud adapter and deployment gates remain OPEN.**
+
+- Added strict worker runtime manifest parser, JSON Schema, and seven fail-closed regression tests.
+- Worker image identity requires immutable OCI SHA-256 digest, explicit Linux platform, Python/Blender/FFmpeg version labels, SBOM digest, headless/non-root execution, restrictive egress policy, and bounded CPU/memory/disk/time limits.
+- GPU capability requires an explicit accelerator label and cannot be inferred from CPU CI or an image manifest alone.
+- G0 Linux and Windows lanes now run the worker-manifest regression tests.
+- M1 remains CI-verified on G0 #662 and Blender Native #117.
+
+**M2 boundary:** this is the portable worker-runtime foundation, not a managed queue/storage implementation. PostgreSQL/object-storage adapters, signed URL broker, identity/tenant enforcement, container scheduling, image signing/scanning, and cloud staging remain blocked on owner approval of provider/region, cost ceiling, identity and retention. Existing SQLite queue remains single-host only. No deployment, paid resources, provider credentials, or production changes were performed.
