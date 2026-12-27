@@ -1,4 +1,5 @@
 name: G0 Feasibility Artifacts
+# Marathon 2 worker runtime manifest is included in both contract lanes.
 # Contract v1 regression is executed in both Linux and Windows contract lanes.
 on:
   push:
