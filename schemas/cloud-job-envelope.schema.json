@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cinematic Studio Cloud Job Envelope",
+  "description": "Provider-neutral immutable input contract for an approved cloud render job.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version", "job_id", "idempotency_key", "project_id", "owner_id",
+    "created_at", "production_json", "render_plan_sha256", "worker_profile", "assets", "retry_policy"
+  ],
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "job_id": { "type": "string", "format": "uuid" },
+    "idempotency_key": { "type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[A-Za-z0-9._:-]+$" },
+    "project_id": { "$ref": "#/$defs/safeId" },
+    "owner_id": { "$ref": "#/$defs/safeId" },
+    "created_at": { "type": "string", "format": "date-time" },
+    "production_json": { "$ref": "#/$defs/objectRef" },
+    "render_plan_sha256": { "$ref": "#/$defs/sha256" },
+    "worker_profile": { "enum": ["cpu-small", "cpu-standard", "cpu-memory", "gpu"] },
+    "assets": { "type": "array", "items": { "$ref": "#/$defs/assetPin" } },
+    "retry_policy": { "$ref": "#/$defs/retryPolicy" },
+    "correlation_id": { "oneOf": [{ "$ref": "#/$defs/safeId" }, { "type": "null" }] }
+  },
+  "$defs": {
+    "safeId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "objectRef": {
+      "type": "object", "additionalProperties": false,
+      "required": ["uri", "sha256", "size_bytes", "content_type"],
+      "properties": {
+        "uri": { "type": "string", "pattern": "^object://[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]/[A-Za-z0-9._~!$&()*+,;=:@/-]+$" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "size_bytes": { "type": "integer", "minimum": 0 },
+        "content_type": { "type": "string", "pattern": "^[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+$" }
+      }
+    },
+    "assetPin": {
+      "type": "object", "additionalProperties": false,
+      "required": ["asset_id", "version", "object_ref", "license_id", "license_status"],
+      "properties": {
+        "asset_id": { "$ref": "#/$defs/safeId" },
+        "version": { "$ref": "#/$defs/safeId" },
+        "object_ref": { "$ref": "#/$defs/objectRef" },
+        "license_id": { "$ref": "#/$defs/safeId" },
+        "license_status": { "enum": ["APPROVED", "REVIEW_REQUIRED", "REJECTED"] }
+      }
+    },
+    "retryPolicy": {
+      "type": "object", "additionalProperties": false,
+      "required": ["max_attempts", "initial_backoff_seconds", "max_backoff_seconds"],
+      "properties": {
+        "max_attempts": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "initial_backoff_seconds": { "type": "integer", "minimum": 1, "maximum": 3600 },
+        "max_backoff_seconds": { "type": "integer", "minimum": 1, "maximum": 3600 }
+      }
+    }
+  }
+}
