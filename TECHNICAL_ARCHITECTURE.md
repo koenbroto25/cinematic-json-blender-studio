@@ -1104,3 +1104,8 @@ The product is private and single-team. The active login contract is one shared 
 Because Basic credentials are reusable, keep the service on localhost or behind a trusted private HTTPS reverse proxy; never expose it on public unencrypted HTTP. The shared password must not be committed to Git.
 
 Production acceptance is separate from authentication: the target Windows workstation must render a real approved project through Blender, save/reopen the native .blend, produce frames and a playable MP4, and pass human visual/audio review. Hosted Windows CI currently validates Blender project save/reopen but cannot render without a supported device; Linux CI supplies the real EEVEE smoke.
+
+
+## Cloud worker runtime manifest — Marathon 2
+
+The cloud worker image contract is represented by `WorkerRuntimeManifest` and `schemas/worker-runtime-manifest.schema.json`. Dispatch readiness requires immutable OCI image digest, explicit platform, pinned Python/Blender/FFmpeg labels, SBOM digest, headless and non-root execution, restrictive egress policy, and bounded CPU/memory/disk/time limits. GPU support requires a separately advertised accelerator label. The manifest validates metadata only; it does not build, pull, execute, or deploy images. Managed queue/storage adapters and a cloud scheduler remain unimplemented pending owner provider and budget decisions.
