@@ -1,3 +1,14 @@
+# CONTROLLING NEAR-TERM RUNTIME ADDENDUM — LOCAL WINDOWS PRODUCTION TRIAL
+Updated: 2026-12-27
+
+For the current validation phase, the target runtime is the owner's Windows laptop. The local trial must run the API/browser surface, durable job store, render worker, Python automation, Blender, Inkscape, FFmpeg/ffprobe, assets and project workspace locally. Keep the browser endpoint bound to localhost and use one worker with one shared persistent workspace. Prefer the installed, documented Windows renderer versions over unpinned container OS packages for visual acceptance.
+
+This is a **trial-phase override** to the cloud-first target topology documented below, not authorization to provision cloud infrastructure. VM/cloud work remains deferred until the owner accepts the actual local render quality. The local API and worker must be made to share the same workspace and explicit renderer executable paths; do not treat the separate CLI and Docker Compose paths as an integrated local browser workflow until tested end-to-end.
+
+See [Local Production Trial Audit](docs/reports/LOCAL_PRODUCTION_TRIAL_AUDIT.md) for the verified repository baseline, blockers and acceptance gates.
+
+---
+
 # AUTHORITATIVE CLOUD-FIRST ARCHITECTURE DECISION — 2026-12-27
 
 **Status: CONTROLLING.** This section supersedes all local-first, workstation-first, local-storage-default and laptop-render acceptance statements in the historical architecture sections below.
