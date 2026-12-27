@@ -21,6 +21,15 @@
 
 The CI results above are not a deployed cloud service or release approval. No cloud infrastructure was provisioned and no production deployment is authorized by this checkpoint.
 
+## Marathon 1 — Cloud contract baseline
+
+The provider-neutral Cloud Contract v1 is implemented in `cinematic_studio/cloud/contracts.py`, with its JSON Schema at `schemas/cloud-job-envelope.schema.json` and regression tests at `tests/test_cloud_contracts.py`.
+
+The contract defines immutable job envelopes, canonical object references, pinned/licence-approved assets, bounded retry policy, CPU/GPU worker profiles, queue/storage ports, and legal job-state transitions. It rejects local paths, unsafe object keys, credential-bearing references, unsupported versions, unknown fields and unapproved assets. It is an interface baseline only: the existing SQLite queue and shared-volume pilot have not been converted into distributed cloud adapters.
+
+See [Cloud Contracts v1](docs/cloud/CLOUD_CONTRACTS_V1.md). The contract suite was locally validated with Python 3.13.5 (25 tests PASS); Linux/Windows CI is the authoritative repository regression check and is triggered by the contract implementation commits.
+
+
 ## Legacy local development and diagnostics
 
 The repository retains local CLI and desktop utilities for engineering, diagnostics and compatibility work. These are not the target user runtime and local rendering is not a mandatory product acceptance criterion. Cloud staging must prove the actual browser-to-cloud rendering lifecycle.
