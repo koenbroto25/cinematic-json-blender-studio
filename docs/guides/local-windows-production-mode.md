@@ -13,38 +13,38 @@ This is the immediate visual-trial runtime. It binds the API to 127.0.0.1 only. 
 
 From the repository root:
 
-\`\`\`powershell
+```powershell
 python -m venv .venv
 .\\.venv\\Scripts\\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -e .
 python -m pip install -r requirements-test.txt
-\`\`\`
+```
 
 Verify tools before starting:
 
-\`\`\`powershell
+```powershell
 python --version
 blender --version
 inkscape --version
 ffmpeg -version
 ffprobe -version
-\`\`\`
+```
 
 ## Start the local browser and worker
 
 Set a private local Basic Auth login in the current PowerShell session. Use a unique password of at least 16 characters; do not commit it or put it in a project manifest.
 
-\`\`\`powershell
+```powershell
 $env:CINEMATIC_USERNAME = "studio-local"
 $env:CINEMATIC_PASSWORD = "replace-with-a-long-random-local-password"
-\`\`\`
+```
 
 If an executable is not on PATH, pass its exact path. Example:
 
-\`\`\`powershell
+```powershell
 .\\scripts\\start_local_windows.ps1 -BlenderExe "C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe" -InkscapeExe "C:\\Program Files\\Inkscape\\bin\\inkscape.exe" -Workspace ".local-production"
-\`\`\`
+```
 
 When the API health check and worker process startup succeed, open:
 
@@ -54,9 +54,9 @@ The script starts one API process and one worker process. Both inherit the same 
 
 To stop:
 
-\`\`\`powershell
+```powershell
 .\\scripts\\stop_local_windows.ps1 -Workspace ".local-production"
-\`\`\`
+```
 
 ## Security and operational boundaries
 
