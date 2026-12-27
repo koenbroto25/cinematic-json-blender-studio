@@ -1,4 +1,5 @@
 name: G0 Feasibility Artifacts
+# Contract v1 regression is executed in both Linux and Windows contract lanes.
 on:
   push:
     branches: [main]
